@@ -1977,6 +1977,14 @@ async def edit_message_widget_data(token, chat_id=None, message_id=None, inline_
     return await _process_request(token, method_url, params=payload, method='post')
 
 
+async def edit_shared_widget_data(token, widget_id, public_data, cache_time=None):
+    method_url = r'editSharedWidgetData'
+    payload = {'widget_id': widget_id, 'public_data': public_data}
+    if cache_time is not None:
+        payload['cache_time'] = cache_time
+    return await _process_request(token, method_url, params=payload, method='post')
+
+
 async def edit_message_text(
         token, text=None, chat_id=None, message_id=None, inline_message_id=None, parse_mode=None, entities = None,
         reply_markup=None, link_preview_options=None, business_connection_id=None, timeout=None, rich_message=None):
