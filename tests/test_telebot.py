@@ -597,7 +597,8 @@ let number = loop {
             managed_bot=None,
             guest_message=None,
             subscription=None,
-            stopped_message_generation=None)
+            stopped_message_generation=None,
+            widget_query=None)
 
     def test_is_string_unicode(self):
         s1 = u'string'

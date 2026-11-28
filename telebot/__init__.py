@@ -252,6 +252,7 @@ class TeleBot:
         self.guest_message_handlers = []
         self.subscription_handlers = []
         self.stopped_message_generation_handlers = []
+        self.widget_query_handlers = []
 
         self.custom_filters = {}
         self.state_handlers = []
@@ -287,6 +288,7 @@ class TeleBot:
                 'guest_message': [],
                 'subscription': [],
                 'stopped_message_generation': [],
+                'widget_query': [],
             }
             self.default_middleware_handlers = []
         if apihelper.ENABLE_MIDDLEWARE and use_class_middlewares:
@@ -743,6 +745,7 @@ class TeleBot:
         new_guest_messages = None
         new_subscriptions = None
         new_stopped_message_generations = None
+        new_widget_queries = None
 
         for update in updates:
             if apihelper.ENABLE_MIDDLEWARE and not self.use_class_middlewares:
@@ -839,6 +842,9 @@ class TeleBot:
             if update.stopped_message_generation:
                 if new_stopped_message_generations is None: new_stopped_message_generations = []
                 new_stopped_message_generations.append(update.stopped_message_generation)
+            if update.widget_query:
+                if new_widget_queries is None: new_widget_queries = []
+                new_widget_queries.append(update.widget_query)
 
         if new_messages:
             self.process_new_messages(new_messages)
@@ -870,6 +876,8 @@ class TeleBot:
             self.process_new_subscription(new_subscriptions)
         if new_stopped_message_generations:
             self.process_new_stopped_message_generation(new_stopped_message_generations)
+        if new_widget_queries:
+            self.process_new_widget_query(new_widget_queries)
         if new_chat_join_request:
             self.process_new_chat_join_request(new_chat_join_request)
         if new_message_reactions:
@@ -1090,6 +1098,13 @@ class TeleBot:
             new_stopped_message_generations,
             'stopped_message_generation',
         )
+
+
+    def process_new_widget_query(self, new_widget_queries):
+        """
+        :meta private:
+        """
+        self._notify_command_handlers(self.widget_query_handlers, new_widget_queries, 'widget_query')
 
 
     def process_middlewares(self, update):
@@ -11759,6 +11774,50 @@ class TeleBot:
         """
         handler_dict = self._build_handler_dict(callback, func=func, pass_bot=pass_bot, **kwargs)
         self.add_stopped_message_generation_handler(handler_dict)
+
+
+    def widget_query_handler(self, func=None, **kwargs):
+        """
+        Handles incoming widget queries.
+
+        :param func: Function executed as a filter
+        :type func: :obj:`function`
+        :param kwargs: Optional keyword arguments (custom filters)
+        :return: None
+        """
+        def decorator(handler):
+            handler_dict = self._build_handler_dict(handler, func=func, **kwargs)
+            self.add_widget_query_handler(handler_dict)
+            return handler
+
+        return decorator
+
+
+    def add_widget_query_handler(self, handler_dict):
+        """
+        Adds a widget query handler.
+
+        :meta private:
+        """
+        self.widget_query_handlers.append(handler_dict)
+
+
+    def register_widget_query_handler(self, callback: Callable, func: Optional[Callable]=None,
+                                      pass_bot: Optional[bool]=False, **kwargs):
+        """
+        Registers a widget query handler.
+
+        :param callback: Function to be called
+        :type callback: :obj:`function`
+        :param func: Function executed as a filter
+        :type func: :obj:`function`
+        :param pass_bot: True if the bot instance should be passed to the handler
+        :type pass_bot: :obj:`bool`
+        :param kwargs: Optional keyword arguments (custom filters)
+        :return: None
+        """
+        handler_dict = self._build_handler_dict(callback, func=func, pass_bot=pass_bot, **kwargs)
+        self.add_widget_query_handler(handler_dict)
 
 
     def add_custom_filter(self, custom_filter: Union[SimpleCustomFilter, AdvancedCustomFilter]):

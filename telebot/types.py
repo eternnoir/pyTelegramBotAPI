@@ -206,6 +206,9 @@ class Update(JsonDeserializable):
     :param stopped_message_generation: Optional. A user asked the bot to stop the generation of a message
     :type stopped_message_generation: :class:`telebot.types.MessageGenerationStopped`
 
+    :param widget_query: Optional. New incoming query from a widget in a message sent by the bot or via the bot
+    :type widget_query: :class:`telebot.types.WidgetQuery`
+
     :return: Instance of the class
     :rtype: :class:`telebot.types.Update`
 
@@ -242,20 +245,21 @@ class Update(JsonDeserializable):
         guest_message = Message.de_json(obj.get('guest_message'))
         subscription = BotSubscriptionUpdated.de_json(obj.get('subscription'))
         stopped_message_generation = MessageGenerationStopped.de_json(obj.get('stopped_message_generation'))
+        widget_query = WidgetQuery.de_json(obj.get('widget_query'))
 
         return cls(update_id, message, edited_message, channel_post, edited_channel_post, inline_query,
                    chosen_inline_result, callback_query, shipping_query, pre_checkout_query, poll, poll_answer,
                    my_chat_member, chat_member, chat_join_request, message_reaction, message_reaction_count,
                    removed_chat_boost, chat_boost, business_connection, business_message, edited_business_message,
                    deleted_business_messages, purchased_paid_media, managed_bot, guest_message, subscription,
-                   stopped_message_generation)
+                   stopped_message_generation, widget_query)
 
     def __init__(self, update_id, message, edited_message, channel_post, edited_channel_post, inline_query,
                  chosen_inline_result, callback_query, shipping_query, pre_checkout_query, poll, poll_answer,
                  my_chat_member, chat_member, chat_join_request, message_reaction, message_reaction_count,
                  removed_chat_boost, chat_boost, business_connection, business_message, edited_business_message,
                  deleted_business_messages, purchased_paid_media, managed_bot, guest_message, subscription,
-                 stopped_message_generation):
+                 stopped_message_generation, widget_query):
         self.update_id: int = update_id
         self.message: Optional[Message] = message
         self.edited_message: Optional[Message] = edited_message
@@ -284,6 +288,7 @@ class Update(JsonDeserializable):
         self.guest_message: Optional[Message] = guest_message
         self.subscription: Optional[BotSubscriptionUpdated] = subscription
         self.stopped_message_generation: Optional[MessageGenerationStopped] = stopped_message_generation
+        self.widget_query: Optional[WidgetQuery] = widget_query
 
 class ChatMemberUpdated(JsonDeserializable):
     """
@@ -3595,6 +3600,73 @@ class CallbackQuery(JsonDeserializable):
         self.data: Optional[str] = data
         self.game_short_name: Optional[str] = game_short_name
         self.json = json_string
+
+
+# noinspection PyShadowingBuiltins
+class WidgetQuery(JsonDeserializable):
+    """
+    This object represents an incoming query from a widget in a message sent by the bot or via the bot. Use answerWidgetQuery to answer the query. Each user can send at most 5 queries per 5 seconds to the bot from all its widgets.
+
+    Telegram documentation: https://core.telegram.org/bots/api#widgetquery
+
+    :param id: Unique identifier for this query
+    :type id: :obj:`str`
+
+    :param from_user: Sender
+    :type from_user: :class:`telebot.types.User`
+
+    :param chat: Optional. Chat with the message containing the widget; omitted if the widget is in an inline message
+    :type chat: :class:`telebot.types.Chat`
+
+    :param message_id: Optional. Identifier of the message containing the widget; omitted if the widget is in an inline message
+    :type message_id: :obj:`int`
+
+    :param inline_message_id: Optional. Identifier of the inline message containing the widget
+    :type inline_message_id: :obj:`str`
+
+    :param chat_instance: Global identifier, uniquely corresponding to the chat to which the message with the widget was sent
+    :type chat_instance: :obj:`str`
+
+    :param chat_type: Optional. For widgets in inline messages, type of the chat to which the message was sent. Can be either “sender” for a private chat with the inline query sender, “private”, “group”, “supergroup”, or “channel”.
+    :type chat_type: :obj:`str`
+
+    :param type: Type of the query
+    :type type: :class:`telebot.types.WidgetQueryType`
+
+    :param data: Data of the query, 1-64 bytes
+    :type data: :obj:`str`
+
+    :param widget_id: Optional. Unique identifier of the shared widget, which sent the query; omitted if the widget isn't shared
+    :type widget_id: :obj:`str`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.WidgetQuery`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        obj['from_user'] = User.de_json(obj.pop('from'))
+        if 'chat' in obj:
+            obj['chat'] = Chat.de_json(obj['chat'])
+        # TODO(1.6): deserialize WidgetQuery.type as WidgetQueryType
+        obj['type'] = None
+        return cls(**obj)
+
+    def __init__(self, id: str, from_user: User, chat_instance: str, type: WidgetQueryType, data: str,
+                 chat: Optional[Chat] = None, message_id: Optional[int] = None,
+                 inline_message_id: Optional[str] = None, chat_type: Optional[str] = None,
+                 widget_id: Optional[str] = None, **kwargs):
+        self.id: str = id
+        self.from_user: User = from_user
+        self.chat: Optional[Chat] = chat
+        self.message_id: Optional[int] = message_id
+        self.inline_message_id: Optional[str] = inline_message_id
+        self.chat_instance: str = chat_instance
+        self.chat_type: Optional[str] = chat_type
+        self.type: WidgetQueryType = type
+        self.data: str = data
+        self.widget_id: Optional[str] = widget_id
 
 
 class ChatPhoto(JsonDeserializable):
