@@ -1238,13 +1238,13 @@ class Message(JsonDeserializable):
     :param widget: Optional. Message is an HTML widget, information about the widget
     :type widget: :class:`telebot.types.Widget`
 
-    :param caption: Optional. Caption for the animation, audio, document, paid media, photo, video or voice
+    :param caption: Optional. Caption for the animation, audio, document, live photo, paid media, photo, video, voice, or widget
     :type caption: :obj:`str`
 
     :param caption_entities: Optional. For messages with a caption, special entities like usernames, URLs, bot commands, etc. that appear in the caption
     :type caption_entities: :obj:`list` of :class:`telebot.types.MessageEntity`
 
-    :param show_caption_above_media: Optional. True, if the caption must be shown above the message media
+    :param show_caption_above_media: Optional. True, if the caption must be shown above the message media or the widget
     :type show_caption_above_media: :obj:`bool`
 
     :param has_media_spoiler: Optional. True, if the message media is covered by a spoiler animation
@@ -3417,7 +3417,7 @@ class InlineKeyboardButton(Dictionaryable, JsonSerializable, JsonDeserializable)
     :param callback_data: Optional. Data to be sent in a callback query to the bot when the button is pressed, 1-64 bytes
     :type callback_data: :obj:`str`
 
-    :param web_app: Optional. Description of the Web App that will be launched when the user presses the button. The Web App will be able to send an arbitrary message on behalf of the user using the method answerWebAppQuery. Available only in private chats between a user and the bot. Not supported for messages sent on behalf of a business account.
+    :param web_app: Optional. Description of the Web App that will be launched when the user presses the button. The Web App will be able to send an arbitrary message on behalf of the user using the method answerWebAppQuery. Available only in private chats between a user and the bot. Not supported for messages sent on behalf of a business account and ephemeral messages.
     :type web_app: :class:`telebot.types.WebAppInfo`
 
     :param login_url: Optional. An HTTPS URL used to automatically authorize the user. Can be used as a replacement for the Telegram Login Widget.
@@ -15625,6 +15625,7 @@ class RichText(JsonDeserializable, Dictionaryable, ABC):
     - :class:`RichTextHashtag`
     - :class:`RichTextCashtag`
     - :class:`RichTextBotCommand`
+    - :class:`RichTextButton`
     - :class:`RichTextAnchor`
     - :class:`RichTextAnchorLink`
     - :class:`RichTextReference`

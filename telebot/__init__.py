@@ -1885,7 +1885,7 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendmessage
 
-        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
         :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param text: Text of the message to be sent
@@ -2842,7 +2842,7 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendphoto
 
-        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
         :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param photo: Photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers (recommended),
@@ -2986,7 +2986,7 @@ class TeleBot:
         :param business_connection_id: Unique identifier of the business connection on behalf of which the message will be sent
         :type business_connection_id: :obj:`str`
 
-        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
         :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param live_photo: Live photo video to send. The video must be no longer than 10 seconds and must not exceed 10 MB in size.
@@ -3095,7 +3095,7 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendaudio
 
-        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
         :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param audio: Audio file to send. Pass a file_id as String to send an audio file that exists on the Telegram servers (recommended),
@@ -3254,7 +3254,7 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendvoice
 
-        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
         :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param voice: Audio file to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended),
@@ -3396,7 +3396,7 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#senddocument
 
-        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
         :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param document: (document) File to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL as a
@@ -3561,7 +3561,7 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendsticker
 
-        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
         :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param sticker: Sticker to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL
@@ -3709,7 +3709,7 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendvideo
 
-        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
         :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param video: Video to send. You can either pass a file_id as String to resend a video that is already on the Telegram servers, or upload a new video file using multipart/form-data.
@@ -3899,7 +3899,7 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendanimation
 
-        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
         :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param animation: Animation to send. Pass a file_id as String to send an animation that exists on the Telegram servers (recommended),
@@ -4066,7 +4066,7 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendvideonote
 
-        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
         :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param data: Video note to send. Pass a file_id as String to send a video note that exists on the Telegram servers (recommended)
@@ -4395,7 +4395,7 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendlocation
 
-        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
         :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param latitude: Latitude of the location
@@ -4647,7 +4647,7 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendvenue
 
-        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
         :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param latitude: Latitude of the venue
@@ -4791,7 +4791,7 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendcontact
 
-        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
         :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param phone_number: Contact's phone number
@@ -4963,7 +4963,7 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendrichmessage
 
-        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
         :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param rich_message: The message to be sent
@@ -11950,7 +11950,7 @@ class TeleBot:
         :param func: Function executed as a filter
         :type func: :obj:`function`
         :param kwargs: Optional keyword arguments (custom filters)
-        :return: None
+        :return: A decorator that registers the handler.
         """
         def decorator(handler):
             handler_dict = self._build_handler_dict(handler, func=func, **kwargs)
@@ -11994,7 +11994,7 @@ class TeleBot:
         :param func: Function executed as a filter
         :type func: :obj:`function`
         :param kwargs: Optional keyword arguments (custom filters)
-        :return: None
+        :return: A decorator that registers the handler.
         """
         def decorator(handler):
             handler_dict = self._build_handler_dict(handler, func=func, **kwargs)
