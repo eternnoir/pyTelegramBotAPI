@@ -806,6 +806,9 @@ class ChatFullInfo(JsonDeserializable):
     :param community: Optional. The Community to which the chat belongs
     :type community: :class:`telebot.types.Community`
 
+    :param ton_wallet_card: Optional. For private chats, the TON wallet card of the user, which is shown on their profile page
+    :type ton_wallet_card: :class:`telebot.types.TonWalletCard`
+
     :return: Instance of the class
     :rtype: :class:`telebot.types.ChatFullInfo`
     """
@@ -847,6 +850,8 @@ class ChatFullInfo(JsonDeserializable):
             obj['guard_bot'] = User.de_json(obj['guard_bot'])
         if 'community' in obj:
             obj['community'] = Community.de_json(obj['community'])
+        if 'ton_wallet_card' in obj:
+            obj['ton_wallet_card'] = TonWalletCard.de_json(obj['ton_wallet_card'])
         return cls(**obj)
 
     def __init__(self, id: int, type: str,
@@ -893,6 +898,7 @@ class ChatFullInfo(JsonDeserializable):
                  unique_gift_colors: Optional[UniqueGiftColors] = None,
                  first_profile_audio: Optional[Audio] = None,
                  guard_bot: Optional[User] = None, community: Optional[Community] = None,
+                 ton_wallet_card: Optional[TonWalletCard] = None,
                  **kwargs):
         self.id: int = id
         self.type: str = type
@@ -947,6 +953,7 @@ class ChatFullInfo(JsonDeserializable):
         self.first_profile_audio: Optional[Audio] = first_profile_audio
         self.guard_bot: Optional[User] = guard_bot
         self.community: Optional[Community] = community
+        self.ton_wallet_card: Optional[TonWalletCard] = ton_wallet_card
 
 
     @property
@@ -3655,8 +3662,7 @@ class WidgetQueryTypeData(WidgetQueryType):
         if json_string is None: return None
         obj = cls.check_json(json_string)
         if 'wallet_card' in obj:
-            # TODO(4.1): deserialize wallet_card as TonWalletCard
-            obj['wallet_card'] = None
+            obj['wallet_card'] = TonWalletCard.de_json(obj['wallet_card'])
         return cls(**obj)
 
     def __init__(self, type: str, wallet_card: Optional[TonWalletCard] = None, **kwargs):
@@ -12998,6 +13004,148 @@ class OwnedGifts(JsonDeserializable):
         obj = cls.check_json(json_string)
         obj['gifts'] = [OwnedGift.de_json(gift) for gift in obj['gifts']]
         return cls(**obj)
+
+
+class TonNft(JsonDeserializable):
+    """
+    This object represents an NFT in the TON blockchain.
+
+    Telegram documentation: https://core.telegram.org/bots/api#tonnft
+
+    :param address: Address of the NFT
+    :type address: :obj:`str`
+
+    :param collection_address: Optional. Address of the collection to which the NFT belongs; omitted if unknown
+    :type collection_address: :obj:`str`
+
+    :param index: Index of the NFT among all NFTs from the collection as a decimal number
+    :type index: :obj:`str`
+
+    :param name: Name of the NFT
+    :type name: :obj:`str`
+
+    :param description: Description of the NFT
+    :type description: :obj:`str`
+
+    :param attributes: Optional. Attributes of the NFT
+    :type attributes: :obj:`list` of :class:`telebot.types.TonNftAttribute`
+
+    :param gift: Optional. The unique gift corresponding to the NFT
+    :type gift: :class:`telebot.types.UniqueGift`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.TonNft`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        if 'attributes' in obj:
+            obj['attributes'] = [TonNftAttribute.de_json(attribute) for attribute in obj['attributes']]
+        if 'gift' in obj:
+            obj['gift'] = UniqueGift.de_json(obj['gift'])
+        return cls(**obj)
+
+    def __init__(self, address: str, index: str, name: str, description: str,
+                 collection_address: Optional[str] = None, attributes: Optional[List[TonNftAttribute]] = None, gift: Optional[UniqueGift] = None, **kwargs):
+        self.address: str = address
+        self.index: str = index
+        self.name: str = name
+        self.description: str = description
+        self.collection_address: Optional[str] = collection_address
+        self.attributes: Optional[List[TonNftAttribute]] = attributes
+        self.gift: Optional[UniqueGift] = gift
+
+
+class TonNftAttribute(JsonDeserializable):
+    """
+    This object represents an attribute of an NFT in the TON blockchain.
+
+    Telegram documentation: https://core.telegram.org/bots/api#tonnftattribute
+
+    :param trait_type: Trait type of the attribute
+    :type trait_type: :obj:`str`
+
+    :param value: Value of the attribute
+    :type value: :obj:`str`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.TonNftAttribute`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        return cls(**obj)
+
+    def __init__(self, trait_type: str, value: str, **kwargs):
+        self.trait_type: str = trait_type
+        self.value: str = value
+
+
+class TonWalletCardSticker(JsonDeserializable):
+    """
+    This object describes a sticker on a TON wallet card.
+
+    Telegram documentation: https://core.telegram.org/bots/api#tonwalletcardsticker
+
+    :param position: Position of the sticker on the card
+    :type position: :class:`telebot.types.AreaPosition`
+
+    :param nft: The NFT shown as the sticker
+    :type nft: :class:`telebot.types.TonNft`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.TonWalletCardSticker`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        # TODO(4.3): deserialize sticker position as AreaPosition
+        obj['position'] = None
+        obj['nft'] = TonNft.de_json(obj['nft'])
+        return cls(**obj)
+
+    def __init__(self, position: AreaPosition, nft: TonNft, **kwargs):
+        self.position: AreaPosition = position
+        self.nft: TonNft = nft
+
+
+class TonWalletCard(JsonDeserializable):
+    """
+    This object describes a TON wallet card, which is shown on the profile page of a user to everyone.
+
+    Telegram documentation: https://core.telegram.org/bots/api#tonwalletcard
+
+    :param address: Address of the wallet
+    :type address: :obj:`str`
+
+    :param amount: Balance of the wallet, in the smallest units of the cryptocurrency, as a decimal number
+    :type amount: :obj:`str`
+
+    :param stickers: Stickers placed on the card
+    :type stickers: :obj:`list` of :class:`telebot.types.TonWalletCardSticker`
+
+    :param background_nft_address: Optional. Address of the NFT of one of the stickers, whose colors must be used for the card background; omitted if the default background must be used
+    :type background_nft_address: :obj:`str`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.TonWalletCard`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        obj['stickers'] = [TonWalletCardSticker.de_json(sticker) for sticker in obj['stickers']]
+        return cls(**obj)
+
+    def __init__(self, address: str, amount: str, stickers: List[TonWalletCardSticker],
+                 background_nft_address: Optional[str] = None, **kwargs):
+        self.address: str = address
+        self.amount: str = amount
+        self.stickers: List[TonWalletCardSticker] = stickers
+        self.background_nft_address: Optional[str] = background_nft_address
 
 
 class UniqueGift(JsonDeserializable):
