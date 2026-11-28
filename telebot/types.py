@@ -10,7 +10,7 @@ from typing import Dict, List, Optional, Union, Any, Tuple
 from abc import ABC
 
 try:
-    # noinspection PyPackageRequirements
+    # noinspection
     import ujson as json
 except ImportError:
     import json
@@ -294,6 +294,7 @@ class Update(JsonDeserializable):
         self.stopped_message_generation: Optional[MessageGenerationStopped] = stopped_message_generation
         self.widget_query: Optional[WidgetQuery] = widget_query
         self.shared_widget_query: Optional[SharedWidgetQuery] = shared_widget_query
+
 
 class ChatMemberUpdated(JsonDeserializable):
     """
@@ -3142,7 +3143,6 @@ class KeyboardButtonRequestChat(Dictionaryable):
         return data
 
 
-
 class KeyboardButton(Dictionaryable, JsonSerializable):
     """
     This object represents one button of the reply keyboard. At most one of the fields other than text, icon_custom_emoji_id, and style must be used to specify the type of the button. For simple text buttons, String can be used instead of this object to specify the button text.
@@ -4452,6 +4452,7 @@ class BotCommand(JsonSerializable, JsonDeserializable, Dictionaryable):
 
 # BotCommandScopes
 
+
 # noinspection PyShadowingBuiltins
 class BotCommandScope(ABC, JsonSerializable):
     """
@@ -4663,6 +4664,7 @@ class BotCommandScopeChatMember(BotCommandScope):
 
 
 # InlineQuery
+
 
 # noinspection PyShadowingBuiltins
 class InlineQuery(JsonDeserializable):
@@ -5042,7 +5044,8 @@ class InputInvoiceMessageContent(Dictionaryable):
         if self.is_flexible is not None:
             json_dict['is_flexible'] = self.is_flexible
         return json_dict
-    
+
+
 class InputRichMessageContent(Dictionaryable):
     """
     This object represents the content of a rich message to be sent as the result of an inline query.
@@ -5059,9 +5062,159 @@ class InputRichMessageContent(Dictionaryable):
 
     def to_dict(self) -> dict:
         return {'rich_message': self.rich_message.to_dict()}
-    
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict())
+
+
+class InputWidgetMessageContent(Dictionaryable):
+    """
+    Represents the content of a message with an HTML widget to be sent as the result of an inline query. Currently, widgets can't be sent in response to inline queries in the production environment.
+
+    Telegram documentation: https://core.telegram.org/bots/api#inputwidgetmessagecontent
+
+    :param html: HTML code of the widget, 1-32768 bytes. The code must not exceed 4096 bytes when compressed by zlib with the maximum compression level.
+    :type html: :obj:`str`
+
+    :param width: Optional. Width of the widget in logical pixels; omit if the widget must occupy the whole width of the message bubble. The width is clamped by the app to the range from 200 to the maximum width of the message bubble.
+    :type width: :obj:`int`
+
+    :param height: Optional. Height of the widget in logical pixels; omit if the height of the widget isn't fixed. The height is clamped by the app to the range 50-600.
+    :type height: :obj:`int`
+
+    :param public_data: Optional. Public data of the widget, 0-1024 bytes, which will be available wherever the widget is shown. If the widget is shared, then all messages with it will have the same public data.
+    :type public_data: :obj:`str`
+
+    :param chat_data: Optional. Data of the widget, which is specific to the message, 0-1024 bytes
+    :type chat_data: :obj:`str`
+
+    :param caption: Optional. Widget caption, 0-1024 characters after entities parsing
+    :type caption: :obj:`str`
+
+    :param parse_mode: Optional. Mode for parsing entities in the widget caption. See formatting options for more details.
+    :type parse_mode: :obj:`str`
+
+    :param caption_entities: Optional. List of special entities that appear in the caption, which can be specified instead of parse_mode
+    :type caption_entities: :obj:`list` of :class:`telebot.types.MessageEntity`
+
+    :param show_caption_above_media: Optional. Pass True if the caption must be shown above the widget
+    :type show_caption_above_media: :obj:`bool`
+
+    :param allow_queries: Optional. Pass True to allow the widget to send queries to the bot
+    :type allow_queries: :obj:`bool`
+
+    :param is_shared: Optional. Pass True to create a shared widget. Each message sent from the result creates a separate shared widget, whose identifier is received by the bot only in the field widget_id of queries from the widget. To send an existing shared widget in response to an inline query, use InputSharedWidgetMessageContent instead.
+    :type is_shared: :obj:`bool`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.InputWidgetMessageContent`
+    """
+    def __init__(
+        self,
+        html: str,
+        width: Optional[int] = None,
+        height: Optional[int] = None,
+        public_data: Optional[str] = None,
+        chat_data: Optional[str] = None,
+        caption: Optional[str] = None,
+        parse_mode: Optional[str] = None,
+        caption_entities: Optional[List[MessageEntity]] = None,
+        show_caption_above_media: Optional[bool] = None,
+        allow_queries: Optional[bool] = None,
+        is_shared: Optional[bool] = None,
+        **kwargs
+    ):
+        self.html: str = html
+        self.width: Optional[int] = width
+        self.height: Optional[int] = height
+        self.public_data: Optional[str] = public_data
+        self.chat_data: Optional[str] = chat_data
+        self.caption: Optional[str] = caption
+        self.parse_mode: Optional[str] = parse_mode
+        self.caption_entities: Optional[List[MessageEntity]] = caption_entities
+        self.show_caption_above_media: Optional[bool] = show_caption_above_media
+        self.allow_queries: Optional[bool] = allow_queries
+        self.is_shared: Optional[bool] = is_shared
+
+    def to_dict(self) -> dict:
+        json_dict = {'html': self.html}
+        if self.width is not None:
+            json_dict['width'] = self.width
+        if self.height is not None:
+            json_dict['height'] = self.height
+        if self.public_data is not None:
+            json_dict['public_data'] = self.public_data
+        if self.chat_data is not None:
+            json_dict['chat_data'] = self.chat_data
+        if self.caption is not None:
+            json_dict['caption'] = self.caption
+        if self.parse_mode is not None:
+            json_dict['parse_mode'] = self.parse_mode
+        if self.caption_entities:
+            json_dict['caption_entities'] = MessageEntity.to_list_of_dicts(self.caption_entities)
+        if self.show_caption_above_media is not None:
+            json_dict['show_caption_above_media'] = self.show_caption_above_media
+        if self.allow_queries is not None:
+            json_dict['allow_queries'] = self.allow_queries
+        if self.is_shared is not None:
+            json_dict['is_shared'] = self.is_shared
+        return json_dict
+
+
+class InputSharedWidgetMessageContent(Dictionaryable):
+    """
+    Represents the content of a message with a shared widget to be sent as the result of an inline query. Currently, widgets can't be sent in response to inline queries in the production environment.
+
+    Telegram documentation: https://core.telegram.org/bots/api#inputsharedwidgetmessagecontent
+
+    :param widget_id: Unique identifier of the shared widget created by the bot
+    :type widget_id: :obj:`str`
+
+    :param chat_data: Optional. Data of the widget, which is specific to the message, 0-1024 bytes
+    :type chat_data: :obj:`str`
+
+    :param caption: Optional. Widget caption, 0-1024 characters after entities parsing
+    :type caption: :obj:`str`
+
+    :param parse_mode: Optional. Mode for parsing entities in the widget caption. See formatting options for more details.
+    :type parse_mode: :obj:`str`
+
+    :param caption_entities: Optional. List of special entities that appear in the caption, which can be specified instead of parse_mode
+    :type caption_entities: :obj:`list` of :class:`telebot.types.MessageEntity`
+
+    :param show_caption_above_media: Optional. Pass True if the caption must be shown above the widget
+    :type show_caption_above_media: :obj:`bool`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.InputSharedWidgetMessageContent`
+    """
+    def __init__(
+        self,
+        widget_id: str,
+        chat_data: Optional[str] = None,
+        caption: Optional[str] = None,
+        parse_mode: Optional[str] = None,
+        caption_entities: Optional[List[MessageEntity]] = None,
+        show_caption_above_media: Optional[bool] = None,
+        **kwargs
+    ):
+        self.widget_id: str = widget_id
+        self.chat_data: Optional[str] = chat_data
+        self.caption: Optional[str] = caption
+        self.parse_mode: Optional[str] = parse_mode
+        self.caption_entities: Optional[List[MessageEntity]] = caption_entities
+        self.show_caption_above_media: Optional[bool] = show_caption_above_media
+
+    def to_dict(self) -> dict:
+        json_dict = {'widget_id': self.widget_id}
+        if self.chat_data is not None:
+            json_dict['chat_data'] = self.chat_data
+        if self.caption is not None:
+            json_dict['caption'] = self.caption
+        if self.parse_mode is not None:
+            json_dict['parse_mode'] = self.parse_mode
+        if self.caption_entities:
+            json_dict['caption_entities'] = MessageEntity.to_list_of_dicts(self.caption_entities)
+        if self.show_caption_above_media is not None:
+            json_dict['show_caption_above_media'] = self.show_caption_above_media
+        return json_dict
 
 
 class ChosenInlineResult(JsonDeserializable):
@@ -6713,6 +6866,7 @@ class GameHighScore(JsonDeserializable):
 
 # Payments
 
+
 class LabeledPrice(JsonSerializable, Dictionaryable):
     """
     This object represents a portion of the price for goods or services.
@@ -7050,6 +7204,7 @@ class PreCheckoutQuery(JsonDeserializable):
 
 # Stickers
 
+
 class StickerSet(JsonDeserializable):
     """
     This object represents a sticker set.
@@ -7253,6 +7408,7 @@ class MaskPosition(Dictionaryable, JsonDeserializable, JsonSerializable):
 
 
 # InputMedia
+
 
 # noinspection PyShadowingBuiltins
 class InputMedia(Dictionaryable, JsonSerializable):
@@ -7897,7 +8053,7 @@ class InputMediaVenue(InputMedia):
         if self.google_place_type:
             json_dict['google_place_type'] = self.google_place_type
         return json_dict
-    
+
 
 class PollOption(JsonDeserializable):
     """
@@ -8226,7 +8382,6 @@ class PollAnswer(JsonSerializable, JsonDeserializable, Dictionaryable):
         return json_dict
 
 
-
 class ChatLocation(JsonSerializable, JsonDeserializable, Dictionaryable):
     """
     Represents a location to which a chat is connected.
@@ -8398,6 +8553,7 @@ class VideoChatStarted(JsonDeserializable):
     def __init__(self):
         pass
 
+
 class VoiceChatStarted(VideoChatStarted):
     """
     Deprecated, use :class:`VideoChatStarted` instead.
@@ -8468,7 +8624,6 @@ class VoiceChatEnded(VideoChatEnded):
     def __init__(self, *args, **kwargs):
         log_deprecation_warning('VoiceChatEnded is deprecated. Use VideoChatEnded instead.')
         super().__init__(*args, **kwargs)
-
 
 
 class VideoChatParticipantsInvited(JsonDeserializable):
@@ -8776,7 +8931,6 @@ class ChatAdministratorRights(JsonDeserializable, JsonSerializable, Dictionaryab
         return json.dumps(self.to_dict())
 
 
-
 class InputFile:
     """
     A class to send files through Telegram Bot API.
@@ -8882,6 +9036,7 @@ class ForumTopicCreated(JsonDeserializable):
         self.icon_custom_emoji_id: Optional[str] = icon_custom_emoji_id
         self.is_name_implicit: Optional[bool] = is_name_implicit
 
+
 class ForumTopicClosed(JsonDeserializable):
     """
     This object represents a service message about a forum topic closed in the chat. Currently holds no information.
@@ -8910,6 +9065,7 @@ class ForumTopicReopened(JsonDeserializable):
 
     def __init__(self) -> None:
         pass
+
 
 class ForumTopicEdited(JsonDeserializable):
     """
@@ -8966,7 +9122,6 @@ class GeneralForumTopicUnhidden(JsonDeserializable):
 
     def __init__(self) -> None:
         pass
-
 
 
 class ForumTopic(JsonDeserializable):
@@ -9196,7 +9351,6 @@ class InputSticker(Dictionaryable, JsonSerializable):
         if service_utils.is_string(self.sticker):
             return self.to_json(), None
         return self.to_json(), {self._sticker_name: self.sticker}
-
 
 
 class SwitchInlineQueryChosenChat(JsonDeserializable, Dictionaryable, JsonSerializable):
@@ -9478,7 +9632,6 @@ class ReactionTypePaid(ReactionType):
         return super().to_dict()
 
 
-
 class MessageReactionUpdated(JsonDeserializable):
     """
     This object represents a change of a reaction on a message performed by a user.
@@ -9536,7 +9689,6 @@ class MessageReactionUpdated(JsonDeserializable):
         self.date: int = date
         self.old_reaction: List[ReactionType] = old_reaction
         self.new_reaction: List[ReactionType] = new_reaction
-
 
 
 class MessageReactionCountUpdated(JsonDeserializable):
@@ -10794,7 +10946,6 @@ class BusinessConnection(JsonDeserializable):
         return self.rights is not None and self.rights.can_reply
 
 
-
 class BusinessMessagesDeleted(JsonDeserializable):
     """
     This object is received when messages are deleted from a connected business account.
@@ -12020,7 +12171,7 @@ class InputPaidMediaLivePhoto(InputPaidMedia):
         data = super().to_dict()
         data['photo'] = self._photo_dic
         return data
-    
+
 
 class InputPaidMediaVideo(InputPaidMedia):
     """
@@ -14092,7 +14243,7 @@ class DirectMessagesTopic(JsonDeserializable):
         if 'user' in obj:
             obj['user'] = User.de_json(obj['user'])
         return cls(**obj)
-    
+
 
 class SuggestedPostPrice(JsonSerializable, JsonDeserializable):
     """
@@ -14128,7 +14279,7 @@ class SuggestedPostPrice(JsonSerializable, JsonDeserializable):
         if json_string is None: return None
         obj = cls.check_json(json_string)
         return cls(**obj)
-    
+
 
 class SuggestedPostParameters(JsonSerializable):
     """
@@ -14159,7 +14310,7 @@ class SuggestedPostParameters(JsonSerializable):
         if self.send_date is not None:
             data['send_date'] = self.send_date
         return data
-    
+
 
 class SuggestedPostInfo(JsonDeserializable):
     """
@@ -14192,7 +14343,7 @@ class SuggestedPostInfo(JsonDeserializable):
         if 'price' in obj:
             obj['price'] = SuggestedPostPrice.de_json(obj['price'])
         return cls(**obj)
-    
+
 
 class SuggestedPostApproved(JsonDeserializable):
     """
@@ -14229,7 +14380,7 @@ class SuggestedPostApproved(JsonDeserializable):
         if 'price' in obj:
             obj['price'] = SuggestedPostPrice.de_json(obj['price'])
         return cls(**obj)
-    
+
 
 class GiftBackground(JsonDeserializable):
     """
@@ -14260,6 +14411,7 @@ class GiftBackground(JsonDeserializable):
         obj = cls.check_json(json_string)
         return cls(**obj)
 
+
 class SuggestedPostApprovalFailed(JsonDeserializable):
     """
     Describes a service message about the failed approval of a suggested post.
@@ -14289,7 +14441,8 @@ class SuggestedPostApprovalFailed(JsonDeserializable):
             obj['suggested_post_message'] = Message.de_json(obj['suggested_post_message'])
         obj['price'] = SuggestedPostPrice.de_json(obj['price'])
         return cls(**obj)
-    
+
+
 class SuggestedPostDeclined(JsonDeserializable):
     """
     Describes a service message about the rejection of a suggested post.
@@ -14316,7 +14469,8 @@ class SuggestedPostDeclined(JsonDeserializable):
         if 'suggested_post_message' in obj:
             obj['suggested_post_message'] = Message.de_json(obj['suggested_post_message'])
         return cls(**obj)
-    
+
+
 class SuggestedPostPaid(JsonDeserializable):
     """
     Describes a service message about a successful payment for a suggested post.
@@ -14354,7 +14508,8 @@ class SuggestedPostPaid(JsonDeserializable):
         if 'star_amount' in obj:
             obj['star_amount'] = StarAmount.de_json(obj['star_amount'])
         return cls(**obj)
-    
+
+
 class SuggestedPostRefunded(JsonDeserializable):
     """
     Describes a service message about a payment refund for a suggested post.
@@ -14381,7 +14536,7 @@ class SuggestedPostRefunded(JsonDeserializable):
         if 'suggested_post_message' in obj:
             obj['suggested_post_message'] = Message.de_json(obj['suggested_post_message'])
         return cls(**obj)
-    
+
 
 class UserRating(JsonDeserializable):
     """
@@ -14416,7 +14571,7 @@ class UserRating(JsonDeserializable):
         if json_string is None: return None
         obj = cls.check_json(json_string)
         return cls(**obj)
-    
+
 
 class ChatOwnerLeft(JsonDeserializable):
     """
@@ -14441,6 +14596,7 @@ class ChatOwnerLeft(JsonDeserializable):
             obj['new_owner'] = User.de_json(obj['new_owner'])
         return cls(**obj)
 
+
 class ChatOwnerChanged(JsonDeserializable):
     """
     Describes a service message about an ownership change in the chat.
@@ -14462,6 +14618,7 @@ class ChatOwnerChanged(JsonDeserializable):
         obj = cls.check_json(json_string)
         obj['new_owner'] = User.de_json(obj['new_owner'])
         return cls(**obj)
+
 
 class VideoQuality(JsonDeserializable):
     """
@@ -14532,7 +14689,7 @@ class UserProfileAudios(JsonDeserializable):
         obj = cls.check_json(json_string)
         obj['audios'] = [Audio.de_json(audio) for audio in obj['audios']]
         return cls(**obj)
-    
+
 
 class KeyboardButtonRequestManagedBot(JsonSerializable):
     """
@@ -14597,7 +14754,7 @@ class ManagedBotCreated(JsonDeserializable):
         obj = cls.check_json(json_string)
         obj['bot'] = User.de_json(obj['bot'])
         return cls(**obj)
-    
+
 
 class ManagedBotUpdated(JsonDeserializable):
     """
@@ -14649,7 +14806,7 @@ class PreparedKeyboardButton(JsonDeserializable):
         if json_string is None: return None
         obj = cls.check_json(json_string)
         return cls(**obj)
-    
+
 
 class PollOptionAdded(JsonDeserializable):
     """
@@ -14694,7 +14851,7 @@ class PollOptionAdded(JsonDeserializable):
         if 'option_text_entities' in obj:
             obj['option_text_entities'] = [MessageEntity.de_json(entity) for entity in obj['option_text_entities']]
         return cls(**obj) 
-    
+
 
 class PollOptionDeleted(JsonDeserializable):
     """
@@ -14883,13 +15040,13 @@ class InputMediaLink(InputMedia):
 # why not..
 MaybeInaccessibleMessage = Union[InaccessibleMessage, Message]
 
-InputMessageContent = Union[InputTextMessageContent, InputLocationMessageContent, InputVenueMessageContent, InputContactMessageContent, InputInvoiceMessageContent, InputRichMessageContent]
+InputMessageContent = Union[InputTextMessageContent, InputLocationMessageContent, InputVenueMessageContent, InputContactMessageContent, InputInvoiceMessageContent, InputRichMessageContent, InputWidgetMessageContent, InputSharedWidgetMessageContent]
 
 InputPollMedia = Union[InputMediaAnimation, InputMediaAudio, InputMediaDocument, InputMediaLivePhoto, InputMediaLocation, InputMediaPhoto, InputMediaVenue, InputMediaVideo]
 
 InputPollOptionMedia = Union[InputMediaAnimation, InputMediaLivePhoto, InputMediaLocation, InputMediaPhoto, InputMediaSticker, InputMediaVenue, InputMediaVideo, InputMediaLink]
 
-    
+
 class LivePhoto(JsonDeserializable):
     """
     This object represents a live photo.
@@ -15918,7 +16075,7 @@ class RichTextAnchorLink(RichText):
         data['anchor_name'] = self.anchor_name
         return data
 
-    
+
 class RichTextReference(RichText):
     """
     A reference.
@@ -15955,7 +16112,7 @@ class RichTextReference(RichText):
         data['name'] = self.name
         return data
 
-    
+
 class RichTextReferenceLink(RichText):
     """
     A link to a reference.
@@ -16228,8 +16385,8 @@ class RichBlock(JsonDeserializable, ABC):
         elif type == 'document':
             return RichBlockDocument.de_json(obj)
         return None
-    
-    
+
+
 class RichBlockParagraph(RichBlock):
     """
     A text paragraph, corresponding to the HTML tag <p>.
@@ -16255,7 +16412,7 @@ class RichBlockParagraph(RichBlock):
         obj = cls.check_json(json_string)
         obj['text'] = RichText.de_json(obj['text'])
         return cls(**obj)
-        
+
 
 class RichBlockSectionHeading(RichBlock):
     """
@@ -16286,7 +16443,7 @@ class RichBlockSectionHeading(RichBlock):
         obj = cls.check_json(json_string)
         obj['text'] = RichText.de_json(obj['text'])
         return cls(**obj)
-        
+
 
 class RichBlockPreformatted(RichBlock):
     """
@@ -16510,7 +16667,8 @@ class RichBlockPullQuotation(RichBlock):
         obj['text'] = RichText.de_json(obj['text'])
         obj['credit'] = RichText.de_json(obj['credit']) if obj.get('credit') else None
         return cls(**obj)
-    
+
+
 class RichBlockCollage(RichBlock):
     """
     A collage, corresponding to the custom HTML tag <tg-collage>.
@@ -16541,7 +16699,7 @@ class RichBlockCollage(RichBlock):
         obj['blocks'] = [RichBlock.de_json(block) for block in obj['blocks']]
         obj['caption'] = RichBlockCaption.de_json(obj['caption']) if obj.get('caption') else None
         return cls(**obj)
-    
+
 
 class RichBlockSlideshow(RichBlock):
     """
@@ -16573,7 +16731,7 @@ class RichBlockSlideshow(RichBlock):
         obj['blocks'] = [RichBlock.de_json(block) for block in obj['blocks']]
         obj['caption'] = RichBlockCaption.de_json(obj['caption']) if obj.get('caption') else None
         return cls(**obj)
-    
+
 
 class RichBlockTable(RichBlock):
     """
@@ -16653,8 +16811,8 @@ class RichBlockDetails(RichBlock):
         obj['summary'] = RichText.de_json(obj['summary'])
         obj['blocks'] = [RichBlock.de_json(block) for block in obj['blocks']]
         return cls(**obj)
-    
-    
+
+
 class RichBlockMap(RichBlock):
     """
     A block with a map, corresponding to the custom HTML tag <tg-map>.
@@ -16697,7 +16855,7 @@ class RichBlockMap(RichBlock):
         obj['location'] = Location.de_json(obj['location'])
         obj['caption'] = RichBlockCaption.de_json(obj['caption']) if obj.get('caption') else None
         return cls(**obj)
-    
+
 
 class RichBlockAnimation(RichBlock):
     """
@@ -16734,7 +16892,7 @@ class RichBlockAnimation(RichBlock):
         obj['animation'] = Animation.de_json(obj['animation'])
         obj['caption'] = RichBlockCaption.de_json(obj['caption']) if obj.get('caption') else None
         return cls(**obj)
-    
+
 
 class RichBlockAudio(RichBlock):
     """
@@ -16766,7 +16924,7 @@ class RichBlockAudio(RichBlock):
         obj['audio'] = Audio.de_json(obj['audio'])
         obj['caption'] = RichBlockCaption.de_json(obj['caption']) if obj.get('caption') else None
         return cls(**obj)
-    
+
 
 class RichBlockPhoto(RichBlock):
     """
@@ -16802,7 +16960,7 @@ class RichBlockPhoto(RichBlock):
         obj['photo'] = [PhotoSize.de_json(photo) for photo in obj['photo']]
         obj['caption'] = RichBlockCaption.de_json(obj['caption']) if obj.get('caption') else None
         return cls(**obj)
-    
+
 
 class RichBlockVideo(RichBlock):
     """
@@ -17024,7 +17182,7 @@ class Link(JsonDeserializable):
         if json_string is None: return None
         obj = cls.check_json(json_string)
         return cls(**obj)
-    
+
 
 class InputMediaVoiceNote(InputMedia):
     """
@@ -17196,7 +17354,7 @@ class InputRichBlock(Dictionaryable, JsonSerializable):
         return {
             'type': self.type
         }
-    
+
 
 class InputRichBlockParagraph(InputRichBlock):
     """
@@ -17221,7 +17379,7 @@ class InputRichBlockParagraph(InputRichBlock):
         data = super().to_dict()
         data['text'] = RichText.richtext_to_dict(self.text)
         return data
-    
+
 
 class InputRichBlockSectionHeading(InputRichBlock):
     """
@@ -17252,7 +17410,7 @@ class InputRichBlockSectionHeading(InputRichBlock):
         data['size'] = self.size
         return data
 
-    
+
 class InputRichBlockPreformatted(InputRichBlock):
     """
     A preformatted text block, corresponding to the nested HTML tags <pre> and <code>.
@@ -17323,7 +17481,6 @@ class InputRichBlockDivider(InputRichBlock):
     """
     def __init__(self, **kwargs):
         super().__init__(type='divider', **kwargs)
-
 
 
 class InputRichBlockMathematicalExpression(InputRichBlock):
@@ -17856,7 +18013,7 @@ class InputRichBlockThinking(InputRichBlock):
         data = super().to_dict()
         data['text'] = RichText.richtext_to_dict(self.text)
         return data
-    
+
 
 class DisabledButton(Dictionaryable, JsonSerializable, JsonDeserializable):
     """
@@ -18321,7 +18478,7 @@ class CommunityChatAdded(JsonDeserializable):
         obj = cls.check_json(json_string)
         obj['community'] = Community.de_json(obj.get('community'))
         return cls(**obj)
-    
+
 
 class CommunityChatRemoved(JsonDeserializable):
     """
@@ -18340,7 +18497,7 @@ class CommunityChatRemoved(JsonDeserializable):
         if json_string is None: return None
         obj = cls.check_json(json_string)
         return cls(**obj)
-    
+
 
 class CommunityChatJoined(JsonDeserializable):
     """
