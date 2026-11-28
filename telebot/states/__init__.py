@@ -59,20 +59,25 @@ def resolve_context(message, bot_id: int) -> tuple:
     if isinstance(message, types.Message):
         return (
             message.chat.id,
-            message.from_user.id,
+            message.from_user.id if message.from_user is not None else None,
             message.business_connection_id,
             bot_id,
             message.message_thread_id if message.is_topic_message else None,
         )
     elif isinstance(message, types.CallbackQuery):  # callback_query
+        callback_message = message.message
+        if callback_message is None:
+            return (None, message.from_user.id, None, bot_id, None)
+        if isinstance(callback_message, types.InaccessibleMessage):
+            return (callback_message.chat.id, message.from_user.id, None, bot_id, None)
         return (
-            message.message.chat.id,
+            callback_message.chat.id,
             message.from_user.id,
-            message.message.business_connection_id,
+            callback_message.business_connection_id,
             bot_id,
             (
-                message.message.message_thread_id
-                if message.message.is_topic_message
+                callback_message.message_thread_id
+                if callback_message.is_topic_message
                 else None
             ),
         )
@@ -89,12 +94,18 @@ def resolve_context(message, bot_id: int) -> tuple:
             None,
         )
     elif isinstance(message, types.MessageReactionUpdated):  # message_reaction
-        return (message.chat.id, message.user.id, None, bot_id, None)
+        actor = message.user if message.user is not None else message.actor_chat
+        return (message.chat.id, actor.id if actor is not None else None, None, bot_id, None)
     elif isinstance(
         message, types.MessageReactionCountUpdated
     ):  # message_reaction_count
         return (message.chat.id, None, None, bot_id, None)
     elif isinstance(message, types.InlineQuery):  # inline_query
+        return (None, message.from_user.id, None, bot_id, None)
+    elif isinstance(message, types.WidgetQuery):  # widget_query
+        chat_id = message.chat.id if message.chat is not None else None
+        return (chat_id, message.from_user.id, None, bot_id, None)
+    elif isinstance(message, types.SharedWidgetQuery):  # shared_widget_query
         return (None, message.from_user.id, None, bot_id, None)
     elif isinstance(message, types.ChosenInlineResult):  # chosen_inline_result
         return (None, message.from_user.id, None, bot_id, None)
@@ -102,24 +113,36 @@ def resolve_context(message, bot_id: int) -> tuple:
         return (None, message.from_user.id, None, bot_id, None)
     elif isinstance(message, types.PreCheckoutQuery):  # pre_checkout_query
         return (None, message.from_user.id, None, bot_id, None)
-    elif isinstance(message, types.PollAnswer):  # poll_answer
+    elif isinstance(message, types.PaidMediaPurchased):  # purchased_paid_media
+        return (None, message.from_user.id, None, bot_id, None)
+    elif isinstance(message, (types.ManagedBotUpdated, types.BotSubscriptionUpdated)):  # managed_bot, subscription
         return (None, message.user.id, None, bot_id, None)
+    elif isinstance(message, types.MessageGenerationStopped):  # stopped_message_generation
+        return (message.chat.id, None, None, bot_id, message.message_thread_id)
+    elif isinstance(message, types.Poll):  # poll
+        raise ValueError('Cannot resolve state context for a poll without a chat or user.')
+    elif isinstance(message, types.PollAnswer):  # poll_answer
+        if message.user is not None:
+            return (None, message.user.id, None, bot_id, None)
+        return (message.voter_chat.id if message.voter_chat is not None else None, None, None, bot_id, None)
     elif isinstance(message, types.ChatMemberUpdated):  # chat_member # my_chat_member
         return (message.chat.id, message.from_user.id, None, bot_id, None)
     elif isinstance(message, types.ChatJoinRequest):  # chat_join_request
         return (message.chat.id, message.from_user.id, None, bot_id, None)
     elif isinstance(message, types.ChatBoostRemoved):  # removed_chat_boost
+        user = message.source.user if message.source is not None else None
         return (
             message.chat.id,
-            message.source.user.id if message.source else None,
+            user.id if user is not None else None,
             None,
             bot_id,
             None,
         )
     elif isinstance(message, types.ChatBoostUpdated):  # chat_boost
+        user = message.boost.source.user if message.boost.source is not None else None
         return (
             message.chat.id,
-            message.boost.source.user.id if message.boost.source else None,
+            user.id if user is not None else None,
             None,
             bot_id,
             None,

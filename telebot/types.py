@@ -12419,6 +12419,8 @@ class PaidMediaPurchased(JsonDeserializable):
     def de_json(cls, json_string):
         if json_string is None: return None
         obj = cls.check_json(json_string)
+        if 'from' in obj:
+            obj['from_user'] = obj.pop('from')
         obj['from_user'] = User.de_json(obj['from_user'])
         return cls(**obj)
 
