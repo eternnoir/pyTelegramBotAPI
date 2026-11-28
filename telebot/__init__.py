@@ -2514,6 +2514,81 @@ class TeleBot:
                 message_effect_id=message_effect_id, reply_parameters=reply_parameters, reply_markup=reply_markup))
 
 
+    def send_shared_widget(
+            self, chat_id: Union[int, str], widget_id: str,
+            message_thread_id: Optional[int]=None, chat_data: Optional[str]=None,
+            caption: Optional[str]=None, parse_mode: Optional[str]=None,
+            caption_entities: Optional[List[types.MessageEntity]]=None,
+            show_caption_above_media: Optional[bool]=None, disable_notification: Optional[bool]=None,
+            protect_content: Optional[bool]=None, allow_paid_broadcast: Optional[bool]=None,
+            message_effect_id: Optional[str]=None, reply_parameters: Optional[types.ReplyParameters]=None,
+            reply_markup: Optional[REPLY_MARKUP_TYPES]=None) -> types.Message:
+        """
+        Use this method to send again a shared widget created by the bot. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent Message is returned.
+
+        Telegram documentation: https://core.telegram.org/bots/api#sendsharedwidget
+
+        :param chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
+        :type chat_id: :obj:`int` or :obj:`str`
+
+        :param widget_id: Unique identifier of the shared widget
+        :type widget_id: :obj:`str`
+
+        :param message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
+        :type message_thread_id: :obj:`int`
+
+        :param chat_data: Optional. Data of the widget, which is specific to the message, 0-1024 bytes
+        :type chat_data: :obj:`str`
+
+        :param caption: Optional. Widget caption, 0-1024 characters after entities parsing
+        :type caption: :obj:`str`
+
+        :param parse_mode: Optional. Mode for parsing entities in the widget caption. See formatting options for more details.
+        :type parse_mode: :obj:`str`
+
+        :param caption_entities: Optional. A JSON-serialized list of special entities that appear in the caption, which can be specified instead of parse_mode
+        :type caption_entities: :obj:`list` of :class:`telebot.types.MessageEntity`
+
+        :param show_caption_above_media: Optional. Pass True if the caption must be shown above the widget
+        :type show_caption_above_media: :obj:`bool`
+
+        :param disable_notification: Optional. Sends the message silently. Users will receive a notification with no sound.
+        :type disable_notification: :obj:`bool`
+
+        :param protect_content: Optional. Protects the contents of the sent message from forwarding and saving
+        :type protect_content: :obj:`bool`
+
+        :param allow_paid_broadcast: Optional. Pass True to allow up to 1000 messages per second, ignoring broadcasting limits for a fee of 0.1 Telegram Stars per message. The relevant Stars will be withdrawn from the bot's balance.
+        :type allow_paid_broadcast: :obj:`bool`
+
+        :param message_effect_id: Optional. Unique identifier of the message effect to be added to the message; for private chats only
+        :type message_effect_id: :obj:`str`
+
+        :param reply_parameters: Optional. Description of the message to reply to
+        :type reply_parameters: :class:`telebot.types.ReplyParameters`
+
+        :param reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        :type reply_markup: :class:`telebot.types.InlineKeyboardMarkup` or :class:`telebot.types.ReplyKeyboardMarkup` or :class:`telebot.types.ReplyKeyboardRemove` or :class:`telebot.types.ForceReply`
+
+        :return: On success, the sent Message is returned.
+        :rtype: :class:`telebot.types.Message`
+        """
+        parse_mode = self.parse_mode if (parse_mode is None) else parse_mode
+        disable_notification = self.disable_notification if (disable_notification is None) else disable_notification
+        protect_content = self.protect_content if (protect_content is None) else protect_content
+
+        if reply_parameters and (reply_parameters.allow_sending_without_reply is None):
+            reply_parameters.allow_sending_without_reply = self.allow_sending_without_reply
+
+        return types.Message.de_json(
+            apihelper.send_shared_widget(
+                self.token, chat_id, widget_id, message_thread_id=message_thread_id, chat_data=chat_data,
+                caption=caption, parse_mode=parse_mode, caption_entities=caption_entities,
+                show_caption_above_media=show_caption_above_media, disable_notification=disable_notification,
+                protect_content=protect_content, allow_paid_broadcast=allow_paid_broadcast,
+                message_effect_id=message_effect_id, reply_parameters=reply_parameters, reply_markup=reply_markup))
+
+
     def send_checklist(
             self, business_connection_id: str, chat_id: Union[int, str],
             checklist: types.InputChecklist,

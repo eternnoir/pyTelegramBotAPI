@@ -621,6 +621,39 @@ async def send_widget(token, chat_id, html, message_thread_id=None, width=None, 
     return await _process_request(token, method_url, params=payload, method='post')
 
 
+async def send_shared_widget(token, chat_id, widget_id, message_thread_id=None, chat_data=None, caption=None,
+                             parse_mode=None, caption_entities=None, show_caption_above_media=None,
+                             disable_notification=None, protect_content=None, allow_paid_broadcast=None,
+                             message_effect_id=None, reply_parameters=None, reply_markup=None):
+    method_url = r'sendSharedWidget'
+    payload = {'chat_id': chat_id, 'widget_id': widget_id}
+    if message_thread_id is not None:
+        payload['message_thread_id'] = message_thread_id
+    if chat_data is not None:
+        payload['chat_data'] = chat_data
+    if caption is not None:
+        payload['caption'] = caption
+    if parse_mode is not None:
+        payload['parse_mode'] = parse_mode
+    if caption_entities is not None:
+        payload['caption_entities'] = json.dumps(types.MessageEntity.to_list_of_dicts(caption_entities))
+    if show_caption_above_media is not None:
+        payload['show_caption_above_media'] = show_caption_above_media
+    if disable_notification is not None:
+        payload['disable_notification'] = disable_notification
+    if protect_content is not None:
+        payload['protect_content'] = protect_content
+    if allow_paid_broadcast is not None:
+        payload['allow_paid_broadcast'] = allow_paid_broadcast
+    if message_effect_id is not None:
+        payload['message_effect_id'] = message_effect_id
+    if reply_parameters is not None:
+        payload['reply_parameters'] = reply_parameters.to_json()
+    if reply_markup is not None:
+        payload['reply_markup'] = await _convert_markup(reply_markup)
+    return await _process_request(token, method_url, params=payload, method='post')
+
+
 async def send_checklist(
         token, business_connection_id, chat_id, checklist,
         disable_notification=None, protect_content=None, message_effect_id=None,
