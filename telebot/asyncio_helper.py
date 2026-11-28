@@ -114,7 +114,8 @@ async def _process_request(token, url, method='get', params=None, files=None, **
             await asyncio.sleep(RETRY_TIMEOUT)
 
     raise RequestTimeout("Request timeout. Request: method={0} url={1} params={2} files={3} request_timeout={4} current_try={5}".format(method, url, params, files, request_timeout, current_try)) from last_error
-        
+
+
 def _prepare_file(obj):
     """
     Prepares file for upload.
@@ -123,6 +124,7 @@ def _prepare_file(obj):
     if name and isinstance(name, str) and name[0] != '<' and name[-1] != '>':
         return os.path.basename(name)
     return None
+
 
 def _prepare_data(params=None, files=None):
     """
@@ -156,11 +158,11 @@ def _prepare_data(params=None, files=None):
 
     return data
 
+
 async def _convert_markup(markup):
     if isinstance(markup, types.JsonSerializable):
         return markup.to_json()
     return markup
-
 
 
 async def get_me(token):
@@ -248,7 +250,6 @@ async def get_webhook_info(token, timeout=None):
     return await _process_request(token, method_url, params=payload)
 
 
-
 async def get_updates(token, offset=None, limit=None,
         timeout=None, allowed_updates=None, request_timeout=None):
     method_name = 'getUpdates'
@@ -262,6 +263,7 @@ async def get_updates(token, offset=None, limit=None,
     if allowed_updates is not None:  # Empty lists should pass
         params['allowed_updates'] = json.dumps(allowed_updates)
     return await _process_request(token, method_name, params=params, request_timeout=request_timeout)
+
 
 async def _check_result(method_name, result: aiohttp.ClientResponse):
     """
@@ -408,6 +410,7 @@ async def set_user_emoji_status(token, user_id, emoji_status_custom_emoji_id=Non
         payload['emoji_status_expiration_date'] = emoji_status_expiration_date
     return await _process_request(token, method_url, params=payload)
 
+
 async def set_message_reaction(token, chat_id, message_id, reaction=None, is_big=None):
     method_url = r'setMessageReaction'
     payload = {'chat_id': chat_id, 'message_id': message_id}
@@ -444,12 +447,12 @@ async def get_chat_member_count(token, chat_id):
     return await _process_request(token, method_url, params=payload)
 
 
-
 async def replace_sticker_in_set(token, user_id, name, old_sticker, sticker):
     method_url = r'replaceStickerInSet'
     json_dict, files = sticker.convert_input_sticker()
     payload = {'user_id': user_id, 'name': name, 'old_sticker': old_sticker, 'sticker': json_dict}
     return await _process_request(token, method_url, params=payload, files=files, method='post')
+
 
 async def set_sticker_set_thumbnail(token, name, user_id, thumbnail, format):
     method_url = r'setStickerSetThumbnail'
@@ -573,6 +576,51 @@ async def copy_message(token, chat_id, from_chat_id, message_id, caption=None, p
         payload['message_effect_id'] = message_effect_id
     return await _process_request(token, method_url, params=payload)
 
+
+async def send_widget(token, chat_id, html, message_thread_id=None, width=None, height=None,
+                      public_data=None, chat_data=None, caption=None, parse_mode=None, caption_entities=None,
+                      show_caption_above_media=None, allow_queries=None, is_shared=None,
+                      disable_notification=None, protect_content=None, allow_paid_broadcast=None,
+                      message_effect_id=None, reply_parameters=None, reply_markup=None):
+    method_url = r'sendWidget'
+    payload = {'chat_id': chat_id, 'html': html}
+    if message_thread_id is not None:
+        payload['message_thread_id'] = message_thread_id
+    if width is not None:
+        payload['width'] = width
+    if height is not None:
+        payload['height'] = height
+    if public_data is not None:
+        payload['public_data'] = public_data
+    if chat_data is not None:
+        payload['chat_data'] = chat_data
+    if caption is not None:
+        payload['caption'] = caption
+    if parse_mode is not None:
+        payload['parse_mode'] = parse_mode
+    if caption_entities is not None:
+        payload['caption_entities'] = json.dumps(types.MessageEntity.to_list_of_dicts(caption_entities))
+    if show_caption_above_media is not None:
+        payload['show_caption_above_media'] = show_caption_above_media
+    if allow_queries is not None:
+        payload['allow_queries'] = allow_queries
+    if is_shared is not None:
+        payload['is_shared'] = is_shared
+    if disable_notification is not None:
+        payload['disable_notification'] = disable_notification
+    if protect_content is not None:
+        payload['protect_content'] = protect_content
+    if allow_paid_broadcast is not None:
+        payload['allow_paid_broadcast'] = allow_paid_broadcast
+    if message_effect_id is not None:
+        payload['message_effect_id'] = message_effect_id
+    if reply_parameters is not None:
+        payload['reply_parameters'] = reply_parameters.to_json()
+    if reply_markup is not None:
+        payload['reply_markup'] = await _convert_markup(reply_markup)
+    return await _process_request(token, method_url, params=payload, method='post')
+
+
 async def send_checklist(
         token, business_connection_id, chat_id, checklist,
         disable_notification=None, protect_content=None, message_effect_id=None,
@@ -602,6 +650,7 @@ async def edit_message_checklist(
     if reply_markup:
         payload['reply_markup'] = await _convert_markup(reply_markup)
     return await _process_request(token, method_url, params=payload)
+
 
 async def send_dice(
         token, chat_id,
@@ -690,7 +739,8 @@ async def send_photo(
     if ephemeral_message_parameters is not None:
         payload['ephemeral_message_parameters'] = ephemeral_message_parameters.to_json()
     return await _process_request(token, method_url, params=payload, files=files, method='post')
-    
+
+
 async def send_live_photo(
         token, chat_id, live_photo, photo,
         caption=None,  reply_markup=None,
@@ -748,6 +798,7 @@ async def send_live_photo(
         payload['ephemeral_message_parameters'] = ephemeral_message_parameters.to_json()
     return await _process_request(token, method_url, params=payload, files=files, method='post')
 
+
 async def send_paid_media(
         token, chat_id, star_count, media,
         caption=None, parse_mode=None, caption_entities=None, show_caption_above_media=None,
@@ -790,6 +841,7 @@ async def send_paid_media(
         token, method_url, params=_payload,
         method='post' if files else 'get',
         files=files if files else None)
+
 
 async def send_media_group(
         token, chat_id, media,
@@ -1505,6 +1557,7 @@ async def unban_chat_sender_chat(token, chat_id, sender_chat_id):
     payload = {'chat_id': chat_id, 'sender_chat_id': sender_chat_id}
     return await _process_request(token, method_url, params=payload, method='post')
 
+
 async def set_chat_permissions(token, chat_id, permissions, use_independent_chat_permissions=None):
     method_url = 'setChatPermissions'
     payload = {
@@ -1559,6 +1612,7 @@ async def edit_chat_invite_link(token, chat_id, invite_link, name, expire_date, 
 
     return await _process_request(token, method_url, params=payload, method='post')
 
+
 async def create_chat_subscription_invite_link(token, chat_id, subscription_period, subscription_price, name=None):
     method_url = 'createChatSubscriptionInviteLink'
     payload = {
@@ -1569,6 +1623,7 @@ async def create_chat_subscription_invite_link(token, chat_id, subscription_peri
     if name:
         payload['name'] = name
     return await _process_request(token, method_url, params=payload, method='post')
+
 
 async def edit_chat_subscription_invite_link(token, chat_id, invite_link, name=None):
     method_url = 'editChatSubscriptionInviteLink'
@@ -1595,6 +1650,7 @@ async def export_chat_invite_link(token, chat_id):
     payload = {'chat_id': chat_id}
     return await _process_request(token, method_url, params=payload, method='post')
 
+
 async def approve_chat_join_request(token, chat_id, user_id):
     method_url = 'approveChatJoinRequest'
     payload = {
@@ -1612,6 +1668,7 @@ async def decline_chat_join_request(token, chat_id, user_id):
     }
     return await _process_request(token, method_url, params=payload, method='post')
 
+
 async def answer_chat_join_request_query(token, chat_join_request_query_id, result):
     method_url = 'answerChatJoinRequestQuery'
     payload = {
@@ -1619,6 +1676,7 @@ async def answer_chat_join_request_query(token, chat_join_request_query_id, resu
         'result': result
     }
     return await _process_request(token, method_url, params=payload, method='post')
+
 
 async def send_chat_join_request_web_app(token, chat_join_request_query_id, web_app_url):
     method_url = 'sendChatJoinRequestWebApp'
@@ -1653,6 +1711,7 @@ async def set_chat_title(token, chat_id, title):
     payload = {'chat_id': chat_id, 'title': title}
     return await _process_request(token, method_url, params=payload, method='post')
 
+
 async def set_my_description(token, description=None, language_code=None):
     method_url = r'setMyDescription'
     payload = {}
@@ -1662,12 +1721,14 @@ async def set_my_description(token, description=None, language_code=None):
         payload['language_code'] = language_code
     return await _process_request(token, method_url, params=payload, method='post')
 
+
 async def get_my_description(token, language_code=None):
     method_url = r'getMyDescription'
     payload = {}
     if language_code:
         payload['language_code'] = language_code
     return await _process_request(token, method_url, params=payload)
+
 
 async def set_my_short_description(token, short_description=None, language_code=None):
     method_url = r'setMyShortDescription'
@@ -1678,12 +1739,14 @@ async def set_my_short_description(token, short_description=None, language_code=
         payload['language_code'] = language_code
     return await _process_request(token, method_url, params=payload, method='post')
 
+
 async def get_my_short_description(token, language_code=None):
     method_url = r'getMyShortDescription'
     payload = {}
     if language_code:
         payload['language_code'] = language_code
     return await _process_request(token, method_url, params=payload)
+
 
 async def get_my_commands(token, scope=None, language_code=None):
     method_url = r'getMyCommands'
@@ -1704,12 +1767,14 @@ async def set_my_name(token, name=None, language_code=None):
         payload['language_code'] = language_code
     return await _process_request(token, method_url, params=payload, method='post')
 
+
 async def get_my_name(token, language_code=None):
     method_url = r'getMyName'
     payload = {}
     if language_code is not None:
         payload['language_code'] = language_code
     return await _process_request(token, method_url, params=payload)
+
 
 async def set_my_profile_photo(token, photo):
     method_url = r'setMyProfilePhoto'
@@ -1719,9 +1784,11 @@ async def set_my_profile_photo(token, photo):
 
     return await _process_request(token, method_url, params=payload, files=files, method='post')
 
+
 async def remove_my_profile_photo(token):
     method_url = r'removeMyProfilePhoto'
     return await _process_request(token, method_url, method='post')
+
 
 async def set_chat_menu_button(token, chat_id=None, menu_button=None):
     method_url = r'setChatMenuButton'
@@ -1732,6 +1799,7 @@ async def set_chat_menu_button(token, chat_id=None, menu_button=None):
         payload['menu_button'] = menu_button.to_json()
 
     return await _process_request(token, method_url, params=payload, method='post')
+
 
 async def get_chat_menu_button(token, chat_id=None):
     method_url = r'getChatMenuButton'
@@ -1752,6 +1820,7 @@ async def set_my_default_administrator_rights(token, rights=None, for_channels=N
 
     return await _process_request(token, method_url, params=payload, method='post')
 
+
 async def get_my_default_administrator_rights(token, for_channels=None):
     method_url = r'getMyDefaultAdministratorRights'
     payload = {}
@@ -1759,6 +1828,7 @@ async def get_my_default_administrator_rights(token, for_channels=None):
         payload['for_channels'] = for_channels
 
     return await _process_request(token, method_url, params=payload, method='post')
+
 
 async def set_my_commands(token, commands, scope=None, language_code=None):
     method_url = r'setMyCommands'
@@ -1769,15 +1839,18 @@ async def set_my_commands(token, commands, scope=None, language_code=None):
         payload['language_code'] = language_code
     return await _process_request(token, method_url, params=payload, method='post')
 
+
 async def get_business_connection(token, business_connection_id):
     method_url = 'getBusinessConnection'
     payload = {'business_connection_id': business_connection_id}
     return await _process_request(token, method_url, params=payload , method='post')
 
+
 async def get_managed_bot_token(token, user_id):
     method_url = 'getManagedBotToken'
     payload = {'user_id': user_id}
     return await _process_request(token, method_url, params=payload , method='post')
+
 
 async def set_managed_bot_access_settings(token, user_id, is_access_restricted, added_user_ids=None):
     method_url = 'setManagedBotAccessSettings'
@@ -1789,20 +1862,24 @@ async def set_managed_bot_access_settings(token, user_id, is_access_restricted, 
         payload['added_user_ids'] = json.dumps(added_user_ids)
     return await _process_request(token, method_url, params=payload , method='post')
 
+
 async def get_user_personal_chat_messages(token, user_id, limit):
     method_url = 'getUserPersonalChatMessages'
     payload = {'user_id': user_id, 'limit': limit}
     return await _process_request(token, method_url, params=payload , method='post')
+
 
 async def get_managed_bot_access_settings(token, user_id):
     method_url = 'getManagedBotAccessSettings'
     payload = {'user_id': user_id}
     return await _process_request(token, method_url, params=payload , method='post')
 
+
 async def replace_managed_bot_token(token, user_id):
     method_url = 'replaceManagedBotToken'
     payload = {'user_id': user_id}
     return await _process_request(token, method_url, params=payload , method='post')
+
 
 async def delete_my_commands(token, scope=None, language_code=None):
     method_url = r'deleteMyCommands'
@@ -1962,6 +2039,7 @@ async def decline_suggested_post(token, chat_id, message_id, comment=None):
     if comment is not None:
         payload['comment'] = comment
     return await _process_request(token, method_url, params=payload, method='post')
+
 
 async def delete_message(token, chat_id, message_id, timeout=None):
     method_url = r'deleteMessage'
@@ -2201,6 +2279,7 @@ async def get_my_star_balance(token):
     method_url = 'getMyStarBalance'
     return await _process_request(token, method_url)
 
+
 async def get_star_transactions(token, offset=None, limit=None):
     method_url = 'getStarTransactions'
     payload = {}
@@ -2209,6 +2288,7 @@ async def get_star_transactions(token, offset=None, limit=None):
     if limit:
         payload['limit'] = limit
     return await _process_request(token, method_url, params=payload)
+
 
 async def refund_star_payment(token, user_id, telegram_payment_charge_id):
     method_url = 'refundStarPayment'
@@ -2226,6 +2306,7 @@ async def unpin_all_general_forum_topic_messages(token, chat_id):
     method_url = 'unpinAllGeneralForumTopicMessages'
     payload = {'chat_id': chat_id}
     return await _process_request(token, method_url, params=payload)
+
 
 # InlineQuery
 
@@ -2260,10 +2341,12 @@ async def answer_guest_query(token, guest_query_id, result):
     payload = {'guest_query_id': guest_query_id, 'result': result.to_json()}
     return await _process_request(token, method_url, params=payload, method='post')
 
+
 async def get_user_chat_boosts(token, chat_id, user_id):
     method_url = 'getUserChatBoosts'
     payload = {'chat_id': chat_id, 'user_id': user_id}
     return await _process_request(token, method_url, params=payload)
+
 
 async def answer_inline_query(token, inline_query_id, results, cache_time=None, is_personal=None, next_offset=None,
                         button=None):
@@ -2286,9 +2369,11 @@ async def get_sticker_set(token, name):
     method_url = 'getStickerSet'
     return await _process_request(token, method_url, params={'name': name})
 
+
 async def get_custom_emoji_stickers(token, custom_emoji_ids):
     method_url = r'getCustomEmojiStickers'
     return await _process_request(token, method_url, params={'custom_emoji_ids': json.dumps(custom_emoji_ids)})
+
 
 async def set_sticker_keywords(token, sticker, keywords=None):
     method_url = 'setStickerKeywords'
@@ -2298,6 +2383,7 @@ async def set_sticker_keywords(token, sticker, keywords=None):
 
     return await _process_request(token, method_url, params=payload, method='post')
 
+
 async def set_sticker_mask_position(token, sticker, mask_position=None):
     method_url = 'setStickerMaskPosition'
     payload = {'sticker': sticker}
@@ -2305,21 +2391,25 @@ async def set_sticker_mask_position(token, sticker, mask_position=None):
         payload['mask_position'] = mask_position.to_json()
     return await _process_request(token, method_url, params=payload, method='post')
 
+
 async def upload_sticker_file(token, user_id, sticker, sticker_format):
     method_url = 'uploadStickerFile'
     payload = {'user_id': user_id, 'sticker_format': sticker_format}
     files = {'sticker': sticker}
     return await _process_request(token, method_url, params=payload, files=files, method='post')
 
+
 async def set_sticker_emoji_list(token, sticker, emoji_list):
     method_url = 'setStickerEmojiList'
     payload = {'sticker': sticker, 'emoji_list': json.dumps(emoji_list)}
     return await _process_request(token, method_url, params=payload, method='post')
 
+
 async def delete_sticker_set(token, name):
     method_url = 'deleteStickerSet'
     payload = {'name': name}
     return await _process_request(token, method_url, params=payload, method='post')
+
 
 async def send_gift(token, gift_id, text=None, text_parse_mode=None, text_entities=None, pay_for_upgrade=None,
                     user_id=None, chat_id=None):
@@ -2338,13 +2428,15 @@ async def send_gift(token, gift_id, text=None, text_parse_mode=None, text_entiti
     if user_id:
         payload['user_id'] = user_id
     return await _process_request(token, method_url, params=payload, method='post')
-    
+
+
 async def verify_user(token, user_id, custom_description=None):
     method_url = 'verifyUser'
     payload = {'user_id': user_id}
     if custom_description:
         payload['custom_description'] = custom_description
     return await _process_request(token, method_url, params=payload, method='post')
+
 
 async def verify_chat(token, chat_id, custom_description=None):
     method_url = 'verifyChat'
@@ -2353,10 +2445,12 @@ async def verify_chat(token, chat_id, custom_description=None):
         payload['custom_description'] = custom_description
     return await _process_request(token, method_url, params=payload, method='post')
 
+
 async def remove_user_verification(token, user_id):
     method_url = 'removeUserVerification'
     payload = {'user_id': user_id}
     return await _process_request(token, method_url, params=payload, method='post')
+
 
 async def remove_chat_verification(token, chat_id):
     method_url = 'removeChatVerification'
@@ -2399,20 +2493,24 @@ async def set_business_account_bio(token, business_connection_id, bio=None):
         payload['bio'] = bio
     return await _process_request(token, method_url, params=payload, method='post')
 
+
 async def set_business_account_gift_settings(token, business_connection_id, show_gift_button, accepted_gift_types):
     method_url = 'setBusinessAccountGiftSettings'
     payload = {'business_connection_id': business_connection_id, 'show_gift_button': show_gift_button, 'accepted_gift_types': accepted_gift_types.to_json()}
     return await _process_request(token, method_url, params=payload, method='post')
+
 
 async def get_business_account_star_balance(token, business_connection_id):
     method_url = 'getBusinessAccountStarBalance'
     payload = {'business_connection_id': business_connection_id}
     return _process_request(token, method_url, params=payload)
 
+
 async def transfer_business_account_stars(token, business_connection_id, star_count):
     method_url = 'transferBusinessAccountStars'
     payload = {'business_connection_id': business_connection_id, 'star_count': star_count}
     return await _process_request(token, method_url, params=payload, method='post')
+
 
 async def get_business_account_gifts(token, business_connection_id, exclude_unsaved=None, exclude_saved=None,
                                 exclude_unlimited=None, exclude_unique=None,
@@ -2442,6 +2540,7 @@ async def get_business_account_gifts(token, business_connection_id, exclude_unsa
         payload['exclude_from_blockchain'] = exclude_from_blockchain
     return await _process_request(token, method_url, params=payload)
 
+
 async def get_user_gifts(token, user_id, exclude_unlimited=None, exclude_limited_upgradable=None,
                     exclude_limited_non_upgradable=None, exclude_from_blockchain=None, exclude_unique=None,
                     sort_by_price=None, offset=None, limit=None):
@@ -2466,6 +2565,7 @@ async def get_user_gifts(token, user_id, exclude_unlimited=None, exclude_limited
     if limit is not None:
         payload['limit'] = limit
     return await _process_request(token, method_url, params=payload)
+
 
 async def get_chat_gifts(token, chat_id, exclude_unsaved=None, exclude_saved=None,
                         exclude_unlimited=None, exclude_limited_upgradable=None,
@@ -2497,10 +2597,12 @@ async def get_chat_gifts(token, chat_id, exclude_unsaved=None, exclude_saved=Non
         payload['limit'] = limit
     return await _process_request(token, method_url, params=payload)
 
+
 async def convert_gift_to_stars(token, business_connection_id, owned_gift_id):
     method_url = 'convertGiftToStars'
     payload = {'business_connection_id': business_connection_id, 'owned_gift_id': owned_gift_id}
     return await _process_request(token, method_url, params=payload, method='post')
+
 
 async def upgrade_gift(token, business_connection_id, owned_gift_id, keep_original_details=None, star_count=None):
     method_url = 'upgradeGift'
@@ -2511,12 +2613,14 @@ async def upgrade_gift(token, business_connection_id, owned_gift_id, keep_origin
         payload['star_count'] = star_count
     return await _process_request(token, method_url, params=payload, method='post')
 
+
 async def transfer_gift(token, business_connection_id, owned_gift_id, new_owner_chat_id, star_count=None):
     method_url = 'transferGift'
     payload = {'business_connection_id': business_connection_id, 'owned_gift_id': owned_gift_id, 'new_owner_chat_id': new_owner_chat_id}
     if star_count is not None:
         payload['star_count'] = star_count
     return await _process_request(token, method_url, params=payload, method='post')
+
 
 async def post_story(token, business_connection_id, content, active_period, caption=None, parse_mode=None,
              caption_entities=None, areas=None, post_to_chat_page=None, protect_content=None):
@@ -2540,6 +2644,7 @@ async def post_story(token, business_connection_id, content, active_period, capt
         payload['protect_content'] = protect_content
     return await _process_request(token, method_url, params=payload, files=files, method='post')
 
+
 async def repost_story(token, business_connection_id, from_chat_id, from_story_id, active_period,
                 post_to_chat_page=None, protect_content=None):
     method_url = 'repostStory'
@@ -2551,6 +2656,7 @@ async def repost_story(token, business_connection_id, from_chat_id, from_story_i
     if protect_content is not None:
         payload['protect_content'] = protect_content
     return await _process_request(token, method_url, params=payload, method='post')
+
 
 async def edit_story(token, business_connection_id, story_id, content, caption=None, parse_mode=None,
                 caption_entities=None, areas=None):
@@ -2570,10 +2676,12 @@ async def edit_story(token, business_connection_id, story_id, content, caption=N
         payload['areas'] = json.dumps([area.to_dict() for area in areas])
     return await _process_request(token, method_url, params=payload, files=files, method='post')
 
+
 async def delete_story(token, business_connection_id, story_id):
     method_url = 'deleteStory'
     payload = {'business_connection_id': business_connection_id, 'story_id': story_id}
     return await _process_request(token, method_url, params=payload, method='post')
+
 
 async def gift_premium_subscription(token, user_id, month_count, star_count, text=None, text_parse_mode=None,
                             text_entities=None):
@@ -2587,6 +2695,7 @@ async def gift_premium_subscription(token, user_id, month_count, star_count, tex
         payload['text_entities'] = json.dumps(types.MessageEntity.to_list_of_dicts(text_entities))
     return await _process_request(token, method_url, params=payload, method='post')
 
+
 async def set_business_account_profile_photo(token, business_connection_id, photo, is_public=None):
     method_url = 'setBusinessAccountProfilePhoto'
     payload = {'business_connection_id': business_connection_id}
@@ -2595,6 +2704,7 @@ async def set_business_account_profile_photo(token, business_connection_id, phot
     if is_public is not None:
         payload['is_public'] = is_public
     return await _process_request(token, method_url, params=payload, files=files, method='post')
+
 
 async def remove_business_account_profile_photo(token, business_connection_id, is_public=None):
     method_url = 'removeBusinessAccountProfilePhoto'
@@ -2608,6 +2718,7 @@ async def get_available_gifts(token):
     method_url = 'getAvailableGifts'
     return await _process_request(token, method_url)
 
+
 async def set_custom_emoji_sticker_set_thumbnail(token, name, custom_emoji_id=None):
     method_url = 'setCustomEmojiStickerSetThumbnail'
     payload = {'name': name}
@@ -2620,6 +2731,7 @@ async def set_sticker_set_title(token, name, title):
     method_url = 'setStickerSetTitle'
     payload = {'name': name, 'title': title}
     return await _process_request(token, method_url, params=payload, method='post')
+
 
 async def create_new_sticker_set(
         token, user_id, name, title, stickers, sticker_type=None, needs_repainting=None):
@@ -2667,7 +2779,6 @@ async def delete_sticker_from_set(token, sticker):
     method_url = 'deleteStickerFromSet'
     payload = {'sticker': sticker}
     return await _process_request(token, method_url, params=payload, method='post')
-
 
 
 async def create_invoice_link(token, title, description, payload, provider_token,
@@ -2822,6 +2933,7 @@ async def create_forum_topic(token, chat_id, name, icon_color=None, icon_custom_
         payload['icon_custom_emoji_id'] = icon_custom_emoji_id
     return await _process_request(token, method_url, params=payload)
 
+
 async def edit_forum_topic(token, chat_id, message_thread_id, name=None, icon_custom_emoji_id=None):
     method_url = r'editForumTopic'
     payload = {'chat_id': chat_id, 'message_thread_id': message_thread_id}
@@ -2831,54 +2943,65 @@ async def edit_forum_topic(token, chat_id, message_thread_id, name=None, icon_cu
         payload['icon_custom_emoji_id'] = icon_custom_emoji_id
     return await _process_request(token, method_url, params=payload)
 
+
 async def close_forum_topic(token, chat_id, message_thread_id):
     method_url = r'closeForumTopic'
     payload = {'chat_id': chat_id, 'message_thread_id': message_thread_id}
     return await _process_request(token, method_url, params=payload)
+
 
 async def reopen_forum_topic(token, chat_id, message_thread_id):
     method_url = r'reopenForumTopic'
     payload = {'chat_id': chat_id, 'message_thread_id': message_thread_id}
     return await _process_request(token, method_url, params=payload)
 
+
 async def delete_forum_topic(token, chat_id, message_thread_id):
     method_url = r'deleteForumTopic'
     payload = {'chat_id': chat_id, 'message_thread_id': message_thread_id}
     return await _process_request(token, method_url, params=payload)
+
 
 async def unpin_all_forum_topic_messages(token, chat_id, message_thread_id):
     method_url = r'unpinAllForumTopicMessages'
     payload = {'chat_id': chat_id, 'message_thread_id': message_thread_id}
     return await _process_request(token, method_url, params=payload)
 
+
 async def get_forum_topic_icon_stickers(token):
     method_url = r'getForumTopicIconStickers'
     return await _process_request(token, method_url)
+
 
 async def edit_general_forum_topic(token, chat_id, name):
     method_url = r'editGeneralForumTopic'
     payload = {'chat_id': chat_id, 'name': name}
     return await _process_request(token, method_url, params=payload)
 
+
 async def close_general_forum_topic(token, chat_id):
     method_url = r'closeGeneralForumTopic'
     payload = {'chat_id': chat_id}
     return await _process_request(token, method_url, params=payload)
+
 
 async def reopen_general_forum_topic(token, chat_id):
     method_url = r'reopenGeneralForumTopic'
     payload = {'chat_id': chat_id}
     return await _process_request(token, method_url, params=payload)
 
+
 async def hide_general_forum_topic(token, chat_id):
     method_url = r'hideGeneralForumTopic'
     payload = {'chat_id': chat_id}
     return await _process_request(token, method_url, params=payload)
 
+
 async def unhide_general_forum_topic(token, chat_id):
     method_url = r'unhideGeneralForumTopic'
     payload = {'chat_id': chat_id}
     return await _process_request(token, method_url, params=payload)
+
 
 async def delete_messages(token, chat_id, message_ids):
     method_url = 'deleteMessages'
@@ -2887,6 +3010,7 @@ async def delete_messages(token, chat_id, message_ids):
         'message_ids': json.dumps(message_ids)
     }
     return await _process_request(token, method_url, params=payload)
+
 
 async def delete_message_reaction(token, chat_id, message_id, user_id=None, actor_chat_id=None):
     method_url = 'deleteMessageReaction'
@@ -2897,6 +3021,7 @@ async def delete_message_reaction(token, chat_id, message_id, user_id=None, acto
         payload['actor_chat_id'] = actor_chat_id
     return await _process_request(token, method_url, params=payload, method='post')
 
+
 async def delete_all_message_reactions(token, chat_id, user_id=None, actor_chat_id=None):
     method_url = 'deleteAllMessageReactions'
     payload = {'chat_id': chat_id}
@@ -2905,6 +3030,7 @@ async def delete_all_message_reactions(token, chat_id, user_id=None, actor_chat_
     if actor_chat_id is not None:
         payload['actor_chat_id'] = actor_chat_id
     return await _process_request(token, method_url, params=payload, method='post')
+
 
 async def forward_messages(token, chat_id, from_chat_id, message_ids, disable_notification=None,
                             message_thread_id=None, protect_content=None, direct_messages_topic_id=None):
@@ -2925,6 +3051,7 @@ async def forward_messages(token, chat_id, from_chat_id, message_ids, disable_no
     
     result = await _process_request(token, method_url, params=payload)
     return result
+
 
 async def copy_messages(token, chat_id, from_chat_id, message_ids, disable_notification=None,
                         message_thread_id=None, protect_content=None, remove_caption=None, direct_messages_topic_id=None):
@@ -2992,6 +3119,7 @@ async def _no_encode(func):
 
     return wrapper
 
+
 async def stop_poll(token, chat_id, message_id, reply_markup=None, business_connection_id=None):
     method_url = r'stopPoll'
     payload = {'chat_id': str(chat_id), 'message_id': message_id}
@@ -3000,6 +3128,7 @@ async def stop_poll(token, chat_id, message_id, reply_markup=None, business_conn
     if business_connection_id:
         payload['business_connection_id'] = business_connection_id
     return await _process_request(token, method_url, params=payload)
+
 
 async def edit_ephemeral_message_text(token, chat_id, receiver_user_id, ephemeral_message_id, text=None,
                                     parse_mode=None, entities=None, link_preview_options=None,
@@ -3039,6 +3168,7 @@ async def edit_ephemeral_message_media(token, chat_id, receiver_user_id, ephemer
         payload['reply_markup'] = await _convert_markup(reply_markup)
     return await _process_request(token, method_url, params=payload, files=files if files else None)
 
+
 async def delete_ephemeral_message(token, chat_id, receiver_user_id, ephemeral_message_id):
     method_url = r'deleteEphemeralMessage'
     payload = {
@@ -3047,6 +3177,7 @@ async def delete_ephemeral_message(token, chat_id, receiver_user_id, ephemeral_m
         'ephemeral_message_id': ephemeral_message_id
     }
     return await _process_request(token, method_url, params=payload)
+
 
 async def edit_ephemeral_message_caption(token, chat_id, receiver_user_id, ephemeral_message_id, caption,
                                     parse_mode=None, caption_entities=None, show_caption_above_media=None,
@@ -3068,6 +3199,7 @@ async def edit_ephemeral_message_caption(token, chat_id, receiver_user_id, ephem
     if reply_markup:
         payload['reply_markup'] = await _convert_markup(reply_markup)
     return await _process_request(token, method_url, params=payload)
+
 
 async def edit_ephemeral_message_reply_markup(token, chat_id, receiver_user_id, ephemeral_message_id, reply_markup):
     method_url = r'editEphemeralMessageReplyMarkup'

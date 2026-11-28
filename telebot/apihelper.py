@@ -332,6 +332,7 @@ def send_rich_message(
         payload['ephemeral_message_parameters'] = ephemeral_message_parameters.to_json()
     return _make_request(token, method_url, params=payload, files=files, method='post')
 
+
 def send_rich_message_draft(token, chat_id, draft_id, rich_message, message_thread_id=None, can_stop=None, keep_on_stop=None):
     method_url = r'sendRichMessageDraft'
     rich_message_json, files = rich_message.convert_input_rich_message()
@@ -431,6 +432,7 @@ def set_user_emoji_status(token, user_id, emoji_status_custom_emoji_id=None, emo
         payload['emoji_status_expiration_date'] = emoji_status_expiration_date
     return _make_request(token, method_url, params=payload)
 
+
 def set_message_reaction(token, chat_id, message_id, reaction=None, is_big=None):
     method_url = r'setMessageReaction'
     payload = {'chat_id': chat_id, 'message_id': message_id}
@@ -439,7 +441,6 @@ def set_message_reaction(token, chat_id, message_id, reaction=None, is_big=None)
     if is_big is not None:
         payload['is_big'] = is_big
     return _make_request(token, method_url, params=payload)
-
 
 
 def get_chat(token, chat_id):
@@ -486,6 +487,7 @@ def replace_sticker_in_set(token, user_id, name, old_sticker, sticker):
     json_dict, files = sticker.convert_input_sticker()
     payload = {'user_id': user_id, 'name': name, 'old_sticker': old_sticker, 'sticker': json_dict}
     return _make_request(token, method_url, params=payload, files=files, method='post')
+
 
 def set_chat_sticker_set(token, chat_id, sticker_set_name):
     method_url = r'setChatStickerSet'
@@ -569,6 +571,51 @@ def copy_message(token, chat_id, from_chat_id, message_id, caption=None, parse_m
     if message_effect_id:
         payload['message_effect_id'] = message_effect_id
     return _make_request(token, method_url, params=payload)
+
+
+def send_widget(token, chat_id, html, message_thread_id=None, width=None, height=None,
+                public_data=None, chat_data=None, caption=None, parse_mode=None, caption_entities=None,
+                show_caption_above_media=None, allow_queries=None, is_shared=None,
+                disable_notification=None, protect_content=None, allow_paid_broadcast=None,
+                message_effect_id=None, reply_parameters=None, reply_markup=None):
+    method_url = r'sendWidget'
+    payload = {'chat_id': chat_id, 'html': html}
+    if message_thread_id is not None:
+        payload['message_thread_id'] = message_thread_id
+    if width is not None:
+        payload['width'] = width
+    if height is not None:
+        payload['height'] = height
+    if public_data is not None:
+        payload['public_data'] = public_data
+    if chat_data is not None:
+        payload['chat_data'] = chat_data
+    if caption is not None:
+        payload['caption'] = caption
+    if parse_mode is not None:
+        payload['parse_mode'] = parse_mode
+    if caption_entities is not None:
+        payload['caption_entities'] = json.dumps(types.MessageEntity.to_list_of_dicts(caption_entities))
+    if show_caption_above_media is not None:
+        payload['show_caption_above_media'] = show_caption_above_media
+    if allow_queries is not None:
+        payload['allow_queries'] = allow_queries
+    if is_shared is not None:
+        payload['is_shared'] = is_shared
+    if disable_notification is not None:
+        payload['disable_notification'] = disable_notification
+    if protect_content is not None:
+        payload['protect_content'] = protect_content
+    if allow_paid_broadcast is not None:
+        payload['allow_paid_broadcast'] = allow_paid_broadcast
+    if message_effect_id is not None:
+        payload['message_effect_id'] = message_effect_id
+    if reply_parameters is not None:
+        payload['reply_parameters'] = reply_parameters.to_json()
+    if reply_markup is not None:
+        payload['reply_markup'] = _convert_markup(reply_markup)
+    return _make_request(token, method_url, params=payload, method='post')
+
 
 def send_checklist(
         token, business_connection_id, chat_id, checklist,
@@ -688,7 +735,8 @@ def send_photo(
     if ephemeral_message_parameters is not None:
         payload['ephemeral_message_parameters'] = ephemeral_message_parameters.to_json()
     return _make_request(token, method_url, params=payload, files=files, method='post')
-    
+
+
 def send_live_photo(
         token, chat_id, live_photo, photo,
         message_thread_id=None, business_connection_id=None, caption=None, parse_mode=None, caption_entities=None,
@@ -741,7 +789,8 @@ def send_live_photo(
     if ephemeral_message_parameters is not None:
         payload['ephemeral_message_parameters'] = ephemeral_message_parameters.to_json()
     return _make_request(token, method_url, params=payload, files=files or None, method='post')
-    
+
+
 def send_paid_media(
         token, chat_id, star_count, media,
         caption=None, parse_mode=None, caption_entities=None, show_caption_above_media=None,
@@ -1562,6 +1611,7 @@ def edit_chat_invite_link(token, chat_id, invite_link, name, expire_date, member
 
     return _make_request(token, method_url, params=payload, method='post')
 
+
 def create_chat_subscription_invite_link(token, chat_id, subscription_period, subscription_price, name=None):
     method_url = 'createChatSubscriptionInviteLink'
     payload = {
@@ -1573,6 +1623,7 @@ def create_chat_subscription_invite_link(token, chat_id, subscription_period, su
         payload['name'] = name
     return _make_request(token, method_url, params=payload, method='post')
 
+
 def edit_chat_subscription_invite_link(token, chat_id, invite_link, name=None):
     method_url = 'editChatSubscriptionInviteLink'
     payload = {
@@ -1582,6 +1633,7 @@ def edit_chat_subscription_invite_link(token, chat_id, invite_link, name=None):
     if name:
         payload['name'] = name
     return _make_request(token, method_url, params=payload, method='post')
+
 
 def revoke_chat_invite_link(token, chat_id, invite_link):
     method_url = 'revokeChatInviteLink'
@@ -1676,6 +1728,7 @@ def get_my_description(token, language_code=None):
         payload['language_code'] = language_code
     return _make_request(token, method_url, params=payload)
 
+
 def set_my_short_description(token, short_description=None, language_code=None):
     method_url = r'setMyShortDescription'
     payload = {}
@@ -1685,12 +1738,14 @@ def set_my_short_description(token, short_description=None, language_code=None):
         payload['language_code'] = language_code
     return _make_request(token, method_url, params=payload, method='post')
 
+
 def get_my_short_description(token, language_code=None):
     method_url = r'getMyShortDescription'
     payload = {}
     if language_code:
         payload['language_code'] = language_code
     return _make_request(token, method_url, params=payload)
+
 
 def get_my_commands(token, scope=None, language_code=None):
     method_url = r'getMyCommands'
@@ -1701,6 +1756,7 @@ def get_my_commands(token, scope=None, language_code=None):
         payload['language_code'] = language_code
     return _make_request(token, method_url, params=payload)
 
+
 def set_my_name(token, name=None, language_code=None):
     method_url = r'setMyName'
     payload = {}
@@ -1710,12 +1766,14 @@ def set_my_name(token, name=None, language_code=None):
         payload['language_code'] = language_code
     return _make_request(token, method_url, params=payload, method='post')
 
+
 def get_my_name(token, language_code=None):
     method_url = r'getMyName'
     payload = {}
     if language_code is not None:
         payload['language_code'] = language_code
     return _make_request(token, method_url, params=payload)
+
 
 def set_my_profile_photo(token, photo):
     method_url = r'setMyProfilePhoto'
@@ -1724,9 +1782,11 @@ def set_my_profile_photo(token, photo):
     payload['photo'] = photo_json
     return _make_request(token, method_url, params=payload, files=files, method='post')
 
+
 def delete_my_profile_photo(token):
     method_url = r'deleteMyProfilePhoto'
     return _make_request(token, method_url, method='post')
+
 
 def set_chat_menu_button(token, chat_id=None, menu_button=None):
     method_url = r'setChatMenuButton'
@@ -1736,6 +1796,7 @@ def set_chat_menu_button(token, chat_id=None, menu_button=None):
     if menu_button:
         payload['menu_button'] = menu_button.to_json()
     return _make_request(token, method_url, params=payload, method='post')
+
 
 def get_chat_menu_button(token, chat_id=None):
     method_url = r'getChatMenuButton'
@@ -1772,15 +1833,18 @@ def set_my_commands(token, commands, scope=None, language_code=None):
         payload['language_code'] = language_code
     return _make_request(token, method_url, params=payload, method='post')
 
+
 def get_business_connection(token, business_connection_id):
     method_url = 'getBusinessConnection'
     payload = {'business_connection_id': business_connection_id}
     return _make_request(token, method_url, params=payload , method='post')
 
+
 def get_managed_bot_token(token, user_id):
     method_url = 'getManagedBotToken'
     payload = {'user_id': user_id}
     return _make_request(token, method_url, params=payload , method='post')
+
 
 def set_managed_bot_access_settings(token, user_id, is_access_restricted, added_user_ids=None):
     method_url = 'setManagedBotAccessSettings'
@@ -1792,20 +1856,24 @@ def set_managed_bot_access_settings(token, user_id, is_access_restricted, added_
         payload['added_user_ids'] = json.dumps(added_user_ids)
     return _make_request(token, method_url, params=payload , method='post')
 
+
 def get_user_personal_chat_messages(token, user_id, limit):
     method_url = 'getUserPersonalChatMessages'
     payload = {'user_id': user_id, 'limit': limit}
     return _make_request(token, method_url, params=payload , method='post')
+
 
 def get_managed_bot_access_settings(token, user_id):
     method_url = 'getManagedBotAccessSettings'
     payload = {'user_id': user_id}
     return _make_request(token, method_url, params=payload , method='post')
 
+
 def replace_managed_bot_token(token, user_id):
     method_url = 'replaceManagedBotToken'
     payload = {'user_id': user_id}
     return _make_request(token, method_url, params=payload , method='post')
+
 
 def delete_my_commands(token, scope=None, language_code=None):
     method_url = r'deleteMyCommands'
@@ -1950,12 +2018,14 @@ def edit_message_reply_markup(
         payload['timeout'] = timeout
     return _make_request(token, method_url, params=payload, method='post')
 
+
 def approve_suggested_post(token, chat_id, message_id, send_date=None):
     method_url = r'approveSuggestedPost'
     payload = {'chat_id': chat_id, 'message_id': message_id}
     if send_date is not None:
         payload['send_date'] = send_date
     return _make_request(token, method_url, params=payload, method='post')
+
 
 def decline_suggested_post(token, chat_id, message_id, comment=None):
     method_url = r'declineSuggestedPost'
@@ -2197,9 +2267,11 @@ def answer_pre_checkout_query(token, pre_checkout_query_id, ok, error_message=No
         payload['error_message'] = error_message
     return _make_request(token, method_url, params=payload)
 
+
 def get_my_star_balance(token):
     method_url = 'getMyStarBalance'
     return _make_request(token, method_url)
+
 
 def get_star_transactions(token, offset=None, limit=None):
     method_url = 'getStarTransactions'
@@ -2216,6 +2288,7 @@ def refund_star_payment(token, user_id, telegram_payment_charge_id):
     payload = {'user_id': user_id, 'telegram_payment_charge_id': telegram_payment_charge_id}
     return _make_request(token, method_url, params=payload)
 
+
 def edit_user_star_subscription(token, user_id, telegram_payment_charge_id, is_canceled):
     method_url = 'editUserStarSubscription'
     payload = {'user_id': user_id, 'telegram_payment_charge_id': telegram_payment_charge_id, 'is_canceled': is_canceled}
@@ -2226,6 +2299,7 @@ def unpin_all_general_forum_topic_messages(token, chat_id):
     method_url = 'unpinAllGeneralForumTopicMessages'
     payload = {'chat_id': chat_id}
     return _make_request(token, method_url, params=payload)
+
 
 # InlineQuery
 
@@ -2254,15 +2328,18 @@ def answer_callback_query(token, callback_query_id, text=None, show_alert=None, 
         payload['cache_time'] = cache_time
     return _make_request(token, method_url, params=payload, method='post')
 
+
 def answer_guest_query(token, guest_query_id, result):
     method_url = 'answerGuestQuery'
     payload = {'guest_query_id': guest_query_id, 'result': result.to_json()}
     return _make_request(token, method_url, params=payload, method='post')
 
+
 def get_user_chat_boosts(token, chat_id, user_id):
     method_url = 'getUserChatBoosts'
     payload = {'chat_id': chat_id, 'user_id': user_id}
     return _make_request(token, method_url, params=payload)
+
 
 def answer_inline_query(token, inline_query_id, results, cache_time=None, is_personal=None, next_offset=None,
                         button=None):
@@ -2283,9 +2360,11 @@ def get_sticker_set(token, name):
     method_url = 'getStickerSet'
     return _make_request(token, method_url, params={'name': name})
 
+
 def get_custom_emoji_stickers(token, custom_emoji_ids):
     method_url = r'getCustomEmojiStickers'
     return _make_request(token, method_url, params={'custom_emoji_ids': json.dumps(custom_emoji_ids)})
+
 
 def set_sticker_keywords(token, sticker, keywords=None):
     method_url = 'setStickerKeywords'
@@ -2293,6 +2372,7 @@ def set_sticker_keywords(token, sticker, keywords=None):
     if keywords:
         payload['keywords'] = json.dumps(keywords)
     return _make_request(token, method_url, params=payload, method='post')
+
 
 def set_sticker_mask_position(token, sticker, mask_position=None):
     method_url = 'setStickerMaskPosition'
@@ -2423,20 +2503,24 @@ def set_business_account_gift_settings(token, business_connection_id, show_gift_
                 'accepted_gift_types': accepted_gift_types.to_json()}
     return _make_request(token, method_url, params=payload, method='post')
 
+
 def set_sticker_emoji_list(token, sticker, emoji_list):
     method_url = 'setStickerEmojiList'
     payload = {'sticker': sticker, 'emoji_list': json.dumps(emoji_list)}
     return _make_request(token, method_url, params=payload, method='post')
+
 
 def get_business_account_star_balance(token, business_connection_id):
     method_url = 'getBusinessAccountStarBalance'
     payload = {'business_connection_id': business_connection_id}
     return _make_request(token, method_url, params=payload)
 
+
 def transfer_business_account_stars(token, business_connection_id, star_count):
     method_url = 'transferBusinessAccountStars'
     payload = {'business_connection_id': business_connection_id, 'star_count': star_count}
     return _make_request(token, method_url, params=payload, method='post')
+
 
 def get_business_account_gifts(token, business_connection_id, exclude_unsaved=None, exclude_saved=None,
                                 exclude_unlimited=None, exclude_unique=None,
@@ -2493,6 +2577,7 @@ def get_user_gifts(token, user_id, exclude_unlimited=None, exclude_limited_upgra
         payload['limit'] = limit
     return _make_request(token, method_url, params=payload)
 
+
 def get_chat_gifts(token, chat_id, exclude_unsaved=None, exclude_saved=None,
                         exclude_unlimited=None, exclude_limited_upgradable=None,
                         exclude_limited_non_upgradable=None, exclude_from_blockchain=None,
@@ -2529,6 +2614,7 @@ def convert_gift_to_stars(token, business_connection_id, owned_gift_id):
     payload = {'business_connection_id': business_connection_id, 'owned_gift_id': owned_gift_id}
     return _make_request(token, method_url, params=payload, method='post')
 
+
 def upgrade_gift(token, business_connection_id, owned_gift_id, keep_original_details=None, star_count=None):
     method_url = 'upgradeGift'
     payload = {'business_connection_id': business_connection_id, 'owned_gift_id': owned_gift_id}
@@ -2538,12 +2624,14 @@ def upgrade_gift(token, business_connection_id, owned_gift_id, keep_original_det
         payload['star_count'] = star_count
     return _make_request(token, method_url, params=payload, method='post')
 
+
 def transfer_gift(token, business_connection_id, owned_gift_id, new_owner_chat_id, star_count=None):
     method_url = 'transferGift'
     payload = {'business_connection_id': business_connection_id, 'owned_gift_id': owned_gift_id, 'new_owner_chat_id': new_owner_chat_id}
     if star_count is not None:
         payload['star_count'] = star_count
     return _make_request(token, method_url, params=payload, method='post')
+
 
 def post_story(token, business_connection_id, content, active_period, caption=None, parse_mode=None,
              caption_entities=None, areas=None, post_to_chat_page=None, protect_content=None):
@@ -2599,10 +2687,12 @@ def edit_story(token, business_connection_id, story_id, content, caption=None, p
         payload['areas'] = json.dumps([area.to_dict() for area in areas])
     return _make_request(token, method_url, params=payload, files=files, method='post')
 
+
 def delete_story(token, business_connection_id, story_id):
     method_url = 'deleteStory'
     payload = {'business_connection_id': business_connection_id, 'story_id': story_id}
     return _make_request(token, method_url, params=payload, method='post')
+
 
 def gift_premium_subscription(token, user_id, month_count, star_count, text=None, text_parse_mode=None,
                             text_entities=None):
@@ -2616,6 +2706,7 @@ def gift_premium_subscription(token, user_id, month_count, star_count, text=None
         payload['text_entities'] = json.dumps(types.MessageEntity.to_list_of_dicts(text_entities))
     return _make_request(token, method_url, params=payload, method='post')
 
+
 def set_business_account_profile_photo(token, business_connection_id, photo, is_public=None):
     method_url = 'setBusinessAccountProfilePhoto'
     payload = {'business_connection_id': business_connection_id}
@@ -2625,12 +2716,14 @@ def set_business_account_profile_photo(token, business_connection_id, photo, is_
         payload['is_public'] = is_public
     return _make_request(token, method_url, params=payload, files=files, method='post')
 
+
 def remove_business_account_profile_photo(token, business_connection_id, is_public=None):
     method_url = 'removeBusinessAccountProfilePhoto'
     payload = {'business_connection_id': business_connection_id}
     if is_public is not None:
         payload['is_public'] = is_public
     return _make_request(token, method_url, params=payload, method='post')
+
 
 def create_new_sticker_set(
         token, user_id, name, title, stickers, sticker_type=None, needs_repainting=None):
@@ -2844,6 +2937,7 @@ def send_poll(
 
     return _make_request(token, method_url, params=payload, files=files if files else None, method='post')
 
+
 def create_forum_topic(token, chat_id, name, icon_color=None, icon_custom_emoji_id=None):
     method_url = r'createForumTopic'
     payload = {'chat_id': chat_id, 'name': name}
@@ -2852,6 +2946,7 @@ def create_forum_topic(token, chat_id, name, icon_color=None, icon_custom_emoji_
     if icon_custom_emoji_id:
         payload['icon_custom_emoji_id'] = icon_custom_emoji_id
     return _make_request(token, method_url, params=payload)
+
 
 def edit_forum_topic(token, chat_id, message_thread_id, name=None, icon_custom_emoji_id=None):
     method_url = r'editForumTopic'
@@ -2862,29 +2957,35 @@ def edit_forum_topic(token, chat_id, message_thread_id, name=None, icon_custom_e
         payload['icon_custom_emoji_id'] = icon_custom_emoji_id
     return _make_request(token, method_url, params=payload)
 
+
 def close_forum_topic(token, chat_id, message_thread_id):
     method_url = r'closeForumTopic'
     payload = {'chat_id': chat_id, 'message_thread_id': message_thread_id}
     return _make_request(token, method_url, params=payload)
+
 
 def reopen_forum_topic(token, chat_id, message_thread_id):
     method_url = r'reopenForumTopic'
     payload = {'chat_id': chat_id, 'message_thread_id': message_thread_id}
     return _make_request(token, method_url, params=payload)
 
+
 def delete_forum_topic(token, chat_id, message_thread_id):
     method_url = r'deleteForumTopic'
     payload = {'chat_id': chat_id, 'message_thread_id': message_thread_id}
     return _make_request(token, method_url, params=payload)
+
 
 def unpin_all_forum_topic_messages(token, chat_id, message_thread_id):
     method_url = r'unpinAllForumTopicMessages'
     payload = {'chat_id': chat_id, 'message_thread_id': message_thread_id}
     return _make_request(token, method_url, params=payload)
 
+
 def get_forum_topic_icon_stickers(token):
     method_url = r'getForumTopicIconStickers'
     return _make_request(token, method_url)
+
 
 def stop_poll(token, chat_id, message_id, reply_markup=None, business_connection_id=None):
     method_url = r'stopPoll'
@@ -2894,7 +2995,8 @@ def stop_poll(token, chat_id, message_id, reply_markup=None, business_connection
     if business_connection_id:
         payload['business_connection_id'] = business_connection_id
     return _make_request(token, method_url, params=payload)
-    
+
+
 def edit_ephemeral_message_text(token, chat_id, receiver_user_id, ephemeral_message_id, text=None, parse_mode=None,
                                 entities=None, rich_message=None, link_preview_options=None, reply_markup=None):
     method_url = r'editEphemeralMessageText'
@@ -2917,6 +3019,7 @@ def edit_ephemeral_message_text(token, chat_id, receiver_user_id, ephemeral_mess
         payload['reply_markup'] = _convert_markup(reply_markup)
     return _make_request(token, method_url, params=payload)
 
+
 def edit_ephemeral_message_media(token, chat_id, receiver_user_id, ephemeral_message_id, media, reply_markup=None):
     method_url = r'editEphemeralMessageMedia'
     media_json, files = convert_input_media(media)
@@ -2929,6 +3032,7 @@ def edit_ephemeral_message_media(token, chat_id, receiver_user_id, ephemeral_mes
     if reply_markup:
         payload['reply_markup'] = _convert_markup(reply_markup)
     return _make_request(token, method_url, params=payload, files=files)
+
 
 def edit_ephemeral_message_caption(token, chat_id, receiver_user_id, ephemeral_message_id, caption=None,
                                    parse_mode=None, caption_entities=None, show_caption_above_media=None, reply_markup=None):
@@ -2950,6 +3054,7 @@ def edit_ephemeral_message_caption(token, chat_id, receiver_user_id, ephemeral_m
         payload['reply_markup'] = _convert_markup(reply_markup)
     return _make_request(token, method_url, params=payload)
 
+
 def edit_ephemeral_message_reply_markup(token, chat_id, receiver_user_id, ephemeral_message_id, reply_markup=None):
     method_url = r'editEphemeralMessageReplyMarkup'
     payload = {
@@ -2961,30 +3066,36 @@ def edit_ephemeral_message_reply_markup(token, chat_id, receiver_user_id, epheme
         payload['reply_markup'] = _convert_markup(reply_markup)
     return _make_request(token, method_url, params=payload)
 
+
 def edit_general_forum_topic(token, chat_id, name):
     method_url = r'editGeneralForumTopic'
     payload = {'chat_id': chat_id, 'name': name}
     return _make_request(token, method_url, params=payload)
+
 
 def close_general_forum_topic(token, chat_id):
     method_url = r'closeGeneralForumTopic'
     payload = {'chat_id': chat_id}
     return _make_request(token, method_url, params=payload)
 
+
 def reopen_general_forum_topic(token, chat_id):
     method_url = r'reopenGeneralForumTopic'
     payload = {'chat_id': chat_id}
     return _make_request(token, method_url, params=payload)
+
 
 def hide_general_forum_topic(token, chat_id):
     method_url = r'hideGeneralForumTopic'
     payload = {'chat_id': chat_id}
     return _make_request(token, method_url, params=payload)
 
+
 def unhide_general_forum_topic(token, chat_id):
     method_url = r'unhideGeneralForumTopic'
     payload = {'chat_id': chat_id}
     return _make_request(token, method_url, params=payload)
+
 
 def delete_messages(token, chat_id, message_ids):
     method_url = 'deleteMessages'
@@ -3004,6 +3115,7 @@ def delete_ephemeral_message(token, chat_id, receiver_user_id, ephemeral_message
     }
     return _make_request(token, method_url, params=payload)
 
+
 def delete_message_reaction(token, chat_id, message_id, user_id=None, actor_chat_id=None):
     method_url = 'deleteMessageReaction'
     payload = {
@@ -3016,6 +3128,7 @@ def delete_message_reaction(token, chat_id, message_id, user_id=None, actor_chat
         payload['actor_chat_id'] = actor_chat_id
     return _make_request(token, method_url, params=payload, method='post')
 
+
 def delete_all_message_reactions(token, chat_id, user_id=None, actor_chat_id=None):
     method_url = 'deleteAllMessageReactions'
     payload = {
@@ -3026,6 +3139,7 @@ def delete_all_message_reactions(token, chat_id, user_id=None, actor_chat_id=Non
     if actor_chat_id is not None:
         payload['actor_chat_id'] = actor_chat_id
     return _make_request(token, method_url, params=payload, method='post')
+
 
 def forward_messages(token, chat_id, from_chat_id, message_ids, disable_notification=None,
                             message_thread_id=None, protect_content=None, direct_messages_topic_id=None):
@@ -3044,6 +3158,7 @@ def forward_messages(token, chat_id, from_chat_id, message_ids, disable_notifica
     if direct_messages_topic_id is not None:
         payload['direct_messages_topic_id'] = direct_messages_topic_id
     return _make_request(token, method_url, params=payload)
+
 
 def copy_messages(token, chat_id, from_chat_id, message_ids, disable_notification=None,
                         message_thread_id=None, protect_content=None, remove_caption=None, show_caption_above_media=None,
