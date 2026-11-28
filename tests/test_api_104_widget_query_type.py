@@ -27,7 +27,11 @@ def assert_wallet_card(card):
     assert card.background_nft_address == 'nft'
     sticker, = card.stickers
     assert isinstance(sticker, types.TonWalletCardSticker)
-    assert sticker.position is None  # TODO(4.3): verify AreaPosition deserialization
+    assert isinstance(sticker.position, types.AreaPosition)
+    assert sticker.position.to_dict() == {
+        'x_percentage': 50, 'y_percentage': 50, 'width_percentage': 25,
+        'height_percentage': 25, 'rotation_angle': 0, 'corner_radius_percentage': 0,
+    }
     assert isinstance(sticker.nft, types.TonNft)
     assert sticker.nft.address == 'nft'
     assert sticker.nft.index == '1'
@@ -83,3 +87,18 @@ def test_widget_query_type_in_update(update_type, query_type, expected_class, wa
 def test_widget_query_type_unknown():
     with pytest.raises(ValueError):
         types.WidgetQueryType.de_json({'type': 'unknown'})
+
+
+def test_story_area_position_compatibility(monkeypatch):
+    warnings = []
+    monkeypatch.setattr(types, 'log_deprecation_warning', warnings.append)
+    current = types.AreaPosition(50, 50, 25, 25, 0, 0)
+    assert warnings == []
+    legacy = types.StoryAreaPosition(50, 50, 25, 25, 0, 0)
+    assert len(warnings) == 1
+    assert 'StoryAreaPosition is deprecated. Use AreaPosition instead.' == warnings[0]
+    assert isinstance(legacy, types.AreaPosition)
+    assert current.to_dict() == legacy.to_dict()
+    assert current.to_json() == legacy.to_json()
+    area_type = types.StoryAreaTypeLink('https://example.com')
+    assert types.StoryArea(current, area_type).to_dict() == types.StoryArea(legacy, area_type).to_dict()

@@ -13144,8 +13144,7 @@ class TonWalletCardSticker(JsonDeserializable):
     def de_json(cls, json_string):
         if json_string is None: return None
         obj = cls.check_json(json_string)
-        # TODO(4.3): deserialize sticker position as AreaPosition
-        obj['position'] = None
+        obj['position'] = AreaPosition.de_json(obj['position'])
         obj['nft'] = TonNft.de_json(obj['nft'])
         return cls(**obj)
 
@@ -13505,33 +13504,39 @@ class InputStoryContentVideo(InputStoryContent):
         return self.to_json(), {self._video_name: self.video}
 
 
-class StoryAreaPosition(JsonSerializable):
+class AreaPosition(JsonDeserializable, JsonSerializable):
     """
-    Describes the position of a clickable area within a story.
+    Describes the position of a rectangle area on a story media or a TON wallet card.
 
-    Telegram documentation: https://core.telegram.org/bots/api#storyareaposition
+    Telegram documentation: https://core.telegram.org/bots/api#areaposition
 
-    :param x_percentage: The abscissa of the area's center, as a percentage of the media width
+    :param x_percentage: The abscissa of the area's center, as a percentage of the media or the card width
     :type x_percentage: :obj:`float`
 
-    :param y_percentage: The ordinate of the area's center, as a percentage of the media height
+    :param y_percentage: The ordinate of the area's center, as a percentage of the media or the card height
     :type y_percentage: :obj:`float`
 
-    :param width_percentage: The width of the area's rectangle, as a percentage of the media width
+    :param width_percentage: The width of the area's rectangle, as a percentage of the media or the card width
     :type width_percentage: :obj:`float`
 
-    :param height_percentage: The height of the area's rectangle, as a percentage of the media height
+    :param height_percentage: The height of the area's rectangle, as a percentage of the media or the card height
     :type height_percentage: :obj:`float`
 
     :param rotation_angle: The clockwise rotation angle of the rectangle, in degrees; 0-360
     :type rotation_angle: :obj:`float`
 
-    :param corner_radius_percentage: The radius of the rectangle corner rounding, as a percentage of the media width
+    :param corner_radius_percentage: The radius of the rectangle corner rounding, as a percentage of the media or the card width
     :type corner_radius_percentage: :obj:`float`
 
     :return: Instance of the class
-    :rtype: :class:`StoryAreaPosition`
+    :rtype: :class:`AreaPosition`
     """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        return cls(**obj)
+
     def __init__(self, x_percentage: float, y_percentage: float, width_percentage: float,
                     height_percentage: float, rotation_angle: float, corner_radius_percentage: float, **kwargs):
         self.x_percentage: float = x_percentage
@@ -13554,6 +13559,18 @@ class StoryAreaPosition(JsonSerializable):
             'corner_radius_percentage': self.corner_radius_percentage
         }
         return data
+
+
+class StoryAreaPosition(AreaPosition):
+    """
+    Deprecated, use :class:`AreaPosition` instead.
+    """
+
+    def __init__(self, x_percentage: float, y_percentage: float, width_percentage: float,
+                 height_percentage: float, rotation_angle: float, corner_radius_percentage: float, **kwargs):
+        log_deprecation_warning('StoryAreaPosition is deprecated. Use AreaPosition instead.')
+        super().__init__(x_percentage, y_percentage, width_percentage,
+                         height_percentage, rotation_angle, corner_radius_percentage, **kwargs)
 
 
 class LocationAddress(JsonSerializable):
@@ -13813,7 +13830,7 @@ class StoryArea(JsonSerializable):
     Telegram documentation: https://core.telegram.org/bots/api#storyarea
 
     :param position: Position of the area
-    :type position: :class:`StoryAreaPosition`
+    :type position: :class:`AreaPosition`
 
     :param type: Type of the area
     :type type: :class:`StoryAreaType`
@@ -13821,8 +13838,8 @@ class StoryArea(JsonSerializable):
     :return: Instance of the class
     :rtype: :class:`StoryArea`
     """
-    def __init__(self, position: StoryAreaPosition, type: StoryAreaType, **kwargs):
-        self.position: StoryAreaPosition = position
+    def __init__(self, position: AreaPosition, type: StoryAreaType, **kwargs):
+        self.position: AreaPosition = position
         self.type: StoryAreaType = type
 
     def to_json(self):
