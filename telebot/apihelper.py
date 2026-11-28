@@ -1954,6 +1954,23 @@ def unpin_all_chat_messages(token, chat_id):
 
 # Updating messages
 
+def edit_message_widget_data(token, chat_id=None, message_id=None, inline_message_id=None,
+                             public_data=None, chat_data=None):
+    method_url = r'editMessageWidgetData'
+    payload = {}
+    if chat_id is not None:
+        payload['chat_id'] = chat_id
+    if message_id is not None:
+        payload['message_id'] = message_id
+    if inline_message_id is not None:
+        payload['inline_message_id'] = inline_message_id
+    if public_data is not None:
+        payload['public_data'] = public_data
+    if chat_data is not None:
+        payload['chat_data'] = chat_data
+    return _make_request(token, method_url, params=payload, method='post')
+
+
 def edit_message_text(
         token, text=None, chat_id=None, message_id=None, inline_message_id=None, parse_mode=None, entities = None,
         reply_markup=None, link_preview_options=None, business_connection_id=None, timeout=None, rich_message=None):
