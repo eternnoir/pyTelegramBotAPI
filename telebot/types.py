@@ -1363,6 +1363,9 @@ class Message(JsonDeserializable):
     :param community_chat_joined: Optional. Service message: chat was joined by a user from a Community
     :type community_chat_joined: :class:`telebot.types.CommunityChatJoined`
 
+    :param ton_wallet_transfer: Optional. Service message: a transfer with a TON wallet
+    :type ton_wallet_transfer: :class:`telebot.types.TonWalletTransfer`
+
     :param direct_message_price_changed: Optional. Service message: the price for paid messages in the corresponding direct messages chat of a channel has changed
     :type direct_message_price_changed: :class:`telebot.types.DirectMessagePriceChanged`
 
@@ -1775,6 +1778,9 @@ class Message(JsonDeserializable):
         if 'community_chat_joined' in obj:
             opts['community_chat_joined'] = CommunityChatJoined.de_json(obj['community_chat_joined'])
             content_type = 'community_chat_joined'
+        if 'ton_wallet_transfer' in obj:
+            opts['ton_wallet_transfer'] = TonWalletTransfer.de_json(obj['ton_wallet_transfer'])
+            content_type = 'ton_wallet_transfer'
         return cls(message_id, from_user, date, chat, content_type, opts, json_string)
 
     @classmethod
@@ -1928,6 +1934,7 @@ class Message(JsonDeserializable):
         self.community_chat_added: Optional[CommunityChatAdded] = None
         self.community_chat_removed: Optional[CommunityChatRemoved] = None
         self.community_chat_joined: Optional[CommunityChatJoined] = None
+        self.ton_wallet_transfer: Optional[TonWalletTransfer] = None
         self.game: Optional[Game] = None
         self.passport_data: Optional[PassportData] = None
 
@@ -10344,6 +10351,41 @@ class GiveawayCompleted(JsonDeserializable):
         self.unclaimed_prize_count: Optional[int] = unclaimed_prize_count
         self.giveaway_message: Optional[Message] = giveaway_message
         self.is_star_giveaway: Optional[bool] = is_star_giveaway
+
+
+class TonWalletTransfer(JsonDeserializable):
+    """
+    Describes a service message about a transfer with a TON wallet.
+
+    Telegram documentation: https://core.telegram.org/bots/api#tonwallettransfer
+
+    :param transaction_id: Unique identifier of the transaction; may be empty if the transfer hasn't been sent yet
+    :type transaction_id: :obj:`str`
+
+    :param peer_address: Address of the transfer peer in the TON blockchain
+    :type peer_address: :obj:`str`
+
+    :param amount: The amount of transferred cryptocurrency, in the smallest units of the cryptocurrency, as a decimal number; negative for outgoing transfers
+    :type amount: :obj:`str`
+
+    :param comment: Optional. Comment added to the transfer; omitted if the comment is encrypted
+    :type comment: :obj:`str`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.TonWalletTransfer`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        return cls(**obj)
+
+    def __init__(self, transaction_id: str, peer_address: str, amount: str,
+                 comment: Optional[str] = None, **kwargs):
+        self.transaction_id: str = transaction_id
+        self.peer_address: str = peer_address
+        self.amount: str = amount
+        self.comment: Optional[str] = comment
 
 
 class GiveawayCreated(JsonDeserializable):

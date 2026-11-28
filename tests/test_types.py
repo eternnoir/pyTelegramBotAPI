@@ -2600,6 +2600,27 @@ def test_json_suggestedpostrefunded():
     assert result.suggested_post_message.message_id == 1
 
 
+def test_json_message_ton_wallet_transfer():
+    payload = {
+        'message_id': 1, 'date': 0, 'chat': {'id': 2, 'type': 'private'},
+        'ton_wallet_transfer': {
+            'transaction_id': '', 'peer_address': 'peer', 'amount': '-42',
+        },
+    }
+    message = types.Message.de_json(json.dumps(payload))
+    assert message.content_type == 'ton_wallet_transfer'
+    transfer = message.ton_wallet_transfer
+    assert isinstance(transfer, types.TonWalletTransfer)
+    assert transfer.transaction_id == ''
+    assert transfer.peer_address == 'peer'
+    assert transfer.amount == '-42'
+    assert transfer.comment is None
+
+    payload['ton_wallet_transfer']['comment'] = 'Payment'
+    message = types.Message.de_json(json.dumps(payload))
+    assert message.ton_wallet_transfer.comment == 'Payment'
+
+
 def test_json_textquote():
     json_str = r'{"text": "test", "position": 0, "entities": [{"type": "bold", "offset": 0, "length": 4}], "is_manual": true}'
     result = types.TextQuote.de_json(json_str)
