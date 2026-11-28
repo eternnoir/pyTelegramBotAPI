@@ -1210,6 +1210,9 @@ class Message(JsonDeserializable):
     :param voice: Optional. Message is a voice message, information about the file
     :type voice: :class:`telebot.types.Voice`
 
+    :param widget: Optional. Message is an HTML widget, information about the widget
+    :type widget: :class:`telebot.types.Widget`
+
     :param caption: Optional. Caption for the animation, audio, document, paid media, photo, video or voice
     :type caption: :obj:`str`
 
@@ -1488,6 +1491,9 @@ class Message(JsonDeserializable):
         if 'voice' in obj:
             opts['voice'] = Audio.de_json(obj['voice'])
             content_type = 'voice'
+        if 'widget' in obj:
+            opts['widget'] = Widget.de_json(obj['widget'])
+            content_type = 'widget'
         if 'caption' in obj:
             opts['caption'] = obj['caption']
         if 'contact' in obj:
@@ -1813,6 +1819,7 @@ class Message(JsonDeserializable):
         self.location: Optional[Location] = None
         self.venue: Optional[Venue] = None
         self.animation: Optional[Animation] = None
+        self.widget: Optional[Widget] = None
         self.dice: Optional[Dice] = None
         self.new_chat_members: Optional[List[User]] = None
         self.left_chat_member: Optional[User] = None
@@ -2168,6 +2175,50 @@ class PhotoSize(JsonDeserializable):
         self.width: int = width
         self.height: int = height
         self.file_size: Optional[int] = file_size
+
+
+class Widget(JsonDeserializable):
+    """
+    This object describes an HTML widget.
+
+    Telegram documentation: https://core.telegram.org/bots/api#widget
+
+    :param id: Optional. Unique identifier of the shared widget, which can be used to send the widget again using the method sendSharedWidget; omitted if the widget isn't shared
+    :type id: :obj:`str`
+
+    :param width: Optional. Width of the widget in logical pixels; omitted if the widget must occupy the whole width of the message bubble
+    :type width: :obj:`int`
+
+    :param height: Optional. Height of the widget in logical pixels; omitted if the height of the widget isn't fixed
+    :type height: :obj:`int`
+
+    :param html: HTML code of the widget
+    :type html: :obj:`str`
+
+    :param public_data: Optional. Public data of the widget, which is available wherever the widget is shown. All messages with a shared widget have the same public data.
+    :type public_data: :obj:`str`
+
+    :param chat_data: Optional. Data of the widget, which is specific to the message
+    :type chat_data: :obj:`str`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.Widget`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        return cls(**obj)
+
+    def __init__(self, html: str, id: Optional[str] = None, width: Optional[int] = None,
+                 height: Optional[int] = None, public_data: Optional[str] = None,
+                 chat_data: Optional[str] = None, **kwargs):
+        self.id: Optional[str] = id
+        self.width: Optional[int] = width
+        self.height: Optional[int] = height
+        self.html: str = html
+        self.public_data: Optional[str] = public_data
+        self.chat_data: Optional[str] = chat_data
 
 
 class Audio(JsonDeserializable):
@@ -9333,6 +9384,9 @@ class ExternalReplyInfo(JsonDeserializable):
     :param voice: Optional. Message is a voice message, information about the file
     :type voice: :class:`Voice`
 
+    :param widget: Optional. Message is an HTML widget, information about the widget
+    :type widget: :class:`Widget`
+
     :param has_media_spoiler: Optional. True, if the message media is covered by a spoiler animation
     :type has_media_spoiler: :obj:`bool`
 
@@ -9420,6 +9474,8 @@ class ExternalReplyInfo(JsonDeserializable):
             obj['checklist'] = Checklist.de_json(obj['checklist'])
         if 'live_photo' in obj:
             obj['live_photo'] = LivePhoto.de_json(obj['live_photo'])
+        if 'widget' in obj:
+            obj['widget'] = Widget.de_json(obj['widget'])
         return cls(**obj)
 
     def __init__(
@@ -9433,7 +9489,8 @@ class ExternalReplyInfo(JsonDeserializable):
             giveaway_winners: Optional[GiveawayWinners]=None, invoice: Optional[Invoice]=None,
             location: Optional[Location]=None, poll: Optional[Poll]=None,
             venue: Optional[Venue]=None, paid_media: Optional[PaidMediaInfo]=None,
-            live_photo: Optional[LivePhoto]=None, checklist: Optional[Checklist]=None, **kwargs) -> None:
+            live_photo: Optional[LivePhoto]=None, checklist: Optional[Checklist]=None,
+            widget: Optional[Widget]=None, **kwargs) -> None:
         self.origin: MessageOrigin = origin
         self.chat: Optional[Chat] = chat
         self.message_id: Optional[int] = message_id
@@ -9460,6 +9517,7 @@ class ExternalReplyInfo(JsonDeserializable):
         self.paid_media: Optional[PaidMediaInfo] = paid_media
         self.live_photo: Optional[LivePhoto] = live_photo
         self.checklist: Optional[Checklist] = checklist
+        self.widget: Optional[Widget] = widget
 
 
 # noinspection PyUnresolvedReferences,PyShadowingBuiltins

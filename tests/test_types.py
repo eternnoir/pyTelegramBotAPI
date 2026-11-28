@@ -82,6 +82,47 @@ def test_api_103_new_service_objects():
     assert isinstance(message.community_chat_joined, types.CommunityChatJoined)
 
 
+def test_api_104_widget_message_and_external_reply():
+    message = types.Message.de_json({
+        'message_id': 1,
+        'date': 1,
+        'chat': {'id': 1, 'type': 'private'},
+        'widget': {'html': '<b>hello</b>', 'id': 'shared', 'width': 240,
+                   'height': 100, 'public_data': '', 'chat_data': 'private'},
+        'external_reply': {
+            'origin': {'type': 'hidden_user', 'date': 1, 'sender_user_name': 'User'},
+            'widget': {'html': '<i>reply</i>', 'future_field': 'ignored'},
+        },
+    })
+
+    assert message.content_type == 'widget'
+    assert isinstance(message.widget, types.Widget)
+    assert (message.widget.html, message.widget.id, message.widget.width, message.widget.height) == (
+        '<b>hello</b>', 'shared', 240, 100)
+    assert message.widget.public_data == ''
+    assert message.widget.chat_data == 'private'
+    assert isinstance(message.external_reply.widget, types.Widget)
+    assert message.external_reply.widget.html == '<i>reply</i>'
+    assert message.external_reply.widget.id is None
+
+
+def test_api_104_message_without_widget():
+    message = types.Message.de_json({
+        'message_id': 1,
+        'date': 1,
+        'chat': {'id': 1, 'type': 'private'},
+        'text': 'Hello',
+        'external_reply': {
+            'origin': {'type': 'hidden_user', 'date': 1, 'sender_user_name': 'User'},
+        },
+    })
+
+    assert message.content_type == 'text'
+    assert message.widget is None
+    assert message.external_reply.widget is None
+    assert types.Widget.de_json(None) is None
+
+
 def test_json_user():
     json_str = r'{"id": 123456789, "is_bot": false, "first_name": "John", "last_name": "Doe", "username": "@johndoe", "language_code": "en", "can_join_groups": true, "can_read_all_group_messages": false, "supports_inline_queries": true, "is_premium": true, "added_to_attachment_menu": false, "can_connect_to_business": true, "has_main_web_app": false, "has_topics_enabled": true, "allows_users_to_create_topics": true, "can_manage_bots": true, "supports_guest_queries": true, "supports_join_request_queries": true}'
     result = types.User.de_json(json_str)
