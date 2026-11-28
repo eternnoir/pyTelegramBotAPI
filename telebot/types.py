@@ -809,6 +809,9 @@ class ChatFullInfo(JsonDeserializable):
     :param ton_wallet_card: Optional. For private chats, the TON wallet card of the user, which is shown on their profile page
     :type ton_wallet_card: :class:`telebot.types.TonWalletCard`
 
+    :param share_theme: Optional. For private chats, supergroups and channels, the theme of the screen for sharing a link to the user or the chat; omitted if the default theme is used
+    :type share_theme: :class:`telebot.types.ChatShareTheme`
+
     :return: Instance of the class
     :rtype: :class:`telebot.types.ChatFullInfo`
     """
@@ -852,6 +855,8 @@ class ChatFullInfo(JsonDeserializable):
             obj['community'] = Community.de_json(obj['community'])
         if 'ton_wallet_card' in obj:
             obj['ton_wallet_card'] = TonWalletCard.de_json(obj['ton_wallet_card'])
+        if 'share_theme' in obj:
+            obj['share_theme'] = ChatShareTheme.de_json(obj['share_theme'])
         return cls(**obj)
 
     def __init__(self, id: int, type: str,
@@ -899,6 +904,7 @@ class ChatFullInfo(JsonDeserializable):
                  first_profile_audio: Optional[Audio] = None,
                  guard_bot: Optional[User] = None, community: Optional[Community] = None,
                  ton_wallet_card: Optional[TonWalletCard] = None,
+                 share_theme: Optional[ChatShareTheme] = None,
                  **kwargs):
         self.id: int = id
         self.type: str = type
@@ -954,6 +960,7 @@ class ChatFullInfo(JsonDeserializable):
         self.guard_bot: Optional[User] = guard_bot
         self.community: Optional[Community] = community
         self.ton_wallet_card: Optional[TonWalletCard] = ton_wallet_card
+        self.share_theme: Optional[ChatShareTheme] = share_theme
 
 
     @property
@@ -13187,6 +13194,92 @@ class TonWalletCard(JsonDeserializable):
         self.amount: str = amount
         self.stickers: List[TonWalletCardSticker] = stickers
         self.background_nft_address: Optional[str] = background_nft_address
+
+
+class ChatShareTheme(JsonDeserializable, ABC):
+    """
+    This object describes the theme of the screen for sharing a link to a user or a chat. Currently, it can be one of
+
+        ChatShareThemeEmoji
+        ChatShareThemeUniqueGift
+
+    Telegram documentation: https://core.telegram.org/bots/api#chatsharetheme
+
+    :return: Instance of the class
+    :rtype: :class:`ChatShareThemeEmoji` or :class:`ChatShareThemeUniqueGift`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        if obj['type'] == 'emoji':
+            return ChatShareThemeEmoji.de_json(obj)
+        elif obj['type'] == 'unique_gift':
+            return ChatShareThemeUniqueGift.de_json(obj)
+        else:
+            raise ValueError('Unknown type of ChatShareTheme: {0}'.format(obj['type']))
+
+
+# noinspection PyShadowingBuiltins
+class ChatShareThemeEmoji(ChatShareTheme):
+    """
+    The theme with emoji placed on a background.
+
+    Telegram documentation: https://core.telegram.org/bots/api#chatsharethemeemoji
+
+    :param type: Type of the theme, always “emoji”
+    :type type: :obj:`str`
+
+    :param emojis: The emoji; 0-6 regular or custom emoji
+    :type emojis: :obj:`list` of :class:`telebot.types.EmojiType`
+
+    :param background_backdrop_id: Optional. Identifier of the backdrop used as the background; omitted if the default background is used. Use getChatShareThemeBackdrops to get details about the backdrop.
+    :type background_backdrop_id: :obj:`int`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.ChatShareThemeEmoji`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        # TODO(5.2): deserialize emojis as EmojiType
+        obj['emojis'] = None
+        return cls(**obj)
+
+    def __init__(self, type: str, emojis: List[EmojiType],
+                 background_backdrop_id: Optional[int] = None, **kwargs):
+        self.type: str = type
+        self.emojis: List[EmojiType] = emojis
+        self.background_backdrop_id: Optional[int] = background_backdrop_id
+
+
+# noinspection PyShadowingBuiltins
+class ChatShareThemeUniqueGift(ChatShareTheme):
+    """
+    The theme based on a unique gift owned by the user or the chat.
+
+    Telegram documentation: https://core.telegram.org/bots/api#chatsharethemeuniquegift
+
+    :param type: Type of the theme, always “unique_gift”
+    :type type: :obj:`str`
+
+    :param gift: The gift
+    :type gift: :class:`telebot.types.UniqueGift`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.ChatShareThemeUniqueGift`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        obj['gift'] = UniqueGift.de_json(obj['gift'])
+        return cls(**obj)
+
+    def __init__(self, type: str, gift: UniqueGift, **kwargs):
+        self.type: str = type
+        self.gift: UniqueGift = gift
 
 
 class UniqueGift(JsonDeserializable):

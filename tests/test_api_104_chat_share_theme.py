@@ -1,0 +1,54 @@
+import pytest
+
+from telebot import types
+
+
+def test_chat_full_info_emoji_share_theme():
+    chat = types.ChatFullInfo.de_json({
+        'id': 1, 'type': 'private',
+        'share_theme': {
+            'type': 'emoji', 'emojis': [{'type': 'emoji', 'emoji': '👍'}],
+            'background_backdrop_id': 7,
+        },
+    })
+    assert isinstance(chat.share_theme, types.ChatShareThemeEmoji)
+    assert chat.share_theme.type == 'emoji'
+    assert chat.share_theme.background_backdrop_id == 7
+    assert chat.share_theme.emojis is None  # TODO(5.2): verify EmojiType deserialization
+
+
+def test_chat_full_info_unique_gift_share_theme():
+    sticker = {
+        'file_id': 's', 'file_unique_id': 'su', 'type': 'regular',
+        'width': 512, 'height': 512, 'is_animated': False, 'is_video': False,
+    }
+    chat = types.ChatFullInfo.de_json({
+        'id': -1001, 'type': 'channel',
+        'share_theme': {
+            'type': 'unique_gift',
+            'gift': {
+                'base_name': 'Gift', 'name': 'Gift-1', 'number': 1, 'gift_id': '42',
+                'model': {'name': 'Model', 'sticker': sticker, 'rarity_per_mille': 1000},
+                'symbol': {'name': 'Symbol', 'sticker': sticker, 'rarity_per_mille': 1000},
+                'backdrop': {
+                    'name': 'Backdrop', 'rarity_per_mille': 1000,
+                    'colors': {'center_color': 1, 'edge_color': 2, 'symbol_color': 3, 'text_color': 4},
+                },
+            },
+        },
+    })
+    assert isinstance(chat.share_theme, types.ChatShareThemeUniqueGift)
+    assert chat.share_theme.type == 'unique_gift'
+    assert isinstance(chat.share_theme.gift, types.UniqueGift)
+    assert chat.share_theme.gift.name == 'Gift-1'
+    assert isinstance(chat.share_theme.gift.model.sticker, types.Sticker)
+
+
+def test_chat_full_info_default_share_theme():
+    chat = types.ChatFullInfo.de_json({'id': -1001, 'type': 'supergroup'})
+    assert chat.share_theme is None
+
+
+def test_chat_share_theme_unknown_type():
+    with pytest.raises(ValueError, match='Unknown type of ChatShareTheme'):
+        types.ChatShareTheme.de_json({'type': 'unknown'})
