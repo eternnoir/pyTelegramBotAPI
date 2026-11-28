@@ -2637,6 +2637,17 @@ def test_keyboard_button_request_managed_bot_suggested_username():
         assert request.to_dict() == {'request_id': 1, 'suggested_username': username}
 
 
+def test_json_message_paid_messages_waived():
+    payload = {'message_id': 1, 'date': 0, 'chat': {'id': 2, 'type': 'private'}}
+    message = types.Message.de_json(json.dumps(payload))
+    assert message.paid_messages_waived is None
+
+    payload['paid_messages_waived'] = {}
+    message = types.Message.de_json(json.dumps(payload))
+    assert message.content_type == 'paid_messages_waived'
+    assert isinstance(message.paid_messages_waived, types.PaidMessagesWaived)
+
+
 def test_json_message_ton_wallet_transfer():
     payload = {
         'message_id': 1, 'date': 0, 'chat': {'id': 2, 'type': 'private'},

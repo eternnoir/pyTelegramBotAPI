@@ -1412,6 +1412,9 @@ class Message(JsonDeserializable):
     :param paid_message_price_changed: Optional. Service message: the price for paid messages has changed in the chat
     :type paid_message_price_changed: :class:`telebot.types.PaidMessagePriceChanged`
 
+    :param paid_messages_waived: Optional. Service message: the sender of the message used a link of the other user, which allows sending messages to the user without paying Telegram Stars
+    :type paid_messages_waived: :class:`telebot.types.PaidMessagesWaived`
+
     :param poll_option_added: Optional. Service message: answer option was added to a poll
     :type poll_option_added: :class:`telebot.types.PollOptionAdded`
 
@@ -1703,6 +1706,9 @@ class Message(JsonDeserializable):
         if 'paid_message_price_changed' in obj:
             opts['paid_message_price_changed'] = PaidMessagePriceChanged.de_json(obj['paid_message_price_changed'])
             content_type = 'paid_message_price_changed'
+        if 'paid_messages_waived' in obj:
+            opts['paid_messages_waived'] = PaidMessagesWaived.de_json(obj['paid_messages_waived'])
+            content_type = 'paid_messages_waived'
         if 'paid_star_count' in obj:
             opts['paid_star_count'] = obj['paid_star_count']
         if 'checklist' in obj:
@@ -1910,6 +1916,7 @@ class Message(JsonDeserializable):
         self.gift : Optional[GiftInfo] = None
         self.unique_gift : Optional[UniqueGiftInfo] = None
         self.paid_message_price_changed: Optional[PaidMessagePriceChanged] = None
+        self.paid_messages_waived: Optional[PaidMessagesWaived] = None
         self.paid_star_count: Optional[int] = None
         self.checklist: Optional[Checklist] = None
         self.checklist_tasks_done: Optional[ChecklistTasksDone] = None
@@ -10358,6 +10365,18 @@ class GiveawayCompleted(JsonDeserializable):
         self.unclaimed_prize_count: Optional[int] = unclaimed_prize_count
         self.giveaway_message: Optional[Message] = giveaway_message
         self.is_star_giveaway: Optional[bool] = is_star_giveaway
+
+
+class PaidMessagesWaived(JsonDeserializable):
+    """
+    Describes a service message about the sender of the message using a link of the other user, which allows sending messages to the user without paying Telegram Stars. Currently holds no information.
+
+    Telegram documentation: https://core.telegram.org/bots/api#paidmessageswaived
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        return cls()
 
 
 class TonWalletTransfer(JsonDeserializable):
