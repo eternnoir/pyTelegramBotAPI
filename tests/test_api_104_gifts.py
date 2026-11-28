@@ -39,3 +39,24 @@ def test_get_unique_gift(monkeypatch, is_async):
     assert result.gift_id == '42'
     assert isinstance(result.model.sticker, types.Sticker)
     assert isinstance(result.backdrop.colors, types.UniqueGiftBackdropColors)
+
+
+@pytest.mark.parametrize('is_async', [False, True])
+def test_delete_business_account_gift(monkeypatch, is_async):
+    if is_async:
+        request = AsyncMock(return_value=True)
+        monkeypatch.setattr(asyncio_helper, '_process_request', request)
+        bot = AsyncTeleBot('1:fake', validate_token=False)
+        result = asyncio.run(bot.delete_business_account_gift('business-id', 'gift-id'))
+    else:
+        request = Mock(return_value=True)
+        monkeypatch.setattr(apihelper, '_make_request', request)
+        bot = TeleBot('1:fake', validate_token=False, threaded=False)
+        result = bot.delete_business_account_gift('business-id', 'gift-id')
+
+    request.assert_called_once_with(
+        '1:fake', 'deleteBusinessAccountGift',
+        params={'business_connection_id': 'business-id', 'owned_gift_id': 'gift-id'},
+        method='post',
+    )
+    assert result is True

@@ -2712,6 +2712,12 @@ def get_chat_gifts(token, chat_id, exclude_unsaved=None, exclude_saved=None,
     return _make_request(token, method_url, params=payload)
 
 
+def delete_business_account_gift(token, business_connection_id, owned_gift_id):
+    method_url = 'deleteBusinessAccountGift'
+    payload = {'business_connection_id': business_connection_id, 'owned_gift_id': owned_gift_id}
+    return _make_request(token, method_url, params=payload, method='post')
+
+
 def convert_gift_to_stars(token, business_connection_id, owned_gift_id):
     method_url = 'convertGiftToStars'
     payload = {'business_connection_id': business_connection_id, 'owned_gift_id': owned_gift_id}

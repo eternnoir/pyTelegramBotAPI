@@ -2690,6 +2690,12 @@ async def get_chat_gifts(token, chat_id, exclude_unsaved=None, exclude_saved=Non
     return await _process_request(token, method_url, params=payload)
 
 
+async def delete_business_account_gift(token, business_connection_id, owned_gift_id):
+    method_url = 'deleteBusinessAccountGift'
+    payload = {'business_connection_id': business_connection_id, 'owned_gift_id': owned_gift_id}
+    return await _process_request(token, method_url, params=payload, method='post')
+
+
 async def convert_gift_to_stars(token, business_connection_id, owned_gift_id):
     method_url = 'convertGiftToStars'
     payload = {'business_connection_id': business_connection_id, 'owned_gift_id': owned_gift_id}
