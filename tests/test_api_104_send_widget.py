@@ -4,8 +4,36 @@ import json
 import pytest
 
 import telebot
-from telebot import apihelper, asyncio_helper, types
+from telebot import apihelper, asyncio_helper, types, util
 from telebot.async_telebot import AsyncTeleBot
+
+
+@pytest.mark.parametrize('is_async', [False, True])
+def test_widget_message_matches_media_handler(is_async):
+    update = types.Update.de_json({
+        'update_id': 1,
+        'message': {'message_id': 2, 'date': 1, 'chat': {'id': 42, 'type': 'private'},
+                    'widget': {'html': '<b>Hi</b>'}},
+    })
+    received = []
+    if is_async:
+        bot = AsyncTeleBot('1:fake', validate_token=False)
+
+        @bot.message_handler(content_types=util.content_type_media)
+        async def handler(message):
+            received.append(message.widget.html)
+
+        asyncio.run(bot.process_new_updates([update]))
+    else:
+        bot = telebot.TeleBot('1:fake', validate_token=False, threaded=False)
+
+        @bot.message_handler(content_types=util.content_type_media)
+        def handler(message):
+            received.append(message.widget.html)
+
+        bot.process_new_updates([update])
+
+    assert received == ['<b>Hi</b>']
 
 
 @pytest.mark.parametrize('is_async', [False, True])
