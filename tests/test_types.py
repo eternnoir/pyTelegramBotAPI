@@ -474,6 +474,14 @@ def test_json_messageentity():
     assert result.date_time_format == 'YYYY-MM-DD'
 
 
+def test_json_messageentity_ton_address():
+    payload = {'type': 'ton_address', 'offset': 2, 'length': 48}
+    entity = types.MessageEntity.de_json(json.dumps(payload))
+    assert entity.type == 'ton_address'
+    assert entity.offset == 2
+    assert entity.length == 48
+
+
 def test_json_messageentitycustomemoji():
     json_str = r'{"type": "custom_emoji", "offset": 0, "length": 10, "custom_emoji_id": "ce123"}'
     result = types.MessageEntity.de_json(json_str)
@@ -729,6 +737,16 @@ def test_json_richtextphonenumber():
     assert isinstance(result, types.RichTextPhoneNumber)
     assert result.text == '+123****7890'
     assert result.phone_number == '+123****7890'
+
+
+def test_json_richtexttonaddress():
+    payload = {'type': 'ton_address', 'text': {'type': 'bold', 'text': 'Wallet'}, 'address': 'EQ-address'}
+    result = types.RichText.de_json(json.dumps(payload))
+    assert isinstance(result, types.RichTextTonAddress)
+    assert isinstance(result.text, types.RichTextBold)
+    assert result.address == 'EQ-address'
+    assert result.to_dict() == payload
+    assert types.RichTextTonAddress.de_json(payload).to_dict() == payload
 
 
 def test_json_richtextbankcardnumber():
@@ -2598,6 +2616,17 @@ def test_json_suggestedpostrefunded():
     assert result.reason == 'test'
     assert isinstance(result.suggested_post_message, types.Message)
     assert result.suggested_post_message.message_id == 1
+
+
+def test_keyboard_button_request_managed_bot_suggested_username():
+    assert types.KeyboardButtonRequestManagedBot(1).to_dict() == {'request_id': 1}
+    assert types.KeyboardButtonRequestManagedBot(1, suggested_username='examplebot').to_dict() == {
+        'request_id': 1, 'suggested_username': 'examplebot',
+    }
+    for suffix in ('agent', 'ai', 'app', 'game', 'gay'):
+        username = 'example_' + suffix
+        request = types.KeyboardButtonRequestManagedBot(1, suggested_username=username)
+        assert request.to_dict() == {'request_id': 1, 'suggested_username': username}
 
 
 def test_json_message_ton_wallet_transfer():

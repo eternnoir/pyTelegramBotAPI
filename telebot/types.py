@@ -2059,7 +2059,7 @@ class MessageEntity(Dictionaryable, JsonSerializable, JsonDeserializable):
 
     Telegram documentation: https://core.telegram.org/bots/api#messageentity
 
-    :param type: Type of the entity. Currently, can be “mention” ( @username ), "hashtag" ( #hashtag or #hashtag@chatusername ), "cashtag" ( $USD or $USD@chatusername ), “bot_command” ( /start@jobs_bot ), "url" ( https://telegram.org ), "email" ( do-not-reply@telegram.org ), “phone_number” ( +1-212-555-0123 ), "bold" ( bold text ), "italic" ( italic text ), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users without usernames ), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
+    :param type: Type of the entity. Currently, can be “mention” ( @username ), "hashtag" ( #hashtag or #hashtag@chatusername ), "cashtag" ( $USD or $USD@chatusername ), “bot_command” ( /start@jobs_bot ), "url" ( https://telegram.org ), "email" ( do-not-reply@telegram.org ), “phone_number” ( +1-212-555-0123 ), “ton_address” (address in the TON blockchain), "bold" ( bold text ), "italic" ( italic text ), “underline” (underlined text), “strikethrough” (strikethrough text), “spoiler” (spoiler message), “blockquote” (block quotation), “expandable_blockquote” (collapsed-by-default block quotation), “code” (monowidth string), “pre” (monowidth block), “text_link” (for clickable text URLs), “text_mention” (for users without usernames ), “custom_emoji” (for inline custom emoji stickers), or “date_time” (for formatted date and time).
     :type type: :obj:`str`
 
     :param offset: Offset in UTF-16 code units to the start of the entity
@@ -15152,7 +15152,7 @@ class KeyboardButtonRequestManagedBot(JsonSerializable):
     :param suggested_name: Optional. Suggested name for the bot
     :type suggested_name: :obj:`str`
 
-    :param suggested_username: Optional. Suggested username for the bot
+    :param suggested_username: Optional. Suggested username for the bot. The username must end with “bot”. If the user creating the bot has a Telegram Premium subscription, then the username can also end with “agent”, “ai”, “app”, “game”, or “gay”; in this case, the username will be assigned to the bot as a secondary username, and a regular username ending with “bot” will be assigned to the bot automatically. Users with a Telegram Premium subscription can assign such secondary usernames to up to 2 owned bots.
     :type suggested_username: :obj:`str`
 
     :return: Instance of the class
@@ -15601,6 +15601,7 @@ class RichText(JsonDeserializable, Dictionaryable, ABC):
     - :class:`RichTextEmailAddress`
     - :class:`RichTextPhoneNumber`
     - :class:`RichTextBankCardNumber`
+    - :class:`RichTextTonAddress`
     - :class:`RichTextMention`
     - :class:`RichTextHashtag`
     - :class:`RichTextCashtag`
@@ -15687,6 +15688,8 @@ class RichText(JsonDeserializable, Dictionaryable, ABC):
             return RichTextPhoneNumber.de_json(obj)
         elif type == 'bank_card_number':
             return RichTextBankCardNumber.de_json(obj)
+        elif type == 'ton_address':
+            return RichTextTonAddress.de_json(obj)
         elif type == 'mention':
             return RichTextMention.de_json(obj)
         elif type == 'hashtag':
@@ -16304,6 +16307,44 @@ class RichTextBankCardNumber(RichText):
         data = super().to_dict()
         data['text'] = RichText.richtext_to_dict(self.text)
         data['bank_card_number'] = self.bank_card_number
+        return data
+
+
+class RichTextTonAddress(RichText):
+    """
+    An address in the TON blockchain.
+
+    Telegram documentation: https://core.telegram.org/bots/api#richtexttonaddress
+
+    :param type: Type of the rich text, always “ton_address”
+    :type type: :obj:`str`
+
+    :param text: Text of the address
+    :type text: :class:`RichText`
+
+    :param address: The address
+    :type address: :obj:`str`
+
+    :return: Instance of the class
+    :rtype: :class:`RichTextTonAddress`
+    """
+    def __init__(self, text: RichText, address: str, **kwargs):
+        super().__init__(type='ton_address', **kwargs)
+        self.text: RichText = text
+        self.address: str = address
+
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        obj.pop('type', None)
+        obj['text'] = RichText.de_json(obj['text'])
+        return cls(**obj)
+
+    def to_dict(self):
+        data = super().to_dict()
+        data['text'] = RichText.richtext_to_dict(self.text)
+        data['address'] = self.address
         return data
 
 
