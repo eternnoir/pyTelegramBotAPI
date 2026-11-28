@@ -8849,6 +8849,20 @@ class TeleBot:
         return apihelper.remove_business_account_profile_photo(self.token, business_connection_id, is_public=is_public)
 
 
+    def get_chat_share_theme_backdrops(self) -> types.ChatShareThemeBackdrops:
+        """
+        Use this method to get the list of backdrops, which can be used as the background of a theme of the screen for sharing a link to a user or a chat. Requires no parameters. Returns a ChatShareThemeBackdrops object.
+
+        Telegram documentation: https://core.telegram.org/bots/api#getchatsharethemebackdrops
+
+        :return: On success, a ChatShareThemeBackdrops object is returned.
+        :rtype: :class:`telebot.types.ChatShareThemeBackdrops`
+        """
+        return types.ChatShareThemeBackdrops.de_json(
+            apihelper.get_chat_share_theme_backdrops(self.token)
+        )
+
+
     def get_available_gifts(self) -> types.Gifts:
         """
         Returns the list of gifts that can be sent by the bot to users. Requires no parameters. Returns a Gifts object.

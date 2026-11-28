@@ -1,6 +1,10 @@
+import asyncio
+from unittest.mock import AsyncMock, Mock
+
 import pytest
 
-from telebot import types
+from telebot import TeleBot, apihelper, asyncio_helper, types
+from telebot.async_telebot import AsyncTeleBot
 
 
 def test_chat_full_info_emoji_share_theme():
@@ -73,3 +77,33 @@ def test_chat_full_info_default_share_theme():
 def test_chat_share_theme_unknown_type():
     with pytest.raises(ValueError, match='Unknown type of ChatShareTheme'):
         types.ChatShareTheme.de_json({'type': 'unknown'})
+
+
+@pytest.mark.parametrize('is_async', [False, True])
+def test_get_chat_share_theme_backdrops(monkeypatch, is_async):
+    response = {'backdrops': [{
+        'id': 7, 'name': 'Blue',
+        'colors': {'center_color': 1, 'edge_color': 2, 'symbol_color': 3, 'text_color': 4},
+    }]}
+    if is_async:
+        request = AsyncMock(return_value=response)
+        monkeypatch.setattr(asyncio_helper, '_process_request', request)
+        bot = AsyncTeleBot('1:fake', validate_token=False)
+        result = asyncio.run(bot.get_chat_share_theme_backdrops())
+    else:
+        request = Mock(return_value=response)
+        monkeypatch.setattr(apihelper, '_make_request', request)
+        bot = TeleBot('1:fake', validate_token=False, threaded=False)
+        result = bot.get_chat_share_theme_backdrops()
+
+    request.assert_called_once_with('1:fake', 'getChatShareThemeBackdrops')
+    assert isinstance(result, types.ChatShareThemeBackdrops)
+    backdrop, = result.backdrops
+    assert isinstance(backdrop, types.ChatShareThemeBackdrop)
+    assert backdrop.id == 7
+    assert backdrop.name == 'Blue'
+    assert isinstance(backdrop.colors, types.UniqueGiftBackdropColors)
+    assert backdrop.colors.center_color == 1
+    assert backdrop.colors.edge_color == 2
+    assert backdrop.colors.symbol_color == 3
+    assert backdrop.colors.text_color == 4

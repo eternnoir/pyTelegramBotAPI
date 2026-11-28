@@ -13359,6 +13359,60 @@ class ChatShareThemeUniqueGift(ChatShareTheme):
         self.gift: UniqueGift = gift
 
 
+class ChatShareThemeBackdrop(JsonDeserializable):
+    """
+    This object describes a backdrop, which can be used as the background of a theme of the screen for sharing a link to a user or a chat.
+
+    Telegram documentation: https://core.telegram.org/bots/api#chatsharethemebackdrop
+
+    :param id: Unique identifier of the backdrop
+    :type id: :obj:`int`
+
+    :param name: Name of the backdrop
+    :type name: :obj:`str`
+
+    :param colors: Colors of the backdrop
+    :type colors: :class:`telebot.types.UniqueGiftBackdropColors`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.ChatShareThemeBackdrop`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        obj['colors'] = UniqueGiftBackdropColors.de_json(obj['colors'])
+        return cls(**obj)
+
+    def __init__(self, id: int, name: str, colors: UniqueGiftBackdropColors, **kwargs):
+        self.id: int = id
+        self.name: str = name
+        self.colors: UniqueGiftBackdropColors = colors
+
+
+class ChatShareThemeBackdrops(JsonDeserializable):
+    """
+    This object contains a list of backdrops, which can be used as the background of a theme of the screen for sharing a link to a user or a chat.
+
+    Telegram documentation: https://core.telegram.org/bots/api#chatsharethemebackdrops
+
+    :param backdrops: The list of backdrops
+    :type backdrops: :obj:`list` of :class:`telebot.types.ChatShareThemeBackdrop`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.ChatShareThemeBackdrops`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        obj['backdrops'] = [ChatShareThemeBackdrop.de_json(backdrop) for backdrop in obj['backdrops']]
+        return cls(**obj)
+
+    def __init__(self, backdrops: List[ChatShareThemeBackdrop], **kwargs):
+        self.backdrops: List[ChatShareThemeBackdrop] = backdrops
+
+
 class UniqueGift(JsonDeserializable):
     """
     This object describes a unique gift that was upgraded from a regular gift.

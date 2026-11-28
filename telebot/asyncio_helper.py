@@ -2806,6 +2806,11 @@ async def remove_business_account_profile_photo(token, business_connection_id, i
     return await _process_request(token, method_url, params=payload, method='post')
 
 
+async def get_chat_share_theme_backdrops(token):
+    method_url = 'getChatShareThemeBackdrops'
+    return await _process_request(token, method_url)
+
+
 async def get_available_gifts(token):
     method_url = 'getAvailableGifts'
     return await _process_request(token, method_url)

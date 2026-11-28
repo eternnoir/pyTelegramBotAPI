@@ -2501,6 +2501,11 @@ def delete_sticker_set(token, name):
     return _make_request(token, method_url, params=payload, method='post')
 
 
+def get_chat_share_theme_backdrops(token):
+    method_url = 'getChatShareThemeBackdrops'
+    return _make_request(token, method_url)
+
+
 def get_available_gifts(token):
     method_url = 'getAvailableGifts'
     return _make_request(token, method_url)
