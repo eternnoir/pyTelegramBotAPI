@@ -2811,6 +2811,12 @@ async def get_chat_share_theme_backdrops(token):
     return await _process_request(token, method_url)
 
 
+async def get_unique_gift(token, name):
+    method_url = 'getUniqueGift'
+    payload = {'name': name}
+    return await _process_request(token, method_url, params=payload)
+
+
 async def get_available_gifts(token):
     method_url = 'getAvailableGifts'
     return await _process_request(token, method_url)

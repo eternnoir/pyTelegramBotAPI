@@ -2506,6 +2506,12 @@ def get_chat_share_theme_backdrops(token):
     return _make_request(token, method_url)
 
 
+def get_unique_gift(token, name):
+    method_url = 'getUniqueGift'
+    payload = {'name': name}
+    return _make_request(token, method_url, params=payload)
+
+
 def get_available_gifts(token):
     method_url = 'getAvailableGifts'
     return _make_request(token, method_url)

@@ -8863,6 +8863,23 @@ class TeleBot:
         )
 
 
+    def get_unique_gift(self, name: str) -> types.UniqueGift:
+        """
+        Use this method to get information about a unique gift by its name. Returns a UniqueGift object on success.
+
+        Telegram documentation: https://core.telegram.org/bots/api#getuniquegift
+
+        :param name: Unique name of the gift
+        :type name: :obj:`str`
+
+        :return: On success, a UniqueGift object is returned.
+        :rtype: :class:`telebot.types.UniqueGift`
+        """
+        return types.UniqueGift.de_json(
+            apihelper.get_unique_gift(self.token, name)
+        )
+
+
     def get_available_gifts(self) -> types.Gifts:
         """
         Returns the list of gifts that can be sent by the bot to users. Requires no parameters. Returns a Gifts object.
