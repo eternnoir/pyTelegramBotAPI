@@ -209,6 +209,9 @@ class Update(JsonDeserializable):
     :param widget_query: Optional. New incoming query from a widget in a message sent by the bot or via the bot
     :type widget_query: :class:`telebot.types.WidgetQuery`
 
+    :param shared_widget_query: Optional. New incoming query from a forwarded message with a shared widget
+    :type shared_widget_query: :class:`telebot.types.SharedWidgetQuery`
+
     :return: Instance of the class
     :rtype: :class:`telebot.types.Update`
 
@@ -246,20 +249,21 @@ class Update(JsonDeserializable):
         subscription = BotSubscriptionUpdated.de_json(obj.get('subscription'))
         stopped_message_generation = MessageGenerationStopped.de_json(obj.get('stopped_message_generation'))
         widget_query = WidgetQuery.de_json(obj.get('widget_query'))
+        shared_widget_query = SharedWidgetQuery.de_json(obj.get('shared_widget_query'))
 
         return cls(update_id, message, edited_message, channel_post, edited_channel_post, inline_query,
                    chosen_inline_result, callback_query, shipping_query, pre_checkout_query, poll, poll_answer,
                    my_chat_member, chat_member, chat_join_request, message_reaction, message_reaction_count,
                    removed_chat_boost, chat_boost, business_connection, business_message, edited_business_message,
                    deleted_business_messages, purchased_paid_media, managed_bot, guest_message, subscription,
-                   stopped_message_generation, widget_query)
+                   stopped_message_generation, widget_query, shared_widget_query)
 
     def __init__(self, update_id, message, edited_message, channel_post, edited_channel_post, inline_query,
                  chosen_inline_result, callback_query, shipping_query, pre_checkout_query, poll, poll_answer,
                  my_chat_member, chat_member, chat_join_request, message_reaction, message_reaction_count,
                  removed_chat_boost, chat_boost, business_connection, business_message, edited_business_message,
                  deleted_business_messages, purchased_paid_media, managed_bot, guest_message, subscription,
-                 stopped_message_generation, widget_query):
+                 stopped_message_generation, widget_query, shared_widget_query):
         self.update_id: int = update_id
         self.message: Optional[Message] = message
         self.edited_message: Optional[Message] = edited_message
@@ -289,6 +293,7 @@ class Update(JsonDeserializable):
         self.subscription: Optional[BotSubscriptionUpdated] = subscription
         self.stopped_message_generation: Optional[MessageGenerationStopped] = stopped_message_generation
         self.widget_query: Optional[WidgetQuery] = widget_query
+        self.shared_widget_query: Optional[SharedWidgetQuery] = shared_widget_query
 
 class ChatMemberUpdated(JsonDeserializable):
     """
@@ -3667,6 +3672,48 @@ class WidgetQuery(JsonDeserializable):
         self.type: WidgetQueryType = type
         self.data: str = data
         self.widget_id: Optional[str] = widget_id
+
+
+# noinspection PyShadowingBuiltins
+class SharedWidgetQuery(JsonDeserializable):
+    """
+    This object represents an incoming query from a forwarded message with a shared widget created by the bot. Use answerWidgetQuery to answer the query. Each user can send at most 5 queries per 5 seconds to the bot from all its widgets.
+
+    Telegram documentation: https://core.telegram.org/bots/api#sharedwidgetquery
+
+    :param id: Unique identifier for this query
+    :type id: :obj:`str`
+
+    :param from_user: Sender
+    :type from_user: :class:`telebot.types.User`
+
+    :param type: Type of the query
+    :type type: :class:`telebot.types.WidgetQueryType`
+
+    :param data: Data of the query, 1-64 bytes
+    :type data: :obj:`str`
+
+    :param widget_id: Unique identifier of the shared widget, which sent the query
+    :type widget_id: :obj:`str`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.SharedWidgetQuery`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        obj['from_user'] = User.de_json(obj.pop('from'))
+        # TODO(1.6): deserialize SharedWidgetQuery.type as WidgetQueryType
+        obj['type'] = None
+        return cls(**obj)
+
+    def __init__(self, id: str, from_user: User, type: WidgetQueryType, data: str, widget_id: str, **kwargs):
+        self.id: str = id
+        self.from_user: User = from_user
+        self.type: WidgetQueryType = type
+        self.data: str = data
+        self.widget_id: str = widget_id
 
 
 class ChatPhoto(JsonDeserializable):

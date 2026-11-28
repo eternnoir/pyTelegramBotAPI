@@ -190,6 +190,7 @@ class AsyncTeleBot:
         self.subscription_handlers = []
         self.stopped_message_generation_handlers = []
         self.widget_query_handlers = []
+        self.shared_widget_query_handlers = []
 
         self.custom_filters = {}
         self.state_handlers = []
@@ -657,6 +658,7 @@ class AsyncTeleBot:
         new_subscriptions = None
         new_stopped_message_generations = None
         new_widget_queries = None
+        new_shared_widget_queries = None
 
 
         for update in updates:
@@ -745,6 +747,9 @@ class AsyncTeleBot:
             if update.widget_query:
                 if new_widget_queries is None: new_widget_queries = []
                 new_widget_queries.append(update.widget_query)
+            if update.shared_widget_query:
+                if new_shared_widget_queries is None: new_shared_widget_queries = []
+                new_shared_widget_queries.append(update.shared_widget_query)
 
 
         if new_messages:
@@ -803,6 +808,8 @@ class AsyncTeleBot:
             await self.process_new_stopped_message_generation(new_stopped_message_generations)
         if new_widget_queries:
             await self.process_new_widget_query(new_widget_queries)
+        if new_shared_widget_queries:
+            await self.process_new_shared_widget_query(new_shared_widget_queries)
 
     async def process_new_messages(self, new_messages):
         """
@@ -976,6 +983,12 @@ class AsyncTeleBot:
         :meta private:
         """
         await self._process_updates(self.widget_query_handlers, new_widget_queries, 'widget_query')
+
+    async def process_new_shared_widget_query(self, new_shared_widget_queries):
+        """
+        :meta private:
+        """
+        await self._process_updates(self.shared_widget_query_handlers, new_shared_widget_queries, 'shared_widget_query')
 
     async def _get_middlewares(self, update_type):
         """
@@ -2945,6 +2958,47 @@ class AsyncTeleBot:
         """
         handler_dict = self._build_handler_dict(callback, func=func, pass_bot=pass_bot, **kwargs)
         self.add_widget_query_handler(handler_dict)
+
+    def shared_widget_query_handler(self, func=None, **kwargs):
+        """
+        Handles incoming shared widget queries.
+
+        :param func: Function executed as a filter
+        :type func: :obj:`function`
+        :param kwargs: Optional keyword arguments (custom filters)
+        :return: None
+        """
+        def decorator(handler):
+            handler_dict = self._build_handler_dict(handler, func=func, **kwargs)
+            self.add_shared_widget_query_handler(handler_dict)
+            return handler
+
+        return decorator
+
+    def add_shared_widget_query_handler(self, handler_dict):
+        """
+        Adds a shared widget query handler.
+
+        :meta private:
+        """
+        self.shared_widget_query_handlers.append(handler_dict)
+
+    def register_shared_widget_query_handler(self, callback: Callable, func: Optional[Callable]=None,
+                                             pass_bot: Optional[bool]=False, **kwargs):
+        """
+        Registers a shared widget query handler.
+
+        :param callback: Function to be called
+        :type callback: :obj:`function`
+        :param func: Function executed as a filter
+        :type func: :obj:`function`
+        :param pass_bot: True if the bot instance should be passed to the handler
+        :type pass_bot: :obj:`bool`
+        :param kwargs: Optional keyword arguments (custom filters)
+        :return: None
+        """
+        handler_dict = self._build_handler_dict(callback, func=func, pass_bot=pass_bot, **kwargs)
+        self.add_shared_widget_query_handler(handler_dict)
 
     @staticmethod
     def _build_handler_dict(handler, pass_bot=False, **filters):
