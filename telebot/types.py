@@ -3607,6 +3607,162 @@ class CallbackQuery(JsonDeserializable):
         self.json = json_string
 
 
+class WidgetQueryType(JsonDeserializable, ABC):
+    """
+    This object describes the type of a query from a widget. Currently, it can be one of
+
+        WidgetQueryTypeData
+        WidgetQueryTypeSignData
+        WidgetQueryTypeSentTransaction
+
+    Telegram documentation: https://core.telegram.org/bots/api#widgetquerytype
+
+    :return: Instance of the class
+    :rtype: :class:`WidgetQueryTypeData` or :class:`WidgetQueryTypeSignData` or :class:`WidgetQueryTypeSentTransaction`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        if obj['type'] == 'data':
+            return WidgetQueryTypeData.de_json(obj)
+        elif obj['type'] == 'sign_data':
+            return WidgetQueryTypeSignData.de_json(obj)
+        elif obj['type'] == 'sent_transaction':
+            return WidgetQueryTypeSentTransaction.de_json(obj)
+        else:
+            raise ValueError('Unknown type of WidgetQueryType: {0}'.format(obj['type']))
+
+
+# noinspection PyShadowingBuiltins
+class WidgetQueryTypeData(WidgetQueryType):
+    """
+    The query contains data for the bot.
+
+    Telegram documentation: https://core.telegram.org/bots/api#widgetquerytypedata
+
+    :param type: Type of the query, always “data”
+    :type type: :obj:`str`
+
+    :param wallet_card: Optional. TON wallet card of the user who sent the query, if it was sent to the bot along with the query
+    :type wallet_card: :class:`telebot.types.TonWalletCard`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.WidgetQueryTypeData`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        if 'wallet_card' in obj:
+            # TODO(4.1): deserialize wallet_card as TonWalletCard
+            obj['wallet_card'] = None
+        return cls(**obj)
+
+    def __init__(self, type: str, wallet_card: Optional[TonWalletCard] = None, **kwargs):
+        self.type: str = type
+        self.wallet_card: Optional[TonWalletCard] = wallet_card
+
+
+# noinspection PyShadowingBuiltins
+class WidgetQueryTypeSignData(WidgetQueryType):
+    """
+    The query contains data signed by a TON wallet of the user who sent the query. The data is signed for the domain bot<bot_id>, where <bot_id> is the identifier of the bot.
+
+    Telegram documentation: https://core.telegram.org/bots/api#widgetquerytypesigndata
+
+    :param type: Type of the query, always “sign_data”
+    :type type: :obj:`str`
+
+    :param wallet: The wallet that signed the data
+    :type wallet: :class:`telebot.types.WidgetQueryWallet`
+
+    :param sign_data: JSON-serialized signed data
+    :type sign_data: :obj:`str`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.WidgetQueryTypeSignData`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        obj['wallet'] = WidgetQueryWallet.de_json(obj['wallet'])
+        return cls(**obj)
+
+    def __init__(self, type: str, wallet: WidgetQueryWallet, sign_data: str, **kwargs):
+        self.type: str = type
+        self.wallet: WidgetQueryWallet = wallet
+        self.sign_data: str = sign_data
+
+
+# noinspection PyShadowingBuiltins
+class WidgetQueryTypeSentTransaction(WidgetQueryType):
+    """
+    The query notifies the bot about a transaction sent from a TON wallet of the user who sent the query.
+
+    Telegram documentation: https://core.telegram.org/bots/api#widgetquerytypesenttransaction
+
+    :param type: Type of the query, always “sent_transaction”
+    :type type: :obj:`str`
+
+    :param wallet: The wallet from which the transaction was sent
+    :type wallet: :class:`telebot.types.WidgetQueryWallet`
+
+    :param msg_hash: Value of msg_hash of the transaction
+    :type msg_hash: :obj:`str`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.WidgetQueryTypeSentTransaction`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        obj['wallet'] = WidgetQueryWallet.de_json(obj['wallet'])
+        return cls(**obj)
+
+    def __init__(self, type: str, wallet: WidgetQueryWallet, msg_hash: str, **kwargs):
+        self.type: str = type
+        self.wallet: WidgetQueryWallet = wallet
+        self.msg_hash: str = msg_hash
+
+
+class WidgetQueryWallet(JsonDeserializable):
+    """
+    This object describes a TON wallet of the user, which is used in a query from a widget.
+
+    Telegram documentation: https://core.telegram.org/bots/api#widgetquerywallet
+
+    :param address: Address of the wallet
+    :type address: :obj:`str`
+
+    :param amount: Balance of the wallet, in the smallest units of the cryptocurrency, as a decimal number
+    :type amount: :obj:`str`
+
+    :param public_key: Optional. Hex-encoded public key of the wallet; omitted if unknown
+    :type public_key: :obj:`str`
+
+    :param state_init: Optional. Base64-encoded serialized StateInit of the wallet contract; omitted if and only if public_key is omitted
+    :type state_init: :obj:`str`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.WidgetQueryWallet`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        return cls(**obj)
+
+    def __init__(self, address: str, amount: str, public_key: Optional[str] = None,
+                 state_init: Optional[str] = None, **kwargs):
+        self.address: str = address
+        self.amount: str = amount
+        self.public_key: Optional[str] = public_key
+        self.state_init: Optional[str] = state_init
+
+
 # noinspection PyShadowingBuiltins
 class WidgetQuery(JsonDeserializable):
     """
@@ -3654,8 +3810,7 @@ class WidgetQuery(JsonDeserializable):
         obj['from_user'] = User.de_json(obj.pop('from'))
         if 'chat' in obj:
             obj['chat'] = Chat.de_json(obj['chat'])
-        # TODO(1.6): deserialize WidgetQuery.type as WidgetQueryType
-        obj['type'] = None
+        obj['type'] = WidgetQueryType.de_json(obj['type'])
         return cls(**obj)
 
     def __init__(self, id: str, from_user: User, chat_instance: str, type: WidgetQueryType, data: str,
@@ -3704,8 +3859,7 @@ class SharedWidgetQuery(JsonDeserializable):
         if json_string is None: return None
         obj = cls.check_json(json_string)
         obj['from_user'] = User.de_json(obj.pop('from'))
-        # TODO(1.6): deserialize SharedWidgetQuery.type as WidgetQueryType
-        obj['type'] = None
+        obj['type'] = WidgetQueryType.de_json(obj['type'])
         return cls(**obj)
 
     def __init__(self, id: str, from_user: User, type: WidgetQueryType, data: str, widget_id: str, **kwargs):

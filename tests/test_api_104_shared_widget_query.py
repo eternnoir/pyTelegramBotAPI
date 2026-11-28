@@ -27,7 +27,7 @@ def test_shared_widget_query_deserialization():
     assert query.from_user.id == 2
     assert query.data == 'click'
     assert query.widget_id == 'shared-id'
-    assert query.type is None  # TODO(1.6): verify WidgetQueryType deserialization
+    assert isinstance(query.type, types.WidgetQueryTypeData)
     assert update.widget_query is None
     assert 'shared_widget_query' in util.update_types
     assert types.Update.de_json({'update_id': 2}).shared_widget_query is None

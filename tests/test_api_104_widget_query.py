@@ -35,7 +35,7 @@ def test_widget_query_deserialization():
     assert query.data == 'click'
     assert query.widget_id == 'widget-id'
     assert query.inline_message_id is None
-    assert query.type is None  # TODO(1.6): verify WidgetQueryType deserialization
+    assert isinstance(query.type, types.WidgetQueryTypeData)
     assert 'widget_query' in util.update_types
 
 
