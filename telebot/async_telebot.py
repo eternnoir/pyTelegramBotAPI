@@ -9408,6 +9408,25 @@ class AsyncTeleBot:
         """
         return await asyncio_helper.answer_callback_query(self.token, callback_query_id, text, show_alert, url, cache_time)
 
+    async def answer_widget_query(self, widget_query_id: str, data: Optional[str]=None) -> bool:
+        """
+        Use this method to send an answer to a query from a widget. The query must be answered within 15 seconds.
+        The answer is received only by the widget that sent the query and doesn't change data of the widget;
+        use editMessageWidgetData or editSharedWidgetData to change it. On success, True is returned.
+
+        Telegram documentation: https://core.telegram.org/bots/api#answerwidgetquery
+
+        :param widget_query_id: Unique identifier for the query to be answered
+        :type widget_query_id: :obj:`str`
+
+        :param data: Optional. Data to be returned to the widget, 0-1024 bytes
+        :type data: :obj:`str`
+
+        :return: On success, True is returned.
+        :rtype: :obj:`bool`
+        """
+        return await asyncio_helper.answer_widget_query(self.token, widget_query_id, data=data)
+
     async def answer_guest_query(self, guest_query_id: str, result: types.InlineQueryResult) -> types.SentGuestMessage:
         """
         Use this method to reply to a received guest message. On success, a SentGuestMessage object is returned.

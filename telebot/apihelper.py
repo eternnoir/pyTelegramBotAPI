@@ -2362,6 +2362,14 @@ def answer_callback_query(token, callback_query_id, text=None, show_alert=None, 
     return _make_request(token, method_url, params=payload, method='post')
 
 
+def answer_widget_query(token, widget_query_id, data=None):
+    method_url = 'answerWidgetQuery'
+    payload = {'widget_query_id': widget_query_id}
+    if data is not None:
+        payload['data'] = data
+    return _make_request(token, method_url, params=payload, method='post')
+
+
 def answer_guest_query(token, guest_query_id, result):
     method_url = 'answerGuestQuery'
     payload = {'guest_query_id': guest_query_id, 'result': result.to_json()}
