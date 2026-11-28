@@ -18042,10 +18042,10 @@ class EphemeralMessageParameters(Dictionaryable, JsonSerializable):
 
     Telegram documentation: https://core.telegram.org/bots/api#ephemeralmessageparameters
 
-    :param receiver_user_id: Identifier of the user who will receive the message. It is not guaranteed that the user will receive the message, especially if they are offline. See here for more details.
+    :param receiver_user_id: Optional. Identifier of the user who will receive the message; required unless the message is sent as an ephemeral reply to a callback query. If omitted, then the parameter chat_id of the method is ignored. If specified together with callback_query_id, then it must be the identifier of the user who pressed the button. Must be omitted for messages sent in chats where the bot isn't a member, unless the message is a reply to an ephemeral message. It is not guaranteed that the user will receive the message, especially if they are offline. See here for more details.
     :type receiver_user_id: :obj:`int`
 
-    :param callback_query_id: Optional. Identifier of the callback query which triggered the message, if any
+    :param callback_query_id: Optional. Identifier of the callback query which triggered the message, if any. If specified and receiver_user_id is omitted, then the message is sent as an ephemeral reply to the callback query and will be shown only to the user who pressed the button. Ephemeral replies can't be sent to callback queries from messages in channel direct messages chats. The bot must still answer the callback query using answerCallbackQuery.
     :type callback_query_id: :obj:`str`
 
     :param replace_callback_query_message: Optional. Pass True if the ephemeral message must be shown in place of the original message. Must be False for callback queries from ephemeral messages, which must be edited using regular editEphemeralMessage… methods.
@@ -18054,14 +18054,16 @@ class EphemeralMessageParameters(Dictionaryable, JsonSerializable):
     :return: Instance of the class
     :rtype: :class:`telebot.types.EphemeralMessageParameters`
     """
-    def __init__(self, receiver_user_id: int, callback_query_id: Optional[str] = None,
+    def __init__(self, receiver_user_id: Optional[int] = None, callback_query_id: Optional[str] = None,
                  replace_callback_query_message: Optional[bool] = None):
-        self.receiver_user_id: int = receiver_user_id
+        self.receiver_user_id: Optional[int] = receiver_user_id
         self.callback_query_id: Optional[str] = callback_query_id
         self.replace_callback_query_message: Optional[bool] = replace_callback_query_message
 
     def to_dict(self):
-        data = {'receiver_user_id': self.receiver_user_id}
+        data = {}
+        if self.receiver_user_id is not None:
+            data['receiver_user_id'] = self.receiver_user_id
         if self.callback_query_id is not None:
             data['callback_query_id'] = self.callback_query_id
         if self.replace_callback_query_message is not None:

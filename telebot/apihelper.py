@@ -256,7 +256,7 @@ def download_file(token, file_path):
 
 
 def send_message(
-        token, chat_id, text,
+        token, text, chat_id=None,
          reply_markup=None,
         parse_mode=None, disable_notification=None, timeout=None,
         entities=None, protect_content=None,
@@ -265,7 +265,9 @@ def send_message(
         direct_messages_topic_id=None, suggested_post_parameters=None,
         ephemeral_message_parameters=None):
     method_url = r'sendMessage'
-    payload = {'chat_id': str(chat_id), 'text': text}
+    payload = {'text': text}
+    if chat_id is not None:
+        payload['chat_id'] = str(chat_id)
     if link_preview_options is not None:
         payload['link_preview_options'] = link_preview_options.to_json()
     if reply_markup:
@@ -300,14 +302,16 @@ def send_message(
 
 
 def send_rich_message(
-        token, chat_id, rich_message,
+        token, rich_message, chat_id=None,
         disable_notification=None, protect_content=None, message_effect_id=None,
         reply_parameters=None, reply_markup=None, business_connection_id=None,
         direct_messages_topic_id=None, suggested_post_parameters=None, allow_paid_broadcast=None,
         message_thread_id=None, ephemeral_message_parameters=None):
     method_url = r'sendRichMessage'
     rich_message_json, files = rich_message.convert_input_rich_message()
-    payload = {'chat_id': chat_id, 'rich_message': rich_message_json}
+    payload = {'rich_message': rich_message_json}
+    if chat_id is not None:
+        payload['chat_id'] = chat_id
     if disable_notification is not None:
         payload['disable_notification'] = disable_notification
     if protect_content is not None:
@@ -717,7 +721,7 @@ def send_dice(
 
 
 def send_photo(
-        token, chat_id, photo,
+        token, photo, chat_id=None,
         caption=None, reply_markup=None,
         parse_mode=None, disable_notification=None, timeout=None,
         caption_entities=None, protect_content=None,
@@ -725,7 +729,9 @@ def send_photo(
         message_effect_id=None, show_caption_above_media=None, allow_paid_broadcast=None,
         direct_messages_topic_id=None, suggested_post_parameters=None,ephemeral_message_parameters=None):
     method_url = r'sendPhoto'
-    payload = {'chat_id': chat_id}
+    payload = {}
+    if chat_id is not None:
+        payload['chat_id'] = chat_id
     files = None
     if util.is_string(photo):
         payload['photo'] = photo
@@ -771,14 +777,16 @@ def send_photo(
 
 
 def send_live_photo(
-        token, chat_id, live_photo, photo,
+        token, live_photo, photo, chat_id=None,
         message_thread_id=None, business_connection_id=None, caption=None, parse_mode=None, caption_entities=None,
         show_caption_above_media=None, has_spoiler=None, disable_notification=None, protect_content=None,
         reply_parameters=None, reply_markup=None, message_effect_id=None, allow_paid_broadcast=None,
         direct_messages_topic_id=None, suggested_post_parameters=None, ephemeral_message_parameters=None):
     method_url = r'sendLivePhoto'
     files = {}
-    payload = {'chat_id': chat_id}
+    payload = {}
+    if chat_id is not None:
+        payload['chat_id'] = chat_id
     if util.is_string(live_photo):
         payload['live_photo'] = live_photo
     else:
@@ -898,7 +906,7 @@ def send_media_group(
 
 
 def send_location(
-        token, chat_id, latitude, longitude,
+        token, latitude, longitude, chat_id=None,
         live_period=None,
         reply_markup=None, disable_notification=None, 
         timeout=None, horizontal_accuracy=None, heading=None,
@@ -907,7 +915,9 @@ def send_location(
         message_effect_id=None, allow_paid_broadcast=None, direct_messages_topic_id=None,
         suggested_post_parameters=None, ephemeral_message_parameters=None):
     method_url = r'sendLocation'
-    payload = {'chat_id': chat_id, 'latitude': latitude, 'longitude': longitude}
+    payload = {'latitude': latitude, 'longitude': longitude}
+    if chat_id is not None:
+        payload['chat_id'] = chat_id
     if live_period:
         payload['live_period'] = live_period
     if horizontal_accuracy:
@@ -992,14 +1002,16 @@ def stop_message_live_location(
 
 
 def send_venue(
-        token, chat_id, latitude, longitude, title, address,
+        token, latitude, longitude, title, address, chat_id=None,
         foursquare_id=None, foursquare_type=None, disable_notification=None,
         reply_markup=None, timeout=None, google_place_id=None,
         google_place_type=None, protect_content=None, message_thread_id=None, reply_parameters=None, business_connection_id=None,
         message_effect_id=None, allow_paid_broadcast=None, direct_messages_topic_id=None, suggested_post_parameters=None,
         ephemeral_message_parameters=None):
     method_url = r'sendVenue'
-    payload = {'chat_id': chat_id, 'latitude': latitude, 'longitude': longitude, 'title': title, 'address': address}
+    payload = {'latitude': latitude, 'longitude': longitude, 'title': title, 'address': address}
+    if chat_id is not None:
+        payload['chat_id'] = chat_id
     if foursquare_id:
         payload['foursquare_id'] = foursquare_id
     if foursquare_type:
@@ -1036,13 +1048,15 @@ def send_venue(
 
 
 def send_contact(
-        token, chat_id, phone_number, first_name, last_name=None, vcard=None,
+        token, phone_number, first_name, chat_id=None, last_name=None, vcard=None,
         disable_notification=None, reply_markup=None, timeout=None,
         protect_content=None, message_thread_id=None, reply_parameters=None, business_connection_id=None,
         message_effect_id=None, allow_paid_broadcast=None, direct_messages_topic_id=None, suggested_post_parameters=None,
         ephemeral_message_parameters=None):
     method_url = r'sendContact'
-    payload = {'chat_id': chat_id, 'phone_number': phone_number, 'first_name': first_name}
+    payload = {'phone_number': phone_number, 'first_name': first_name}
+    if chat_id is not None:
+        payload['chat_id'] = chat_id
     if last_name:
         payload['last_name'] = last_name
     if vcard:
@@ -1105,7 +1119,7 @@ def send_chat_action(token, chat_id, action, timeout=None, message_thread_id=Non
     return _make_request(token, method_url, params=payload)
 
 
-def send_video(token, chat_id, data, duration=None, caption=None, reply_markup=None,
+def send_video(token, data, chat_id=None, duration=None, caption=None, reply_markup=None,
                parse_mode=None, supports_streaming=None, disable_notification=None, timeout=None,
                thumbnail=None, width=None, height=None, caption_entities=None, protect_content=None,
                message_thread_id=None, has_spoiler=None, reply_parameters=None, business_connection_id=None,
@@ -1113,7 +1127,9 @@ def send_video(token, chat_id, data, duration=None, caption=None, reply_markup=N
                cover=None, start_timestamp=None, direct_messages_topic_id=None, suggested_post_parameters=None,
                ephemeral_message_parameters=None):
     method_url = r'sendVideo'
-    payload = {'chat_id': chat_id}
+    payload = {}
+    if chat_id is not None:
+        payload['chat_id'] = chat_id
     files = None
     if not util.is_string(data):
         files = {'video': data}
@@ -1184,14 +1200,16 @@ def send_video(token, chat_id, data, duration=None, caption=None, reply_markup=N
 
 
 def send_animation(
-        token, chat_id, data, duration=None, caption=None,  reply_markup=None,
+        token, data, chat_id=None, duration=None, caption=None,  reply_markup=None,
         parse_mode=None, disable_notification=None, timeout=None, thumbnail=None, caption_entities=None,
         protect_content=None, width=None, height=None, message_thread_id=None, reply_parameters=None,
         has_spoiler=None, business_connection_id=None, message_effect_id=None, show_caption_above_media=None,
         allow_paid_broadcast=None, direct_messages_topic_id=None, suggested_post_parameters=None,
         ephemeral_message_parameters=None):
     method_url = r'sendAnimation'
-    payload = {'chat_id': chat_id}
+    payload = {}
+    if chat_id is not None:
+        payload['chat_id'] = chat_id
     files = None
     if not util.is_string(data):
         files = {'animation': data}
@@ -1248,13 +1266,15 @@ def send_animation(
     return _make_request(token, method_url, params=payload, files=files, method='post')
 
 
-def send_voice(token, chat_id, voice, caption=None, duration=None, reply_markup=None,
+def send_voice(token, voice, chat_id=None, caption=None, duration=None, reply_markup=None,
                parse_mode=None, disable_notification=None, timeout=None, caption_entities=None,
                  protect_content=None, message_thread_id=None, reply_parameters=None, business_connection_id=None,
                  message_effect_id=None, allow_paid_broadcast=None, direct_messages_topic_id=None, suggested_post_parameters=None,
                  ephemeral_message_parameters=None):
     method_url = r'sendVoice'
-    payload = {'chat_id': chat_id}
+    payload = {}
+    if chat_id is not None:
+        payload['chat_id'] = chat_id
     files = None
     if not util.is_string(voice):
         files = {'voice': voice}
@@ -1295,13 +1315,15 @@ def send_voice(token, chat_id, voice, caption=None, duration=None, reply_markup=
     return _make_request(token, method_url, params=payload, files=files, method='post')
 
 
-def send_video_note(token, chat_id, data, duration=None, length=None, reply_markup=None,
+def send_video_note(token, data, chat_id=None, duration=None, length=None, reply_markup=None,
                     disable_notification=None, timeout=None, thumbnail=None, protect_content=None,
                     message_thread_id=None, reply_parameters=None,business_connection_id=None, message_effect_id=None,
                     allow_paid_broadcast=None, direct_messages_topic_id=None, suggested_post_parameters=None,
                     ephemeral_message_parameters=None):
     method_url = r'sendVideoNote'
-    payload = {'chat_id': chat_id}
+    payload = {}
+    if chat_id is not None:
+        payload['chat_id'] = chat_id
     files = None
     if not util.is_string(data):
         files = {'video_note': data}
@@ -1348,13 +1370,15 @@ def send_video_note(token, chat_id, data, duration=None, length=None, reply_mark
     return _make_request(token, method_url, params=payload, files=files, method='post')
 
 
-def send_audio(token, chat_id, audio, caption=None, duration=None, performer=None, title=None,
+def send_audio(token, audio, chat_id=None, caption=None, duration=None, performer=None, title=None,
                reply_markup=None, parse_mode=None, disable_notification=None, timeout=None, thumbnail=None,
                caption_entities=None, protect_content=None, message_thread_id=None, reply_parameters=None, business_connection_id=None,
                message_effect_id=None, allow_paid_broadcast=None, direct_messages_topic_id=None, suggested_post_parameters=None,
                ephemeral_message_parameters=None):
     method_url = r'sendAudio'
-    payload = {'chat_id': chat_id}
+    payload = {}
+    if chat_id is not None:
+        payload['chat_id'] = chat_id
     files = None
     if not util.is_string(audio):
         files = {'audio': audio}
@@ -1407,14 +1431,16 @@ def send_audio(token, chat_id, audio, caption=None, duration=None, performer=Non
     return _make_request(token, method_url, params=payload, files=files, method='post')
 
 
-def send_data(token, chat_id, data, data_type, reply_markup=None, parse_mode=None,
+def send_data(token, data, data_type, chat_id=None, reply_markup=None, parse_mode=None,
               disable_notification=None, timeout=None, caption=None, thumbnail=None, caption_entities=None,
               disable_content_type_detection=None, visible_file_name=None,
               protect_content = None, message_thread_id=None, emoji=None, reply_parameters=None, business_connection_id=None,
               message_effect_id=None, allow_paid_broadcast=None, direct_messages_topic_id=None, suggested_post_parameters=None,
               ephemeral_message_parameters=None):
     method_url = get_method_by_type(data_type)
-    payload = {'chat_id': chat_id}
+    payload = {}
+    if chat_id is not None:
+        payload['chat_id'] = chat_id
     files = None
     if not util.is_string(data):
         file_data = data

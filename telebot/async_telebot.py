@@ -3613,7 +3613,7 @@ class AsyncTeleBot:
         return types.ChatMember.de_json(result)
 
     async def send_message(
-            self, chat_id: Union[int, str], text: str,
+            self, chat_id: Union[int, str, None], text: str,
             parse_mode: Optional[str]=None,
             entities: Optional[List[types.MessageEntity]]=None,
             disable_web_page_preview: Optional[bool]=None,
@@ -3643,8 +3643,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendmessage
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param text: Text of the message to be sent
         :type text: :obj:`str`
@@ -3770,8 +3770,8 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_message(
-                self.token, chat_id, text,
-                reply_markup, parse_mode, disable_notification, timeout,
+                self.token, text,
+                chat_id, reply_markup, parse_mode, disable_notification, timeout,
                 entities, protect_content, message_thread_id, reply_parameters, link_preview_options, business_connection_id,
                 message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast,
                 direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters,
@@ -4564,7 +4564,7 @@ class AsyncTeleBot:
         )
 
     async def send_photo(
-            self, chat_id: Union[int, str], photo: Union[Any, str],
+            self, chat_id: Union[int, str, None], photo: Union[Any, str],
             caption: Optional[str]=None, parse_mode: Optional[str]=None,
             caption_entities: Optional[List[types.MessageEntity]]=None,
             disable_notification: Optional[bool]=None,
@@ -4590,8 +4590,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendphoto
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param photo: Photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers (recommended),
             pass an HTTP URL as a String for Telegram to get a photo from the Internet, or upload a new photo using multipart/form-data.
@@ -4701,7 +4701,7 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_photo(
-                self.token, chat_id, photo, caption, reply_markup,
+                self.token, photo, chat_id, caption, reply_markup,
                 parse_mode, disable_notification, timeout, caption_entities,
                 protect_content, message_thread_id, has_spoiler, reply_parameters, business_connection_id, message_effect_id=message_effect_id,
                 show_caption_above_media=show_caption_above_media, allow_paid_broadcast=allow_paid_broadcast,
@@ -4711,7 +4711,7 @@ class AsyncTeleBot:
         )
 
     async def send_live_photo(
-            self, chat_id: Union[int, str], live_photo: Union[Any, str], photo: Union[Any, str],
+            self, chat_id: Union[int, str, None], live_photo: Union[Any, str], photo: Union[Any, str],
             message_thread_id: Optional[int] = None, direct_messages_topic_id: Optional[int]=None,
             business_connection_id: Optional[str]=None,
             caption: Optional[str]=None, parse_mode: Optional[str]=None,
@@ -4736,8 +4736,8 @@ class AsyncTeleBot:
         :param business_connection_id: Unique identifier of the business connection on behalf of which the message will be sent
         :type business_connection_id: :obj:`str`
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param live_photo: Live photo video to send. The video must be no longer than 10 seconds and must not exceed 10 MB in size.
             Pass a file_id as String to send a video that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data.
@@ -4802,19 +4802,19 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_live_photo(
-                self.token, chat_id, live_photo, photo, message_thread_id=message_thread_id,
+                self.token, live_photo, photo, message_thread_id=message_thread_id,
                 direct_messages_topic_id=direct_messages_topic_id,
                 business_connection_id=business_connection_id, caption=caption, parse_mode=parse_mode,
                 caption_entities=caption_entities, show_caption_above_media=show_caption_above_media,
                 has_spoiler=has_spoiler, disable_notification=disable_notification, protect_content=protect_content,
                 allow_paid_broadcast=allow_paid_broadcast, message_effect_id=message_effect_id,
                 suggested_post_parameters=suggested_post_parameters, reply_parameters=reply_parameters,
-                reply_markup=reply_markup, ephemeral_message_parameters=ephemeral_message_parameters
+                reply_markup=reply_markup, chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters
             )
         )
 
     async def send_audio(
-            self, chat_id: Union[int, str], audio: Union[Any, str],
+            self, chat_id: Union[int, str, None], audio: Union[Any, str],
             caption: Optional[str]=None, duration: Optional[int]=None,
             performer: Optional[str]=None, title: Optional[str]=None,
             reply_to_message_id: Optional[int]=None,
@@ -4846,8 +4846,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendaudio
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param audio: Audio file to send. Pass a file_id as String to send an audio file that exists on the Telegram servers (recommended),
             pass an HTTP URL as a String for Telegram to get an audio file from the Internet, or upload a new one using multipart/form-data.
@@ -4972,7 +4972,7 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_audio(
-                self.token, chat_id, audio, caption, duration, performer, title,
+                self.token, audio, chat_id, caption, duration, performer, title,
                 reply_markup, parse_mode, disable_notification, timeout, thumbnail,
                 caption_entities, protect_content, message_thread_id, reply_parameters, business_connection_id, message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast,
                 direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters,
@@ -4981,7 +4981,7 @@ class AsyncTeleBot:
         )
 
     async def send_voice(
-            self, chat_id: Union[int, str], voice: Union[Any, str],
+            self, chat_id: Union[int, str, None], voice: Union[Any, str],
             caption: Optional[str]=None, duration: Optional[int]=None,
             reply_to_message_id: Optional[int]=None,
             reply_markup: Optional[REPLY_MARKUP_TYPES]=None,
@@ -5006,8 +5006,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendvoice
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param voice: Audio file to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended),
             pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data.
@@ -5113,7 +5113,7 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_voice(
-                self.token, chat_id, voice, caption, duration, reply_markup,
+                self.token, voice, chat_id, caption, duration, reply_markup,
                 parse_mode, disable_notification, timeout, caption_entities,
                 protect_content, message_thread_id, reply_parameters, business_connection_id, message_effect_id=message_effect_id,
                 allow_paid_broadcast=allow_paid_broadcast, direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters,
@@ -5122,7 +5122,7 @@ class AsyncTeleBot:
         )
 
     async def send_document(
-            self, chat_id: Union[int, str], document: Union[Any, str],
+            self, chat_id: Union[int, str, None], document: Union[Any, str],
             reply_to_message_id: Optional[int]=None,
             caption: Optional[str]=None,
             reply_markup: Optional[REPLY_MARKUP_TYPES]=None,
@@ -5152,8 +5152,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#senddocument
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param document: (document) File to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL as a
             String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data
@@ -5284,19 +5284,19 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_data(
-                self.token, chat_id, document, 'document',
+                self.token, document, 'document',
                 reply_markup = reply_markup, parse_mode = parse_mode,
                 disable_notification = disable_notification, timeout = timeout, caption = caption, thumbnail= thumbnail,
                 caption_entities = caption_entities,
                 disable_content_type_detection = disable_content_type_detection, visible_file_name = visible_file_name, protect_content = protect_content,
                 message_thread_id = message_thread_id, reply_parameters=reply_parameters, business_connection_id=business_connection_id, message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast,
                 direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters,
-                ephemeral_message_parameters=ephemeral_message_parameters
+                chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters
             )
         )
 
     async def send_sticker(
-            self, chat_id: Union[int, str], sticker: Union[Any, str],
+            self, chat_id: Union[int, str, None], sticker: Union[Any, str],
             reply_to_message_id: Optional[int]=None,
             reply_markup: Optional[REPLY_MARKUP_TYPES]=None,
             disable_notification: Optional[bool]=None,
@@ -5321,8 +5321,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendsticker
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param sticker: Sticker to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL
             as a String for Telegram to get a .webp file from the Internet, or upload a new one using multipart/form-data.
@@ -5426,17 +5426,17 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_data(
-                self.token, chat_id, sticker, 'sticker',
+                self.token, sticker, 'sticker',
                 reply_markup=reply_markup,
                 disable_notification=disable_notification, timeout=timeout,
                 protect_content=protect_content,
                 message_thread_id=message_thread_id, emoji=emoji, reply_parameters=reply_parameters, business_connection_id=business_connection_id, message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast,
-                suggested_post_parameters=suggested_post_parameters, direct_messages_topic_id=direct_messages_topic_id,ephemeral_message_parameters=ephemeral_message_parameters
+                suggested_post_parameters=suggested_post_parameters, direct_messages_topic_id=direct_messages_topic_id,chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters
             )
         )
 
     async def send_video(
-            self, chat_id: Union[int, str], video: Union[Any, str],
+            self, chat_id: Union[int, str, None], video: Union[Any, str],
             duration: Optional[int]=None,
             width: Optional[int]=None,
             height: Optional[int]=None,
@@ -5472,8 +5472,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendvideo
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param video: Video to send. You can either pass a file_id as String to resend a video that is already on the Telegram servers, or upload a new video file using multipart/form-data.
         :type video: :obj:`str` or :class:`telebot.types.InputFile`
@@ -5618,7 +5618,7 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_video(
-                self.token, chat_id, video, duration, caption, reply_markup,
+                self.token, video, chat_id, duration, caption, reply_markup,
                 parse_mode, supports_streaming, disable_notification, timeout, thumbnail, width, height,
                 caption_entities, protect_content, message_thread_id, has_spoiler, reply_parameters, business_connection_id, message_effect_id=message_effect_id,
                 show_caption_above_media=show_caption_above_media, allow_paid_broadcast=allow_paid_broadcast, cover=cover, start_timestamp=start_timestamp,
@@ -5626,7 +5626,7 @@ class AsyncTeleBot:
                 ephemeral_message_parameters=ephemeral_message_parameters))
 
     async def send_animation(
-            self, chat_id: Union[int, str], animation: Union[Any, str],
+            self, chat_id: Union[int, str, None], animation: Union[Any, str],
             duration: Optional[int]=None,
             width: Optional[int]=None,
             height: Optional[int]=None,
@@ -5659,8 +5659,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendanimation
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param animation: Animation to send. Pass a file_id as String to send an animation that exists on the Telegram servers (recommended),
             pass an HTTP URL as a String for Telegram to get an animation from the Internet, or upload a new animation using multipart/form-data.
@@ -5791,7 +5791,7 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_animation(
-                self.token, chat_id, animation, duration, caption,
+                self.token, animation, chat_id, duration, caption,
                 reply_markup, parse_mode, disable_notification, timeout, thumbnail,
                 caption_entities, width, height, protect_content, message_thread_id, has_spoiler, reply_parameters, business_connection_id,
                 message_effect_id=message_effect_id, show_caption_above_media=show_caption_above_media, allow_paid_broadcast=allow_paid_broadcast,
@@ -5801,7 +5801,7 @@ class AsyncTeleBot:
         )
 
     async def send_video_note(
-            self, chat_id: Union[int, str], data: Union[Any, str],
+            self, chat_id: Union[int, str, None], data: Union[Any, str],
             duration: Optional[int]=None,
             length: Optional[int]=None,
             reply_to_message_id: Optional[int]=None,
@@ -5828,8 +5828,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendvideonote
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param data: Video note to send. Pass a file_id as String to send a video note that exists on the Telegram servers (recommended)
             or upload a new video using multipart/form-data. Sending video notes by a URL is currently unsupported
@@ -5941,7 +5941,7 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_video_note(
-                self.token, chat_id, data, duration, length, reply_markup,
+                self.token, data, chat_id, duration, length, reply_markup,
                 disable_notification, timeout, thumbnail, protect_content, message_thread_id, reply_parameters, business_connection_id, message_effect_id=message_effect_id,
                 allow_paid_broadcast=allow_paid_broadcast, direct_messages_topic_id=direct_messages_topic_id,
                 suggested_post_parameters=suggested_post_parameters,ephemeral_message_parameters=ephemeral_message_parameters
@@ -6130,7 +6130,7 @@ class AsyncTeleBot:
         return [types.Message.de_json(msg) for msg in result]
 
     async def send_location(
-            self, chat_id: Union[int, str],
+            self, chat_id: Union[int, str, None],
             latitude: float, longitude: float,
             live_period: Optional[int]=None,
             reply_to_message_id: Optional[int]=None,
@@ -6157,8 +6157,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendlocation
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param latitude: Latitude of the location
         :type latitude: :obj:`float`
@@ -6265,7 +6265,7 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_location(
-                self.token, chat_id, latitude, longitude, live_period, 
+                self.token, latitude, longitude, chat_id, live_period,
                 reply_markup, disable_notification, timeout, 
                 horizontal_accuracy, heading, proximity_alert_radius, 
                 protect_content, message_thread_id, reply_parameters, business_connection_id, message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast,
@@ -6380,7 +6380,7 @@ class AsyncTeleBot:
                 self.token, chat_id, message_id, inline_message_id, reply_markup, timeout, business_connection_id))
 
     async def send_venue(
-            self, chat_id: Union[int, str],
+            self, chat_id: Union[int, str, None],
             latitude: float, longitude: float,
             title: str, address: str,
             foursquare_id: Optional[str]=None,
@@ -6408,8 +6408,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendvenue
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param latitude: Latitude of the venue
         :type latitude: :obj:`float`
@@ -6524,7 +6524,7 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_venue(
-                self.token, chat_id, latitude, longitude, title, address, foursquare_id, foursquare_type,
+                self.token, latitude, longitude, title, address, chat_id, foursquare_id, foursquare_type,
                 disable_notification, reply_markup, timeout,
                 google_place_id, google_place_type, protect_content, message_thread_id, reply_parameters, business_connection_id, message_effect_id=message_effect_id,
                 allow_paid_broadcast=allow_paid_broadcast, direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters,
@@ -6533,7 +6533,7 @@ class AsyncTeleBot:
         )
 
     async def send_contact(
-            self, chat_id: Union[int, str], phone_number: str,
+            self, chat_id: Union[int, str, None], phone_number: str,
             first_name: str, last_name: Optional[str]=None,
             vcard: Optional[str]=None,
             disable_notification: Optional[bool]=None,
@@ -6557,8 +6557,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendcontact
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param phone_number: Contact's phone number
         :type phone_number: :obj:`str`
@@ -6660,7 +6660,7 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_contact(
-                self.token, chat_id, phone_number, first_name, last_name, vcard,
+                self.token, phone_number, first_name, chat_id, last_name, vcard,
                 disable_notification, reply_markup, timeout,
                 protect_content, message_thread_id, reply_parameters, business_connection_id,
                 message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast,
@@ -6670,7 +6670,7 @@ class AsyncTeleBot:
         )
 
     async def send_rich_message(
-            self, chat_id: Union[int, str],
+            self, chat_id: Union[int, str, None],
             rich_message: types.InputRichMessage,
             business_connection_id: Optional[str]=None,
             message_thread_id: Optional[int]=None,
@@ -6689,8 +6689,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendrichmessage
 
-        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param rich_message: The message to be sent
         :type rich_message: :class:`telebot.types.InputRichMessage`
@@ -6744,10 +6744,10 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_rich_message(
-                self.token, chat_id, rich_message, business_connection_id=business_connection_id, message_thread_id=message_thread_id, direct_messages_topic_id=direct_messages_topic_id,
+                self.token, rich_message, business_connection_id=business_connection_id, message_thread_id=message_thread_id, direct_messages_topic_id=direct_messages_topic_id,
                 disable_notification=disable_notification, protect_content=protect_content, allow_paid_broadcast=allow_paid_broadcast, message_effect_id=message_effect_id, suggested_post_parameters=suggested_post_parameters,
                 reply_parameters=reply_parameters, reply_markup=reply_markup,
-                ephemeral_message_parameters=ephemeral_message_parameters)
+                chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters)
         )
 
     async def send_rich_message_draft(
@@ -11181,11 +11181,6 @@ class AsyncTeleBot:
                 logger.warning(
                     "Both 'ephemeral_message_parameters' and deprecated 'receiver_user_id' or "
                     "'callback_query_id' are set: using 'ephemeral_message_parameters'."
-                )
-            elif receiver_user_id is None:
-                logger.warning(
-                    "The deprecated 'callback_query_id' cannot be converted without "
-                    "'receiver_user_id'; no ephemeral message parameters will be sent."
                 )
             else:
                 ephemeral_message_parameters = types.EphemeralMessageParameters(

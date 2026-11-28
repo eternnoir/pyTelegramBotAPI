@@ -43,7 +43,7 @@ def test_rich_message_methods_upload_media_files(monkeypatch):
     monkeypatch.setattr(apihelper, '_make_request', _capture(captured))
 
     rich_message, photo_file, video_file = _rich_message()
-    apihelper.send_rich_message('token', 1, rich_message)
+    apihelper.send_rich_message('token', rich_message, chat_id=1)
     assert captured['method'] == 'post'
     _check_uploads(captured['params'], captured['files'], photo_file, video_file)
 
@@ -66,7 +66,7 @@ def test_async_rich_message_methods_upload_media_files(monkeypatch):
     monkeypatch.setattr(asyncio_helper, '_process_request', fake_process_request)
 
     rich_message, photo_file, video_file = _rich_message()
-    asyncio.run(asyncio_helper.send_rich_message('token', 1, rich_message))
+    asyncio.run(asyncio_helper.send_rich_message('token', rich_message, chat_id=1))
     assert captured['method'] == 'post'
     _check_uploads(captured['params'], captured['files'], photo_file, video_file)
 
