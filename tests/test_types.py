@@ -2608,6 +2608,20 @@ def test_json_textquote():
     assert result.position == 0
     assert isinstance(result.entities, list)
     assert result.is_manual == True
+    assert result.rich_texts is None
+
+
+def test_json_textquote_from_rich_message():
+    json_str = r'{"text": "", "position": 9, "rich_texts": ["plain", {"type": "bold", "text": "bold"}, [{"type": "italic", "text": "italic"}]]}'
+    result = types.TextQuote.de_json(json_str)
+    assert result.text == ''
+    assert result.position == 9
+    plain, bold, nested = result.rich_texts
+    assert plain == 'plain'
+    assert isinstance(bold, types.RichTextBold)
+    assert bold.text == 'bold'
+    assert isinstance(nested[0], types.RichTextItalic)
+    assert nested[0].text == 'italic'
 
 
 def test_json_transactionpartner():

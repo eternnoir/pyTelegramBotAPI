@@ -10369,13 +10369,16 @@ class TextQuote(JsonDeserializable):
 
     Telegram documentation: https://core.telegram.org/bots/api#textquote
 
-    :param text: Text of the quoted part of a message that is replied to by the given message
+    :param text: Text of the quoted part of a message that is replied to by the given message; may be empty if the quote was chosen from a rich message
     :type text: :obj:`str`
 
     :param entities: Optional. Special entities that appear in the quote. Currently, only bold, italic, underline, strikethrough, spoiler, custom_emoji, and date_time entities are kept in quotes.
     :type entities: :obj:`list` of :class:`MessageEntity`
 
-    :param position: Approximate quote position in the original message in UTF-16 code units as specified by the sender
+    :param rich_texts: Optional. Rich text of the quote if it was chosen from a rich message. May contain only plain text, RichTextBold, RichTextItalic, RichTextUnderline, RichTextStrikethrough, RichTextSpoiler, RichTextSubscript, RichTextSuperscript, RichTextDateTime, RichTextCustomEmoji, RichTextMathematicalExpression, and arrays of them.
+    :type rich_texts: :obj:`list` of :class:`RichText`
+
+    :param position: Approximate quote position in the original message in UTF-16 code units as specified by the sender. For quotes from rich messages, it is the position in the text formed by joining plain texts of all quotable texts of the message, separated by line feeds.
     :type position: :obj:`int`
 
     :param is_manual: Optional. True, if the quote was chosen manually by the message sender. Otherwise, the quote was added automatically by the server.
@@ -10391,15 +10394,19 @@ class TextQuote(JsonDeserializable):
         obj = cls.check_json(json_string)
         if 'entities' in obj:
             obj['entities'] = [MessageEntity.de_json(entity) for entity in obj['entities']]
+        if 'rich_texts' in obj:
+            obj['rich_texts'] = [RichText.de_json(rich_text) for rich_text in obj['rich_texts']]
         return cls(**obj)
 
     def __init__(self, text: str, position: int,
                  entities: Optional[List[MessageEntity]] = None,
-                 is_manual: Optional[bool] = None, **kwargs) -> None:
+                 is_manual: Optional[bool] = None,
+                 rich_texts: Optional[List[Union[str, List[RichText], RichText]]] = None, **kwargs) -> None:
         self.text: str = text
         self.entities: Optional[List[MessageEntity]] = entities
         self.position: int = position
         self.is_manual: Optional[bool] = is_manual
+        self.rich_texts: Optional[List[Union[str, List[RichText], RichText]]] = rich_texts
 
     @property
     def html_text(self):
