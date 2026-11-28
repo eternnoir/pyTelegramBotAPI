@@ -2536,19 +2536,29 @@ def send_gift(token, gift_id, text=None, text_parse_mode=None, text_entities=Non
     return _make_request(token, method_url, params=payload, method='post')
 
     
-def verify_user(token, user_id, custom_description=None):
+def verify_user(token, user_id, custom_description=None,
+                custom_description_parse_mode=None, custom_description_entities=None):
     method_url = 'verifyUser'
     payload = {'user_id': user_id}
     if custom_description:
         payload['custom_description'] = custom_description
+    if custom_description_parse_mode:
+        payload['custom_description_parse_mode'] = custom_description_parse_mode
+    if custom_description_entities:
+        payload['custom_description_entities'] = json.dumps(types.MessageEntity.to_list_of_dicts(custom_description_entities))
     return _make_request(token, method_url, params=payload, method='post')
 
 
-def verify_chat(token, chat_id, custom_description=None):
+def verify_chat(token, chat_id, custom_description=None,
+                custom_description_parse_mode=None, custom_description_entities=None):
     method_url = 'verifyChat'
     payload = {'chat_id': chat_id}
     if custom_description:
         payload['custom_description'] = custom_description
+    if custom_description_parse_mode:
+        payload['custom_description_parse_mode'] = custom_description_parse_mode
+    if custom_description_entities:
+        payload['custom_description_entities'] = json.dumps(types.MessageEntity.to_list_of_dicts(custom_description_entities))
     return _make_request(token, method_url, params=payload, method='post')
 
 

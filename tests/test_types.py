@@ -482,6 +482,14 @@ def test_json_messageentity_ton_address():
     assert entity.length == 48
 
 
+def test_json_messageentity_bank_card_number():
+    payload = {'type': 'bank_card_number', 'offset': 3, 'length': 19}
+    entity = types.MessageEntity.de_json(json.dumps(payload))
+    assert entity.type == 'bank_card_number'
+    assert entity.offset == 3
+    assert entity.length == 19
+
+
 def test_json_messageentitycustomemoji():
     json_str = r'{"type": "custom_emoji", "offset": 0, "length": 10, "custom_emoji_id": "ce123"}'
     result = types.MessageEntity.de_json(json_str)

@@ -9756,7 +9756,9 @@ class AsyncTeleBot:
         return await asyncio_helper.send_gift(self.token, gift_id, text, text_parse_mode, text_entities, pay_for_upgrade=pay_for_upgrade,
                                                 chat_id=chat_id, user_id=user_id)
 
-    async def verify_user(self, user_id: int, custom_description: Optional[str]=None) -> bool:
+    async def verify_user(self, user_id: int, custom_description: Optional[str]=None,
+                          custom_description_parse_mode: Optional[str]=None,
+                          custom_description_entities: Optional[List[types.MessageEntity]]=None) -> bool:
         """
         Verifies a user on behalf of the organization which is represented by the bot. Returns True on success.
 
@@ -9765,15 +9767,27 @@ class AsyncTeleBot:
         :param user_id: Unique identifier of the target user
         :type user_id: :obj:`int`
 
-        :param custom_description: Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
+        :param custom_description: Optional. Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
         :type custom_description: :obj:`str`
+
+        :param custom_description_parse_mode: Optional. Mode for parsing entities in the custom description. See formatting options for more details. Only “text_link” entities are supported.
+        :type custom_description_parse_mode: :obj:`str`
+
+        :param custom_description_entities: Optional. A JSON-serialized list of special entities that appear in the custom description, which can be specified instead of custom_description_parse_mode. Only “text_link” entities are supported.
+        :type custom_description_entities: :obj:`list` of :class:`telebot.types.MessageEntity`
 
         :return: Returns True on success.
         :rtype: :obj:`bool`
         """
-        return await asyncio_helper.verify_user(self.token, user_id, custom_description=custom_description)
+        return await asyncio_helper.verify_user(
+            self.token, user_id, custom_description=custom_description,
+            custom_description_parse_mode=custom_description_parse_mode,
+            custom_description_entities=custom_description_entities,
+        )
 
-    async def verify_chat(self, chat_id: Union[int, str], custom_description: Optional[str]=None) -> bool:
+    async def verify_chat(self, chat_id: Union[int, str], custom_description: Optional[str]=None,
+                          custom_description_parse_mode: Optional[str]=None,
+                          custom_description_entities: Optional[List[types.MessageEntity]]=None) -> bool:
         """
         Verifies a chat on behalf of the organization which is represented by the bot. Returns True on success.
 
@@ -9782,14 +9796,24 @@ class AsyncTeleBot:
         :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
         :type chat_id: :obj:`int` | :obj:`str`
 
-        :param custom_description: Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
+        :param custom_description: Optional. Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
         :type custom_description: :obj:`str`
+
+        :param custom_description_parse_mode: Optional. Mode for parsing entities in the custom description. See formatting options for more details. Only “text_link” entities are supported.
+        :type custom_description_parse_mode: :obj:`str`
+
+        :param custom_description_entities: Optional. A JSON-serialized list of special entities that appear in the custom description, which can be specified instead of custom_description_parse_mode. Only “text_link” entities are supported.
+        :type custom_description_entities: :obj:`list` of :class:`telebot.types.MessageEntity`
 
         :return: Returns True on success.
         :rtype: :obj:`bool`
         """
 
-        return await asyncio_helper.verify_chat(self.token, chat_id, custom_description=custom_description)
+        return await asyncio_helper.verify_chat(
+            self.token, chat_id, custom_description=custom_description,
+            custom_description_parse_mode=custom_description_parse_mode,
+            custom_description_entities=custom_description_entities,
+        )
 
     async def remove_user_verification(self, user_id: int) -> bool:
         """
