@@ -25,9 +25,9 @@ def send(monkeypatch, request):
         monkeypatch.setattr(apihelper, '_make_request', request_message)
         bot = TeleBot('1:fake', validate_token=False, threaded=False)
 
-    def call(method_name, chat_id, **kwargs):
+    def call(method_name, *args, **kwargs):
         captured.clear()
-        result = getattr(bot, method_name)(chat_id, **kwargs)
+        result = getattr(bot, method_name)(*args, **kwargs)
         if request.param:
             result = asyncio.run(result)
         assert result.message_id == 1
@@ -54,7 +54,7 @@ def send(monkeypatch, request):
 ])
 def test_send_ephemeral_callback_reply(send, method_name, arguments):
     params = send(
-        method_name, None, **arguments,
+        method_name, chat_id=None, **arguments,
         ephemeral_message_parameters=types.EphemeralMessageParameters(
             callback_query_id='query', replace_callback_query_message=False,
         ),
@@ -85,3 +85,40 @@ def test_send_ephemeral_parameter_compatibility(send, chat_id, arguments, expect
         assert 'ephemeral_message_parameters' not in params
     else:
         assert json.loads(params['ephemeral_message_parameters']) == expected
+
+
+def test_chat_id_remains_required_as_an_argument(send):
+    with pytest.raises(TypeError, match='chat_id'):
+        send('send_message', text='hello')
+
+
+def test_chat_id_none_is_forwarded_without_client_validation(send):
+    params = send('send_message', None, 'hello')
+    assert 'chat_id' not in params
+    assert 'ephemeral_message_parameters' not in params
+
+
+def test_message_content_remains_required(send):
+    with pytest.raises(TypeError, match='text'):
+        send('send_message', 2)
+
+
+def test_send_message_with_existing_positional_arguments(send):
+    params = send(
+        'send_message', 2, 'hello', 'HTML',
+        link_preview_options=types.LinkPreviewOptions(is_disabled=True),
+        reply_parameters=types.ReplyParameters(5),
+    )
+    assert params['chat_id'] == '2'
+    assert params['text'] == 'hello'
+    assert params['parse_mode'] == 'HTML'
+    assert json.loads(params['link_preview_options']) == {'is_disabled': True}
+    assert json.loads(params['reply_parameters']) == {'message_id': 5}
+
+
+def test_send_photo_with_existing_positional_arguments(send):
+    params = send('send_photo', 2, 'photo-id', 'caption', 'HTML')
+    assert params['chat_id'] == 2
+    assert params['photo'] == 'photo-id'
+    assert params['caption'] == 'caption'
+    assert params['parse_mode'] == 'HTML'
