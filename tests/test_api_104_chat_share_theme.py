@@ -7,14 +7,35 @@ def test_chat_full_info_emoji_share_theme():
     chat = types.ChatFullInfo.de_json({
         'id': 1, 'type': 'private',
         'share_theme': {
-            'type': 'emoji', 'emojis': [{'type': 'emoji', 'emoji': '👍'}],
+            'type': 'emoji',
+            'emojis': [
+                {'type': 'emoji', 'emoji': '👍'},
+                {'type': 'custom_emoji', 'custom_emoji_id': '42'},
+            ],
             'background_backdrop_id': 7,
         },
     })
     assert isinstance(chat.share_theme, types.ChatShareThemeEmoji)
     assert chat.share_theme.type == 'emoji'
     assert chat.share_theme.background_backdrop_id == 7
-    assert chat.share_theme.emojis is None  # TODO(5.2): verify EmojiType deserialization
+    emoji, custom_emoji = chat.share_theme.emojis
+    assert isinstance(emoji, types.EmojiTypeEmoji)
+    assert emoji.type == 'emoji'
+    assert emoji.emoji == '👍'
+    assert isinstance(custom_emoji, types.EmojiTypeCustomEmoji)
+    assert custom_emoji.type == 'custom_emoji'
+    assert custom_emoji.custom_emoji_id == '42'
+
+
+def test_empty_emoji_share_theme():
+    theme = types.ChatShareTheme.de_json({'type': 'emoji', 'emojis': []})
+    assert theme.emojis == []
+    assert theme.background_backdrop_id is None
+
+
+def test_emoji_type_unknown():
+    with pytest.raises(ValueError, match='Unknown type of EmojiType'):
+        types.EmojiType.de_json({'type': 'unknown'})
 
 
 def test_chat_full_info_unique_gift_share_theme():

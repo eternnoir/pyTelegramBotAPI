@@ -13196,6 +13196,84 @@ class TonWalletCard(JsonDeserializable):
         self.background_nft_address: Optional[str] = background_nft_address
 
 
+class EmojiType(JsonDeserializable, ABC):
+    """
+    This object describes an emoji. Currently, it can be one of
+
+        EmojiTypeEmoji
+        EmojiTypeCustomEmoji
+
+    Telegram documentation: https://core.telegram.org/bots/api#emojitype
+
+    :return: Instance of the class
+    :rtype: :class:`EmojiTypeEmoji` or :class:`EmojiTypeCustomEmoji`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        if obj['type'] == 'emoji':
+            return EmojiTypeEmoji.de_json(obj)
+        elif obj['type'] == 'custom_emoji':
+            return EmojiTypeCustomEmoji.de_json(obj)
+        else:
+            raise ValueError('Unknown type of EmojiType: {0}'.format(obj['type']))
+
+
+# noinspection PyShadowingBuiltins
+class EmojiTypeEmoji(EmojiType):
+    """
+    A regular emoji.
+
+    Telegram documentation: https://core.telegram.org/bots/api#emojitypeemoji
+
+    :param type: Type of the emoji, always “emoji”
+    :type type: :obj:`str`
+
+    :param emoji: The emoji
+    :type emoji: :obj:`str`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.EmojiTypeEmoji`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        return cls(**obj)
+
+    def __init__(self, type: str, emoji: str, **kwargs):
+        self.type: str = type
+        self.emoji: str = emoji
+
+
+# noinspection PyShadowingBuiltins
+class EmojiTypeCustomEmoji(EmojiType):
+    """
+    A custom emoji.
+
+    Telegram documentation: https://core.telegram.org/bots/api#emojitypecustomemoji
+
+    :param type: Type of the emoji, always “custom_emoji”
+    :type type: :obj:`str`
+
+    :param custom_emoji_id: Identifier of the custom emoji. Use getCustomEmojiStickers to get full information about the sticker.
+    :type custom_emoji_id: :obj:`str`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.EmojiTypeCustomEmoji`
+    """
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string)
+        return cls(**obj)
+
+    def __init__(self, type: str, custom_emoji_id: str, **kwargs):
+        self.type: str = type
+        self.custom_emoji_id: str = custom_emoji_id
+
+
 class ChatShareTheme(JsonDeserializable, ABC):
     """
     This object describes the theme of the screen for sharing a link to a user or a chat. Currently, it can be one of
@@ -13243,8 +13321,7 @@ class ChatShareThemeEmoji(ChatShareTheme):
     def de_json(cls, json_string):
         if json_string is None: return None
         obj = cls.check_json(json_string)
-        # TODO(5.2): deserialize emojis as EmojiType
-        obj['emojis'] = None
+        obj['emojis'] = [EmojiType.de_json(emoji) for emoji in obj['emojis']]
         return cls(**obj)
 
     def __init__(self, type: str, emojis: List[EmojiType],
