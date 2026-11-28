@@ -10445,7 +10445,10 @@ class ReplyParameters(JsonDeserializable, Dictionaryable, JsonSerializable):
     :param quote_entities: Optional. A JSON-serialized list of special entities that appear in the quote. It can be specified instead of quote_parse_mode.
     :type quote_entities: :obj:`list` of :class:`MessageEntity`
 
-    :param quote_position: Optional. Position of the quote in the original message in UTF-16 code units
+    :param quote_rich_texts: Optional. A JSON-serialized list of quoted parts of the rich message to be replied to. Must contain one element for each quoted text of the message in the order of their appearance. Each of the following is a separate quoted text: the text of a paragraph, a heading, a preformatted block, a footer, or a mathematical expression; the text and the credit of a block quotation or a pull quotation; the summary of a details block; the caption and each cell of a table; the text and the credit of a caption of a media block, a collage, a slideshow, or a map. Texts of blocks nested in lists, block quotations, details, collages, and slideshows are separate quoted texts too. The first and the last elements can contain only a part of the corresponding text; all other elements must contain the whole text. Formatting of the quoted parts must be kept, and rich texts must be nested in the same way as in the message received from the server. Mathematical expressions must be quoted entirely. Buttons in RichBlockButtons, anchors and dividers can't be quoted. Up to 32 quoted texts with total length up to 1024 characters can be specified. Only plain text, RichTextBold, RichTextItalic, RichTextUnderline, RichTextStrikethrough, RichTextSpoiler, RichTextSubscript, RichTextSuperscript, RichTextDateTime, RichTextCustomEmoji, RichTextMathematicalExpression, and arrays of them are kept in the quote; other rich text types are replaced with their text. If non-empty, then quote, quote_parse_mode and quote_entities are ignored.
+    :type quote_rich_texts: :obj:`list` of :class:`RichText`
+
+    :param quote_position: Optional. Position of the quote in the original message in UTF-16 code units. For quotes from rich messages, it is the position in the text formed by joining plain texts of all quotable texts of the message, separated by line feeds.
     :type quote_position: :obj:`int`
 
     :param checklist_task_id: Optional. Identifier of the specific checklist task to be replied to
@@ -10464,19 +10467,23 @@ class ReplyParameters(JsonDeserializable, Dictionaryable, JsonSerializable):
         obj = cls.check_json(json_string)
         if 'quote_entities' in obj:
             obj['quote_entities'] = [MessageEntity.de_json(entity) for entity in obj['quote_entities']]
+        if 'quote_rich_texts' in obj:
+            obj['quote_rich_texts'] = [RichText.de_json(text) for text in obj['quote_rich_texts']]
         return cls(**obj)
 
     def __init__(self, message_id: Optional[int] = None, chat_id: Optional[Union[int, str]] = None,
                  allow_sending_without_reply: Optional[bool] = None, quote: Optional[str] = None,
                  quote_parse_mode: Optional[str] = None, quote_entities: Optional[List[MessageEntity]] = None,
                  quote_position: Optional[int] = None, checklist_task_id: Optional[int] = None,
-                    poll_option_id: Optional[str] = None, ephemeral_message_id: Optional[int] = None, **kwargs) -> None:
+                 poll_option_id: Optional[str] = None, ephemeral_message_id: Optional[int] = None,
+                 quote_rich_texts: Optional[List[Union[str, List[RichText], RichText]]] = None, **kwargs) -> None:
         self.message_id: Optional[int] = message_id
         self.chat_id: Optional[Union[int, str]] = chat_id
         self.allow_sending_without_reply: Optional[bool] = allow_sending_without_reply
         self.quote: Optional[str] = quote
         self.quote_parse_mode: Optional[str] = quote_parse_mode
         self.quote_entities: Optional[List[MessageEntity]] = quote_entities
+        self.quote_rich_texts: Optional[List[Union[str, List[RichText], RichText]]] = quote_rich_texts
         self.quote_position: Optional[int] = quote_position
         self.checklist_task_id: Optional[int] = checklist_task_id
         self.poll_option_id: Optional[str] = poll_option_id
@@ -10499,6 +10506,8 @@ class ReplyParameters(JsonDeserializable, Dictionaryable, JsonSerializable):
             json_dict['quote_parse_mode'] = self.quote_parse_mode
         if self.quote_entities is not None:
             json_dict['quote_entities'] = [entity.to_dict() for entity in self.quote_entities]
+        if self.quote_rich_texts is not None:
+            json_dict['quote_rich_texts'] = [RichText.richtext_to_dict(text) for text in self.quote_rich_texts]
         if self.quote_position is not None:
             json_dict['quote_position'] = self.quote_position
         if self.checklist_task_id is not None:
