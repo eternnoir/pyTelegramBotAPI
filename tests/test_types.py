@@ -8,6 +8,126 @@ sys.path.append('../')
 from telebot import types
 
 
+@pytest.mark.parametrize('paid_media_payload', [{}, {'paid_media_payload': 'order-42'}])
+def test_transaction_partner_user_preserves_paid_media_payload(paid_media_payload):
+    partner = types.TransactionPartner.de_json({
+        'type': 'user',
+        'transaction_type': 'paid_media_payment',
+        'user': {'id': 1, 'is_bot': False, 'first_name': 'Test'},
+        **paid_media_payload,
+    })
+
+    assert partner.paid_media_payload == paid_media_payload.get('paid_media_payload')
+
+
+@pytest.mark.parametrize('dimensions', [
+    {},
+    {'zoom': 0},
+    {'width': 320, 'height': 240},
+    {'zoom': 0, 'width': 0, 'height': 0},
+])
+def test_input_rich_block_map_serializes_provided_dimensions(dimensions):
+    block = types.InputRichBlockMap(types.Location(10.0, 20.0), **dimensions)
+
+    assert json.loads(block.to_json()) == {
+        'type': 'map',
+        'location': {'latitude': 10.0, 'longitude': 20.0},
+        **dimensions,
+    }
+
+
+@pytest.mark.parametrize('accuracy', [{}, {'horizontal_accuracy': 0.0}])
+def test_inline_query_result_location_serializes_optional_accuracy(accuracy):
+    result = types.InlineQueryResultLocation('id', 'Title', 10.0, 20.0, **accuracy)
+
+    assert json.loads(result.to_json()) == {
+        'type': 'location',
+        'id': 'id',
+        'title': 'Title',
+        'latitude': 10.0,
+        'longitude': 20.0,
+        **accuracy,
+    }
+
+
+@pytest.mark.parametrize('token_args, expected', [
+    ({}, {}),
+    ({'provider_token': None}, {}),
+    ({'provider_token': ''}, {'provider_token': ''}),
+])
+def test_input_invoice_message_content_serializes_optional_provider_token(token_args, expected):
+    invoice = types.InputInvoiceMessageContent(
+        'Title', 'Description', 'order', currency='XTR',
+        prices=[types.LabeledPrice('Item', 10)], **token_args,
+    )
+
+    assert invoice.to_dict() == {
+        'title': 'Title',
+        'description': 'Description',
+        'payload': 'order',
+        'currency': 'XTR',
+        'prices': [{'label': 'Item', 'amount': 10}],
+        **expected,
+    }
+
+
+def test_input_invoice_message_content_accepts_positional_provider_token():
+    invoice = types.InputInvoiceMessageContent(
+        'Title', 'Description', 'order', 'token', 'USD', [types.LabeledPrice('Item', 10)],
+    )
+
+    assert invoice.to_dict()['provider_token'] == 'token'
+
+
+@pytest.mark.parametrize('missing', ['currency', 'prices'])
+def test_input_invoice_message_content_requires_currency_and_prices(missing):
+    args = {'currency': 'XTR', 'prices': [types.LabeledPrice('Item', 10)]}
+    del args[missing]
+
+    with pytest.raises(TypeError, match=missing):
+        types.InputInvoiceMessageContent('Title', 'Description', 'order', **args)
+
+
+@pytest.mark.parametrize(('result_type', 'media_type', 'file_id_key'), [
+    (types.InlineQueryResultCachedGif, 'gif', 'gif_file_id'),
+    (types.InlineQueryResultCachedMpeg4Gif, 'mpeg4_gif', 'mpeg4_file_id'),
+])
+def test_cached_gif_inline_result_has_no_description_parameter(result_type, media_type, file_id_key):
+    with pytest.raises(TypeError, match='description'):
+        result_type('id', 'file-id', description='Extra')
+
+    result = result_type('id', 'file-id', title='Title', caption='Caption')
+    assert result.to_dict() == {
+        'type': media_type,
+        'id': 'id',
+        'title': 'Title',
+        'caption': 'Caption',
+        file_id_key: 'file-id',
+    }
+
+
+@pytest.mark.parametrize(('scope_type', 'args', 'missing'), [
+    (types.BotCommandScopeChat, (), 'chat_id'),
+    (types.BotCommandScopeChatAdministrators, (), 'chat_id'),
+    (types.BotCommandScopeChatMember, (), 'chat_id'),
+    (types.BotCommandScopeChatMember, ('@group',), 'user_id'),
+])
+def test_chat_command_scopes_require_identifiers(scope_type, args, missing):
+    with pytest.raises(TypeError, match=missing):
+        scope_type(*args)
+
+
+@pytest.mark.parametrize(('scope', 'expected'), [
+    (types.BotCommandScopeChat(-123), {'type': 'chat', 'chat_id': -123}),
+    (types.BotCommandScopeChatAdministrators('@group'),
+     {'type': 'chat_administrators', 'chat_id': '@group'}),
+    (types.BotCommandScopeChatMember('@group', 42),
+     {'type': 'chat_member', 'chat_id': '@group', 'user_id': 42}),
+])
+def test_chat_command_scopes_serialize_identifiers(scope, expected):
+    assert json.loads(scope.to_json()) == expected
+
+
 def test_api_103_ephemeral_message_parameters():
     parameters = types.EphemeralMessageParameters(1, callback_query_id='query')
 

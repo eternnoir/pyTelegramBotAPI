@@ -1504,7 +1504,7 @@ class Message(JsonDeserializable):
     :param write_access_allowed: Optional. Service message: the user allowed the bot to write messages after adding it to the attachment or side menu, launching a Web App from a link, or accepting an explicit request from a Web App sent by the method requestWriteAccess, or the user was invited to the private chat with the bot by the owner of the bot
     :type write_access_allowed: :class:`telebot.types.WriteAccessAllowed`
 
-    :param passport_data: Optional. Telegram Passport data
+    :param passport_data: Optional. Telegram Passport data. Not implemented.
     :type passport_data: :class:`telebot.types.PassportData`
 
     :param proximity_alert_triggered: Optional. Service message: a user in the chat triggered another user's proximity alert while sharing Live Location
@@ -4768,7 +4768,7 @@ class BotCommandScopeChat(BotCommandScope):
     :return: Instance of the class
     :rtype: :class:`telebot.types.BotCommandScopeChat`
     """
-    def __init__(self, chat_id: Optional[Union[str, int]]=None):
+    def __init__(self, chat_id: Union[int, str]):
         super(BotCommandScopeChat, self).__init__(type='chat', chat_id=chat_id)
 
 
@@ -4788,7 +4788,7 @@ class BotCommandScopeChatAdministrators(BotCommandScope):
     :return: Instance of the class
     :rtype: :class:`telebot.types.BotCommandScopeChatAdministrators`
     """
-    def __init__(self, chat_id: Optional[Union[str, int]]=None):
+    def __init__(self, chat_id: Union[int, str]):
         super(BotCommandScopeChatAdministrators, self).__init__(type='chat_administrators', chat_id=chat_id)
 
 
@@ -4811,7 +4811,7 @@ class BotCommandScopeChatMember(BotCommandScope):
     :return: Instance of the class
     :rtype: :class:`telebot.types.BotCommandScopeChatMember`
     """
-    def __init__(self, chat_id: Optional[Union[str, int]]=None, user_id: Optional[Union[str, int]]=None):
+    def __init__(self, chat_id: Union[int, str], user_id: int):
         super(BotCommandScopeChatMember, self).__init__(type='chat_member', chat_id=chat_id, user_id=user_id)
 
 
@@ -5076,16 +5076,16 @@ class InputInvoiceMessageContent(Dictionaryable):
     :param payload: Bot-defined invoice payload, 1-128 bytes. This will not be displayed to the user, use for your internal processes.
     :type payload: :obj:`str`
 
-    :param provider_token: Payment provider token, obtained via @BotFather; To create invoice in stars, provide an empty token.
+    :param provider_token: Optional. Payment provider token, obtained via @BotFather. Pass an empty string for payments in Telegram Stars.
     :type provider_token: :obj:`str` or :obj:`None`
 
-    :param currency: Three-letter ISO 4217 currency code, see more on currencies
+    :param currency: Three-letter ISO 4217 currency code. Pass “XTR” for payments in Telegram Stars.
     :type currency: :obj:`str`
 
-    :param prices: Price breakdown, a JSON-serialized list of components (e.g. product price, tax, discount, delivery cost, delivery tax, bonus, etc.)
+    :param prices: Price breakdown, a JSON-serialized list of components (e.g. product price, tax, discount, delivery cost, delivery tax, bonus, etc.). Must contain exactly one item for payments in Telegram Stars.
     :type prices: :obj:`list` of :class:`telebot.types.LabeledPrice`
 
-    :param max_tip_amount: Optional. The maximum accepted amount for tips in the smallest units of the currency (integer, not float/double). For example, for a maximum tip of US$ 1.45 pass max_tip_amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies). Defaults to 0
+    :param max_tip_amount: Optional. The maximum accepted amount for tips in the smallest units of the currency (integer, not float/double). For example, for a maximum tip of US$ 1.45 pass max_tip_amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies). Defaults to 0. Not supported for payments in Telegram Stars.
     :type max_tip_amount: :obj:`int`
 
     :param suggested_tip_amounts: Optional. A JSON-serialized array of suggested amounts of tip in the smallest units of the currency (integer, not float/double). At most 4 suggested tip amounts can be specified. The suggested tip amounts must be positive, passed in a strictly increased order and must not exceed max_tip_amount.
@@ -5106,36 +5106,42 @@ class InputInvoiceMessageContent(Dictionaryable):
     :param photo_height: Optional. Photo height
     :type photo_height: :obj:`int`
 
-    :param need_name: Optional. Pass True, if you require the user's full name to complete the order
+    :param need_name: Optional. Pass True, if you require the user's full name to complete the order. Ignored for payments in Telegram Stars.
     :type need_name: :obj:`bool`
 
-    :param need_phone_number: Optional. Pass True, if you require the user's phone number to complete the order
+    :param need_phone_number: Optional. Pass True, if you require the user's phone number to complete the order. Ignored for payments in Telegram Stars.
     :type need_phone_number: :obj:`bool`
 
-    :param need_email: Optional. Pass True, if you require the user's email address to complete the order
+    :param need_email: Optional. Pass True, if you require the user's email address to complete the order. Ignored for payments in Telegram Stars.
     :type need_email: :obj:`bool`
 
-    :param need_shipping_address: Optional. Pass True, if you require the user's shipping address to complete the order
+    :param need_shipping_address: Optional. Pass True, if you require the user's shipping address to complete the order. Ignored for payments in Telegram Stars.
     :type need_shipping_address: :obj:`bool`
 
-    :param send_phone_number_to_provider: Optional. Pass True, if the user's phone number should be sent to provider
+    :param send_phone_number_to_provider: Optional. Pass True, if the user's phone number should be sent to provider. Ignored for payments in Telegram Stars.
     :type send_phone_number_to_provider: :obj:`bool`
 
-    :param send_email_to_provider: Optional. Pass True, if the user's email address should be sent to provider
+    :param send_email_to_provider: Optional. Pass True, if the user's email address should be sent to provider. Ignored for payments in Telegram Stars.
     :type send_email_to_provider: :obj:`bool`
 
-    :param is_flexible: Optional. Pass True, if the final price depends on the shipping method
+    :param is_flexible: Optional. Pass True, if the final price depends on the shipping method. Ignored for payments in Telegram Stars.
     :type is_flexible: :obj:`bool`
 
     :return: Instance of the class
     :rtype: :class:`telebot.types.InputInvoiceMessageContent`
     """
 
-    def __init__(self, title: str, description: str, payload: str, provider_token: Optional[str], currency: str, prices: List[LabeledPrice],
+    def __init__(self, title: str, description: str, payload: str, provider_token: Optional[str] = None,
+                    currency: str = None, prices: List[LabeledPrice] = None,
                     max_tip_amount: Optional[int] = None, suggested_tip_amounts: Optional[List[int]] = None, provider_data: Optional[str] = None,
                     photo_url: Optional[str] = None, photo_size: Optional[int] = None, photo_width: Optional[int] = None, photo_height: Optional[int] = None,
                     need_name: Optional[bool] = None, need_phone_number: Optional[bool] = None, need_email: Optional[bool] = None, need_shipping_address: Optional[bool] = None,
                     send_phone_number_to_provider: Optional[bool] = None, send_email_to_provider: Optional[bool] = None, is_flexible: Optional[bool] = None):
+        if currency is None:
+            raise TypeError("currency is required")
+        if prices is None:
+            raise TypeError("prices is required")
+
         self.title: str = title
         self.description: str = description
         self.payload: str = payload
@@ -5162,10 +5168,11 @@ class InputInvoiceMessageContent(Dictionaryable):
             'title': self.title,
             'description': self.description,
             'payload': self.payload,
-            'provider_token': self.provider_token,
             'currency': self.currency,
             'prices': [LabeledPrice.to_dict(lp) for lp in self.prices]
         }
+        if self.provider_token is not None:
+            json_dict['provider_token'] = self.provider_token
         if self.max_tip_amount:
             json_dict['max_tip_amount'] = self.max_tip_amount
         if self.suggested_tip_amounts:
@@ -6187,7 +6194,7 @@ class InlineQueryResultLocation(InlineQueryResult):
     :return: Instance of the class
     :rtype: :class:`telebot.types.InlineQueryResultLocation`
     """
-    def __init__(self, id: str, title: str, latitude: float, longitude: float, horizontal_accuracy: float, live_period: Optional[int] = None,
+    def __init__(self, id: str, title: str, latitude: float, longitude: float, horizontal_accuracy: Optional[float] = None, live_period: Optional[int] = None,
                     reply_markup: Optional[InlineKeyboardMarkup] = None, input_message_content: Optional[InputMessageContent] = None,
                     thumbnail_url: Optional[str] = None, thumbnail_width: Optional[int] = None, thumbnail_height: Optional[int] = None,
                     heading: Optional[int] = None, proximity_alert_radius: Optional[int] = None):
@@ -6196,7 +6203,7 @@ class InlineQueryResultLocation(InlineQueryResult):
                          input_message_content = input_message_content, reply_markup = reply_markup)
         self.latitude: float = latitude
         self.longitude: float = longitude
-        self.horizontal_accuracy: float = horizontal_accuracy
+        self.horizontal_accuracy: Optional[float] = horizontal_accuracy
         self.live_period: Optional[int] = live_period
         self.heading: Optional[int] = heading
         self.proximity_alert_radius: Optional[int] = proximity_alert_radius
@@ -6525,13 +6532,13 @@ class InlineQueryResultCachedGif(InlineQueryResult):
     :return: Instance of the class
     :rtype: :class:`telebot.types.InlineQueryResultCachedGif`
     """
-    def __init__(self, id: str, gif_file_id: str, title: Optional[str] = None, description: Optional[str] = None,
+    def __init__(self, id: str, gif_file_id: str, title: Optional[str] = None,
                     caption: Optional[str] = None, caption_entities: Optional[List[MessageEntity]] = None,
                     parse_mode: Optional[str] = None, reply_markup: Optional[InlineKeyboardMarkup] = None,
                     input_message_content: Optional[InputMessageContent] = None, show_caption_above_media: Optional[bool] = None):
         super().__init__('gif', id, title = title, caption = caption,
                          input_message_content = input_message_content, reply_markup = reply_markup,
-                         parse_mode = parse_mode, caption_entities = caption_entities, description = description,
+                         parse_mode = parse_mode, caption_entities = caption_entities,
                          show_caption_above_media = show_caption_above_media)
         self.gif_file_id: str = gif_file_id
 
@@ -6581,13 +6588,13 @@ class InlineQueryResultCachedMpeg4Gif(InlineQueryResult):
     :return: Instance of the class
     :rtype: :class:`telebot.types.InlineQueryResultCachedMpeg4Gif`
     """
-    def __init__(self, id: str, mpeg4_file_id: str, title: Optional[str] = None, description: Optional[str] = None,
+    def __init__(self, id: str, mpeg4_file_id: str, title: Optional[str] = None,
                     caption: Optional[str] = None, caption_entities: Optional[List[MessageEntity]] = None,
                     parse_mode: Optional[str] = None, reply_markup: Optional[InlineKeyboardMarkup] = None,
                     input_message_content: Optional[InputMessageContent] = None, show_caption_above_media: Optional[bool] = None):
         super().__init__('mpeg4_gif', id, title = title, caption = caption,
                          input_message_content = input_message_content, reply_markup = reply_markup,
-                         parse_mode = parse_mode, caption_entities = caption_entities, description = description,
+                         parse_mode = parse_mode, caption_entities = caption_entities,
                          show_caption_above_media = show_caption_above_media)
         self.mpeg4_file_id: str = mpeg4_file_id
 
@@ -11850,9 +11857,6 @@ class TransactionPartnerUser(TransactionPartner):
 
     Telegram documentation: https://core.telegram.org/bots/api#transactionpartneruser
 
-    :param paid_media_payload: Paid Media Payload
-    :type paid_media_payload: :obj:`str`
-
     :param type: Type of the transaction partner, always “user”
     :type type: :obj:`str`
 
@@ -11862,19 +11866,22 @@ class TransactionPartnerUser(TransactionPartner):
     :param user: Information about the user
     :type user: :class:`User`
 
-    :param affiliate: Optional. Information about the affiliate that received a commission via this transaction
+    :param affiliate: Optional. Information about the affiliate that received a commission via this transaction. Available only for “invoice_payment” and “paid_media_payment” transactions.
     :type affiliate: :class:`AffiliateInfo`
 
-    :param invoice_payload: Optional, Bot-specified invoice payload
+    :param invoice_payload: Optional. Bot-specified invoice payload. Available only for “invoice_payment” transactions.
     :type invoice_payload: :obj:`str`
 
-    :param subscription_period: Optional. The duration of the paid subscription
+    :param subscription_period: Optional. The duration of the paid subscription. Available only for “invoice_payment” transactions.
     :type subscription_period: :obj:`int`
 
-    :param paid_media: Optional. Information about the paid media bought by the user
+    :param paid_media: Optional. Information about the paid media bought by the user, for “paid_media_payment” transactions only.
     :type paid_media: :obj:`list` of :class:`PaidMedia`
 
-    :param gift: Optional. The gift sent to the user by the bot
+    :param paid_media_payload: Optional. Bot-specified paid media payload. Available only for “paid_media_payment” transactions.
+    :type paid_media_payload: :obj:`str`
+
+    :param gift: Optional. The gift sent to the user by the bot, for “gift_purchase” transactions only.
     :type gift: :class:`Gift`
 
     :param premium_subscription_duration: Optional. Number of months the gifted Telegram Premium subscription will be active for; for “premium_purchase” transactions only
@@ -11886,7 +11893,7 @@ class TransactionPartnerUser(TransactionPartner):
 
     def __init__(self, type, user, affiliate=None, invoice_payload=None, paid_media: Optional[List[PaidMedia]] = None,
                     subscription_period=None, gift: Optional[Gift] = None, premium_subscription_duration: Optional[int] = None,
-                    transaction_type: Optional[str] = None, **kwargs):
+                    transaction_type: Optional[str] = None, paid_media_payload: Optional[str] = None, **kwargs):
         self.type: str = type
         self.user: User = user
         self.affiliate: Optional[AffiliateInfo] = affiliate
@@ -11896,6 +11903,7 @@ class TransactionPartnerUser(TransactionPartner):
         self.gift: Optional[Gift] = gift
         self.premium_subscription_duration: Optional[int] = premium_subscription_duration
         self.transaction_type: Optional[str] = transaction_type
+        self.paid_media_payload: Optional[str] = paid_media_payload
 
     @classmethod
     def de_json(cls, json_string):
@@ -17584,18 +17592,18 @@ class RichMessage(JsonDeserializable):
 
 class InputRichMessage(JsonSerializable):
     """
-    This object represents a rich message to be sent. Exactly one of the fields html or markdown must be used.
+    This object represents a rich message to be sent. Telegram requires exactly one of the fields html, markdown, or blocks.
 
     :param blocks: Optional. Content of the rich message to send described as a list of blocks
     :type blocks: :obj:`list` of :class:`InputRichBlock`
 
-    :param html: Optional. Content of the rich message to send described using HTML formatting. See rich message formatting options for more details.
+    :param html: Optional. Content of the rich message to send described using HTML formatting. See rich message formatting options for more details. Use the media field to specify the media used in the message.
     :type html: :obj:`str`
 
-    :param markdown: Optional. Content of the rich message to send described using Markdown formatting. See rich message formatting options for more details.
+    :param markdown: Optional. Content of the rich message to send described using Markdown formatting. See rich message formatting options for more details. Use the media field to specify the media used in the message.
     :type markdown: :obj:`str`
 
-    :param media: Optional. List of media that are specified in the markdown or html fields using tg://photo?id=, tg://video?id=, and tg://audio?id= links
+    :param media: Optional. List of media that are specified in the markdown or html fields using tg://photo?id=, tg://video?id=, tg://document?id=, and tg://audio?id= links
     :type media: :obj:`list` of :class:`InputRichMessageMedia`
 
     :param is_rtl: Optional. Pass True if the rich message must be shown right-to-left
@@ -18277,13 +18285,13 @@ class InputRichBlockMap(InputRichBlock):
     :param location: Location of the center of the map
     :type location: :class:`Location`
 
-    :param zoom: Map zoom level; 0-24
+    :param zoom: Optional. Map zoom level; 0-24
     :type zoom: :obj:`int`
 
-    :param width: Map width; 0-10000
+    :param width: Optional. Map width; 0-10000
     :type width: :obj:`int`
 
-    :param height: Map height; 0-10000
+    :param height: Optional. Map height; 0-10000
     :type height: :obj:`int`
 
     :param caption: Optional. Caption of the block
@@ -18295,25 +18303,28 @@ class InputRichBlockMap(InputRichBlock):
     def __init__(
         self,
         location: Location,
-        zoom: int,
-        width: int,
-        height: int,
+        zoom: Optional[int] = None,
+        width: Optional[int] = None,
+        height: Optional[int] = None,
         caption: Optional[RichBlockCaption] = None,
         **kwargs
     ):
         super().__init__(type='map', **kwargs)
         self.location: Location = location
-        self.zoom: int = zoom
-        self.width: int = width
-        self.height: int = height
+        self.zoom: Optional[int] = zoom
+        self.width: Optional[int] = width
+        self.height: Optional[int] = height
         self.caption: Optional[RichBlockCaption] = caption
 
     def to_dict(self) -> dict:
         data = super().to_dict()
         data['location'] = self.location.to_dict()
-        data['zoom'] = self.zoom
-        data['width'] = self.width
-        data['height'] = self.height
+        if self.zoom is not None:
+            data['zoom'] = self.zoom
+        if self.width is not None:
+            data['width'] = self.width
+        if self.height is not None:
+            data['height'] = self.height
         if self.caption is not None:
             data['caption'] = self.caption.to_dict()
         return data
