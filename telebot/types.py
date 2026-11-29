@@ -115,7 +115,7 @@ class Update(JsonDeserializable):
 
     Telegram documentation: https://core.telegram.org/bots/api#update
 
-    :param update_id: The update's unique identifier. Update identifiers start from a certain positive number and increase sequentially. This ID becomes especially handy if you're using webhooks, since it allows you to ignore repeated updates or to restore the correct update sequence, should they get out of order. If there are no new updates for at least a week, then identifier of the next update will be chosen randomly instead of sequentially.
+    :param update_id: The update's unique identifier. Update identifiers start from a certain positive number and increase sequentially. This identifier becomes especially handy if you're using webhooks, since it allows you to ignore repeated updates or to restore the correct update sequence, should they get out of order. If there are no new updates for at least a week, then the identifier of the next update will be chosen randomly instead of sequentially.
     :type update_id: :obj:`int`
 
     :param message: Optional. New incoming message of any kind - text, photo, sticker, etc.
@@ -429,7 +429,7 @@ class ChatJoinRequest(JsonDeserializable):
     :param from_user: User that sent the join request
     :type from_user: :class:`telebot.types.User`
 
-    :param user_chat_id: Identifier of a private chat with the user who sent the join request. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type are safe for storing this identifier. The bot can use this identifier for 5 minutes to send messages until the join request is processed, assuming no other administrator contacted the user.
+    :param user_chat_id: Identifier of a private chat with the user who sent the join request. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier. The bot can use this identifier for 5 minutes to send messages until the join request is processed, assuming no other administrator contacted the user.
     :type user_chat_id: :obj:`int`
 
     :param date: Date the request was sent in Unix time
@@ -530,7 +530,7 @@ class User(JsonDeserializable, JsonSerializable):
 
     Telegram documentation: https://core.telegram.org/bots/api#user
 
-    :param id: Unique identifier for this user or bot. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type are safe for storing this identifier.
+    :param id: Unique identifier for this user or bot. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier.
     :type id: :obj:`int`
 
     :param is_bot: True, if this user is a bot
@@ -855,7 +855,7 @@ class ChatFullInfo(JsonDeserializable):
 
     Telegram documentation: https://core.telegram.org/bots/api#chatfullinfo
 
-    :param id: Unique identifier for this chat. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this identifier.
+    :param id: Unique identifier for this chat. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this identifier.
     :type id: :obj:`int`
 
     :param type: Type of the chat, can be either “private”, “group”, “supergroup” or “channel”
@@ -930,7 +930,7 @@ class ChatFullInfo(JsonDeserializable):
     :param bio: Optional. Bio of the other party in a private chat
     :type bio: :obj:`str`
 
-    :param has_private_forwards: Optional. True , if privacy settings of the other party in the private chat allows to use tg://user?id=<user_id> links only in chats with the user
+    :param has_private_forwards: Optional. True, if the privacy settings of the other party in the private chat allow using tg://user?id=<user_id> links only in chats with the user
     :type has_private_forwards: :obj:`bool`
 
     :param has_restricted_voice_and_video_messages: Optional. True , if the privacy settings of the other party restrict sending voice and video note messages in the private chat
@@ -993,7 +993,7 @@ class ChatFullInfo(JsonDeserializable):
     :param custom_emoji_sticker_set_name: Optional. For supergroups, the name of the group's custom emoji sticker set. Custom emoji from this set can be used by all users and bots in the group.
     :type custom_emoji_sticker_set_name: :obj:`str`
 
-    :param linked_chat_id: Optional. Unique identifier for the linked chat, i.e. the discussion group identifier for a channel and vice versa; for supergroups and channel chats. This identifier may be greater than 32 bits and some programming languages may have difficulty/silent defects in interpreting it. But it is smaller than 52 bits, so a signed 64 bit integer or double-precision float type are safe for storing this identifier.
+    :param linked_chat_id: Optional. Unique identifier for the linked chat, i.e. the discussion group identifier for a channel and vice versa; for supergroups and channel chats. This identifier may be greater than 32 bits and some programming languages may have difficulty/silent defects in interpreting it. But it is smaller than 52 bits, so a signed 64-bit integer or double-precision float type is safe for storing this identifier.
     :type linked_chat_id: :obj:`int`
 
     :param location: Optional. For supergroups, the location to which the supergroup is connected
@@ -1192,7 +1192,7 @@ class Chat(JsonDeserializable):
 
     Telegram documentation: https://core.telegram.org/bots/api#chat
 
-    :param id: Unique identifier for this chat. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this identifier.
+    :param id: Unique identifier for this chat. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this identifier.
     :type id: :obj:`int`
 
     :param type: Type of the chat, can be either "private", "group", "supergroup" or "channel"
@@ -1285,7 +1285,7 @@ class MessageId(MessageID):
 
     Telegram documentation: https://core.telegram.org/bots/api#messageid
 
-    :param message_id: Unique message identifier. In specific instances (e.g., message containing a video sent to a big chat), the server might automatically schedule a message instead of sending it immediately. In such cases, this field will be 0 and the relevant message will be unusable until it is actually sent.
+    :param message_id: Unique message identifier. In specific instances (e.g., a message containing a video sent to a big chat), the server might automatically schedule a message instead of sending it immediately. In such cases, this field will be 0 and the relevant message will be unusable until it is actually sent.
     :type message_id: :obj:`int`
 
     :return: Instance of the class
@@ -1537,7 +1537,7 @@ class Message(JsonDeserializable):
     :param new_chat_title: Optional. A chat title was changed to this value
     :type new_chat_title: :obj:`str`
 
-    :param new_chat_photo: Optional. A chat photo was change to this value
+    :param new_chat_photo: Optional. A chat photo was changed to this value
     :type new_chat_photo: :obj:`list` of :class:`telebot.types.PhotoSize`
 
     :param delete_chat_photo: Optional. Service message: the chat photo was deleted
@@ -1546,19 +1546,19 @@ class Message(JsonDeserializable):
     :param group_chat_created: Optional. Service message: the group has been created
     :type group_chat_created: :obj:`bool`
 
-    :param supergroup_chat_created: Optional. Service message: the supergroup has been created. This field can't be received in a message coming through updates, because bot can't be a member of a supergroup when it is created. It can only be found in reply_to_message if someone replies to a very first message in a directly created supergroup.
+    :param supergroup_chat_created: Optional. Service message: the supergroup has been created. This field can't be received in a message coming through updates, because a bot can't be a member of a supergroup when it is created. It can only be found in reply_to_message if someone replies to the very first message in a directly created supergroup.
     :type supergroup_chat_created: :obj:`bool`
 
-    :param channel_chat_created: Optional. Service message: the channel has been created. This field can't be received in a message coming through updates, because bot can't be a member of a channel when it is created. It can only be found in reply_to_message if someone replies to a very first message in a channel.
+    :param channel_chat_created: Optional. Service message: the channel has been created. This field can't be received in a message coming through updates, because a bot can't be a member of a channel when it is created. It can only be found in reply_to_message if someone replies to the very first message in a channel.
     :type channel_chat_created: :obj:`bool`
 
     :param message_auto_delete_timer_changed: Optional. Service message: auto-delete timer settings changed in the chat
     :type message_auto_delete_timer_changed: :class:`telebot.types.MessageAutoDeleteTimerChanged`
 
-    :param migrate_to_chat_id: Optional. The group has been migrated to a supergroup with the specified identifier. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this identifier.
+    :param migrate_to_chat_id: Optional. The group has been migrated to a supergroup with the specified identifier. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this identifier.
     :type migrate_to_chat_id: :obj:`int`
 
-    :param migrate_from_chat_id: Optional. The supergroup has been migrated from a group with the specified identifier. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this identifier.
+    :param migrate_from_chat_id: Optional. The supergroup has been migrated from a group with the specified identifier. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this identifier.
     :type migrate_from_chat_id: :obj:`int`
 
     :param pinned_message: Optional. Specified message was pinned. Note that the Message object in this field will not contain further reply_to_message fields even if it itself is a reply.
@@ -2325,7 +2325,7 @@ class MessageEntity(JsonSerializable, JsonDeserializable):
     :param length: Length of the entity in UTF-16 code units
     :type length: :obj:`int`
 
-    :param url: Optional. For “text_link” only, URL that will be opened after user taps on the text
+    :param url: Optional. For “text_link” only, URL that will be opened after the user taps on the text
     :type url: :obj:`str`
 
     :param user: Optional. For “text_mention” only, the mentioned user
@@ -2531,7 +2531,7 @@ class Audio(JsonDeserializable):
     :param mime_type: Optional. MIME type of the file as defined by the sender
     :type mime_type: :obj:`str`
 
-    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.
+    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.
     :type file_size: :obj:`int`
 
     :param thumbnail: Optional. Thumbnail of the album cover to which the music file belongs
@@ -2589,7 +2589,7 @@ class Voice(JsonDeserializable):
     :param mime_type: Optional. MIME type of the file as defined by the sender
     :type mime_type: :obj:`str`
 
-    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.
+    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.
     :type file_size: :obj:`int`
 
     :return: Instance of the class
@@ -2631,7 +2631,7 @@ class Document(JsonDeserializable):
     :param mime_type: Optional. MIME type of the file as defined by the sender
     :type mime_type: :obj:`str`
 
-    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.
+    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.
     :type file_size: :obj:`int`
 
     :return: Instance of the class
@@ -2702,7 +2702,7 @@ class Video(JsonDeserializable):
     :param mime_type: Optional. MIME type of the file as defined by the sender
     :type mime_type: :obj:`str`
 
-    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.
+    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.
     :type file_size: :obj:`int`
 
     :return: Instance of the class
@@ -2809,7 +2809,7 @@ class Contact(JsonDeserializable):
     :param last_name: Optional. Contact's last name
     :type last_name: :obj:`str`
 
-    :param user_id: Optional. Contact's user identifier in Telegram. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type are safe for storing this identifier.
+    :param user_id: Optional. Contact's user identifier in Telegram. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier.
     :type user_id: :obj:`int`
 
     :param vcard: Optional. Additional data about the contact in the form of a vCard
@@ -2851,7 +2851,7 @@ class Location(JsonDeserializable, JsonSerializable):
     :param live_period: Optional. Time relative to the message sending date, during which the location can be updated; in seconds. For active live locations only.
     :type live_period: :obj:`int`
 
-    :param heading: Optional. The direction in which user is moving, in degrees; 1-360. For active live locations only.
+    :param heading: Optional. The direction in which the user is moving, in degrees; 1-360. For active live locations only.
     :type heading: :obj:`int`
 
     :param proximity_alert_radius: Optional. The maximum distance for proximity alerts about approaching another chat member, in meters. For sent live locations only.
@@ -2984,7 +2984,7 @@ class File(JsonDeserializable):
     :param file_unique_id: Unique identifier for this file, which is supposed to be the same over time and for different bots. Can't be used to download or reuse the file.
     :type file_unique_id: :obj:`str`
 
-    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.
+    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.
     :type file_size: :obj:`int`
 
     :param file_path: Optional. File path. Use https://api.telegram.org/file/bot<token>/<file_path> to get the file.
@@ -3015,7 +3015,7 @@ class ForceReply(JsonSerializable):
 
     Telegram documentation: https://core.telegram.org/bots/api#forcereply
 
-    :param force_reply: Shows reply interface to the user, as if they manually selected the bot's message and tapped 'Reply'
+    :param force_reply: Shows reply interface to the user, as if they had manually selected the bot's message and tapped 'Reply'
     :type force_reply: :obj:`bool`
 
     :param input_field_placeholder: Optional. The placeholder to be shown in the input field when the reply is active; 1-64 characters
@@ -3050,10 +3050,10 @@ class ReplyKeyboardRemove(JsonSerializable):
 
     Telegram documentation: https://core.telegram.org/bots/api#replykeyboardremove
 
-    :param remove_keyboard: Requests clients to remove the custom keyboard (user will not be able to summon this keyboard; if you want to hide the keyboard from sight but keep it accessible, use one_time_keyboard in ReplyKeyboardMarkup)
+    :param remove_keyboard: Requests clients to remove the custom keyboard (the user will not be able to summon this keyboard; if you want to hide the keyboard from sight but keep it accessible, use one_time_keyboard in ReplyKeyboardMarkup)
     :type remove_keyboard: :obj:`bool`
 
-    :param selective: Optional. Use this parameter if you want to remove the keyboard for specific users only. Targets: 1) users that are @mentioned in the text of the Message object; 2) if the bot's message is a reply to a message in the same chat and forum topic, sender of the original message. Example: A user votes in a poll, bot returns confirmation message in reply to the vote and removes the keyboard for that user, while still showing the keyboard with poll options to users who haven't voted yet.
+    :param selective: Optional. Use this parameter if you want to remove the keyboard for specific users only. Targets: 1) users that are @mentioned in the text of the Message object; 2) if the bot's message is a reply to a message in the same chat and forum topic, sender of the original message.Example: A user votes in a poll, and the bot returns a confirmation message in reply to the vote and removes the keyboard for that user, while still showing the keyboard with poll options to users who haven't voted yet.
     :type selective: :obj:`bool`
 
     :return: Instance of the class
@@ -3128,7 +3128,7 @@ class ReplyKeyboardMarkup(JsonSerializable):
     :param input_field_placeholder: Optional. The placeholder to be shown in the input field when the keyboard is active; 1-64 characters
     :type input_field_placeholder: :obj:`str`
 
-    :param selective: Optional. Use this parameter if you want to show the keyboard to specific users only. Targets: 1) users that are @mentioned in the text of the Message object; 2) if the bot's message is a reply to a message in the same chat and forum topic, sender of the original message. Example: A user requests to change the bot's language, bot replies to the request with a keyboard to select the new language. Other users in the group don't see the keyboard.
+    :param selective: Optional. Use this parameter if you want to show the keyboard to specific users only. Targets: 1) users that are @mentioned in the text of the Message object; 2) if the bot's message is a reply to a message in the same chat and forum topic, sender of the original message.Example: A user requests to change the bot's language, and the bot replies to the request with a keyboard to select the new language. Other users in the group don't see the keyboard.
     :type selective: :obj:`bool`
 
     :param is_persistent: Optional. Requests clients to always show the keyboard when the regular keyboard is hidden. Defaults to False, in which case the custom keyboard can be hidden and opened with a keyboard icon.
@@ -3670,7 +3670,7 @@ class InlineKeyboardButton(JsonSerializable, JsonDeserializable):
     :param callback_game: Optional. Description of the game that will be launched when the user presses the button. NOTE: This type of button must always be the first button in the first row.
     :type callback_game: :class:`telebot.types.CallbackGame`
 
-    :param pay: Optional. Specify True, to send a Pay button. Substrings “ ⭐ ” and “XTR” in the buttons's text will be replaced with a Telegram Star icon. NOTE: This type of button must always be the first button in the first row and can only be used in invoice messages.
+    :param pay: Optional. Specify True to send a Pay button. Substrings “” and “XTR” in the button's text will be replaced with a Telegram Star icon.NOTE: This type of button must always be the first button in the first row and can only be used in invoice messages.
     :type pay: :obj:`bool`
 
     :param copy_text: Optional. Description of the button that copies the specified text to the clipboard.
@@ -3821,7 +3821,7 @@ class CallbackQuery(JsonDeserializable):
     :param chat_instance: Global identifier, uniquely corresponding to the chat to which the message with the callback button was sent. Useful for high scores in games.
     :type chat_instance: :obj:`str`
 
-    :param data: Optional. Data associated with the callback button. Be aware that the message originated the query can contain no callback buttons with this data.
+    :param data: Optional. Data associated with the callback button. Be aware that the message that originated the query can contain no callback buttons with this data.
     :type data: :obj:`str`
 
     :param game_short_name: Optional. Short name of a Game to be returned, serves as the unique identifier for the game
@@ -4927,7 +4927,7 @@ class InlineQuery(JsonDeserializable):
     :param offset: Offset of the results to be returned, can be controlled by the bot
     :type offset: :obj:`str`
 
-    :param chat_type: Optional. Type of the chat from which the inline query was sent. Can be either “sender” for a private chat with the inline query sender, “private”, “group”, “supergroup”, or “channel”. The chat type should be always known for requests sent from official clients and most third-party clients, unless the request was sent from a secret chat
+    :param chat_type: Optional. Type of the chat from which the inline query was sent. Can be either “sender” for a private chat with the inline query sender, “private”, “group”, “supergroup”, or “channel”. The chat type should always be known for requests sent from official clients and most third-party clients, unless the request was sent from a secret chat.
     :type chat_type: :obj:`str`
 
     :param location: Optional. Sender location, only for bots that enabled user location requests via @BotFather or using the parameter needs_inline_query_location of the method setMySettings
@@ -5018,7 +5018,7 @@ class InputLocationMessageContent(Dictionaryable):
     :param horizontal_accuracy: Optional. The radius of uncertainty for the location, measured in meters; 0-1500
     :type horizontal_accuracy: :obj:`float` number
 
-    :param live_period: Optional. Period in seconds during which the location can be updated, should be between 60 and 86400, or 0x7FFFFFFF for live locations that can be edited indefinitely.
+    :param live_period: Optional. Period in seconds during which the location can be updated, must be between 60 and 86400, or 0x7FFFFFFF for live locations that can be edited indefinitely
     :type live_period: :obj:`int`
 
     :param heading: Optional. For live locations, a direction in which the user is moving, in degrees. Must be between 1 and 360 if specified.
@@ -5164,13 +5164,13 @@ class InputInvoiceMessageContent(Dictionaryable):
     :param description: Product description, 1-255 characters
     :type description: :obj:`str`
 
-    :param payload: Bot-defined invoice payload, 1-128 bytes. This will not be displayed to the user, use for your internal processes.
+    :param payload: Bot-defined invoice payload, 1-128 bytes. This will not be displayed to the user; use it for your internal processes.
     :type payload: :obj:`str`
 
     :param provider_token: Optional. Payment provider token, obtained via @BotFather. Pass an empty string for payments in Telegram Stars.
     :type provider_token: :obj:`str` or :obj:`None`
 
-    :param currency: Three-letter ISO 4217 currency code. Pass “XTR” for payments in Telegram Stars.
+    :param currency: Three-letter ISO 4217 currency code, see more on currencies. Pass “XTR” for payments in Telegram Stars.
     :type currency: :obj:`str`
 
     :param prices: Price breakdown, a JSON-serialized list of components (e.g. product price, tax, discount, delivery cost, delivery tax, bonus, etc.). Must contain exactly one item for payments in Telegram Stars.
@@ -5179,7 +5179,7 @@ class InputInvoiceMessageContent(Dictionaryable):
     :param max_tip_amount: Optional. The maximum accepted amount for tips in the smallest units of the currency (integer, not float/double). For example, for a maximum tip of US$ 1.45 pass max_tip_amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies). Defaults to 0. Not supported for payments in Telegram Stars.
     :type max_tip_amount: :obj:`int`
 
-    :param suggested_tip_amounts: Optional. A JSON-serialized array of suggested amounts of tip in the smallest units of the currency (integer, not float/double). At most 4 suggested tip amounts can be specified. The suggested tip amounts must be positive, passed in a strictly increased order and must not exceed max_tip_amount.
+    :param suggested_tip_amounts: Optional. A JSON-serialized Array of suggested amounts of tips in the smallest units of the currency (integer, not float/double). At most 4 suggested tip amounts can be specified. The suggested tip amounts must be positive, passed in a strictly increasing order and must not exceed max_tip_amount.
     :type suggested_tip_amounts: :obj:`list` of :obj:`int`
 
     :param provider_data: Optional. A JSON-serialized object for data about the invoice, which will be shared with the payment provider. A detailed description of the required fields should be provided by the payment provider.
@@ -5209,10 +5209,10 @@ class InputInvoiceMessageContent(Dictionaryable):
     :param need_shipping_address: Optional. Pass True, if you require the user's shipping address to complete the order. Ignored for payments in Telegram Stars.
     :type need_shipping_address: :obj:`bool`
 
-    :param send_phone_number_to_provider: Optional. Pass True, if the user's phone number should be sent to provider. Ignored for payments in Telegram Stars.
+    :param send_phone_number_to_provider: Optional. Pass True if the user's phone number should be sent to the provider. Ignored for payments in Telegram Stars.
     :type send_phone_number_to_provider: :obj:`bool`
 
-    :param send_email_to_provider: Optional. Pass True, if the user's email address should be sent to provider. Ignored for payments in Telegram Stars.
+    :param send_email_to_provider: Optional. Pass True if the user's email address should be sent to the provider. Ignored for payments in Telegram Stars.
     :type send_email_to_provider: :obj:`bool`
 
     :param is_flexible: Optional. Pass True, if the final price depends on the shipping method. Ignored for payments in Telegram Stars.
@@ -5484,7 +5484,7 @@ class ChosenInlineResult(JsonDeserializable):
     :param location: Optional. Sender location, only for bots that enabled user location requests via @BotFather or using the parameter needs_inline_query_location of the method setMySettings
     :type location: :class:`telebot.types.Location`
 
-    :param inline_message_id: Optional. Identifier of the sent inline message. Available only if there is an inline keyboard attached to the message. Will be also received in callback queries and can be used to edit the message.
+    :param inline_message_id: Optional. Identifier of the sent inline message. Available only if there is an inline keyboard attached to the message. Will also be received in callback queries and can be used to edit the message.
     :type inline_message_id: :obj:`str`
 
     :param query: The query that was used to obtain the result
@@ -6258,7 +6258,7 @@ class InlineQueryResultLocation(InlineQueryResult):
     :param horizontal_accuracy: Optional. The radius of uncertainty for the location, measured in meters; 0-1500
     :type horizontal_accuracy: :obj:`float` number
 
-    :param live_period: Optional. Period in seconds during which the location can be updated, should be between 60 and 86400, or 0x7FFFFFFF for live locations that can be edited indefinitely.
+    :param live_period: Optional. Period in seconds during which the location can be updated, must be between 60 and 86400, or 0x7FFFFFFF for live locations that can be edited indefinitely
     :type live_period: :obj:`int`
 
     :param heading: Optional. For live locations, a direction in which the user is moving, in degrees. Must be between 1 and 360 if specified.
@@ -7044,7 +7044,7 @@ class Animation(JsonDeserializable):
     :param mime_type: Optional. MIME type of the file as defined by the sender
     :type mime_type: :obj:`str`
 
-    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.
+    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.
     :type file_size: :obj:`int`
 
     :return: Instance of the class
@@ -7158,7 +7158,7 @@ class Invoice(JsonDeserializable):
     :param currency: Three-letter ISO 4217 currency code, or “XTR” for payments in Telegram Stars
     :type currency: :obj:`str`
 
-    :param total_amount: Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45 pass amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
+    :param total_amount: Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45, total_amount = 145. See the exp parameter in currencies.json; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
     :type total_amount: :obj:`int`
 
     :return: Instance of the class
@@ -7310,7 +7310,7 @@ class SuccessfulPayment(JsonDeserializable):
     :param currency: Three-letter ISO 4217 currency code, or “XTR” for payments in Telegram Stars
     :type currency: :obj:`str`
 
-    :param total_amount: Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45 pass amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
+    :param total_amount: Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45, total_amount = 145. See the exp parameter in currencies.json; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
     :type total_amount: :obj:`int`
 
     :param invoice_payload: Bot specified invoice payload
@@ -7413,7 +7413,7 @@ class PreCheckoutQuery(JsonDeserializable):
     :param currency: Three-letter ISO 4217 currency code, or “XTR” for payments in Telegram Stars
     :type currency: :obj:`str`
 
-    :param total_amount: Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45 pass amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
+    :param total_amount: Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45, total_amount = 145. See the exp parameter in currencies.json; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
     :type total_amount: :obj:`int`
 
     :param invoice_payload: Bot specified invoice payload
@@ -7551,7 +7551,7 @@ class Sticker(JsonDeserializable):
     :param set_name: Optional. Name of the sticker set to which the sticker belongs
     :type set_name: :obj:`str`
 
-    :param premium_animation: Optional. Premium animation for the sticker, if the sticker is premium
+    :param premium_animation: Optional. For premium regular stickers, premium animation for the sticker
     :type premium_animation: :class:`telebot.types.File`
 
     :param mask_position: Optional. For mask stickers, the position where the mask should be placed
@@ -7618,7 +7618,7 @@ class MaskPosition(JsonDeserializable, JsonSerializable):
     :param point: The part of the face relative to which the mask should be placed. One of “forehead”, “eyes”, “mouth”, or “chin”.
     :type point: :obj:`str`
 
-    :param x_shift: Shift by X-axis measured in widths of the mask scaled to the face size, from left to right. For example, choosing -1.0 will place mask just to the left of the default mask position.
+    :param x_shift: Shift by X-axis measured in widths of the mask scaled to the face size, from left to right. For example, choosing -1.0 will place the mask just to the left of the default mask position.
     :type x_shift: :obj:`float` number
 
     :param y_shift: Shift by Y-axis measured in heights of the mask scaled to the face size, from top to bottom. For example, 1.0 will place the mask just below the default mask position.
@@ -7794,7 +7794,7 @@ class InputMediaVideo(InputMedia):
     :param media: File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name.
     :type media: :obj:`str` or :class:`telebot.types.InputFile`
 
-    :param thumbnail: Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>.
+    :param thumbnail: Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>.
     :type thumbnail: :class:`telebot.types.InputFile`
 
     :param cover: Optional. Cover for the video in the message. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name.
@@ -7909,7 +7909,7 @@ class InputMediaAnimation(InputMedia):
     :param media: File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name
     :type media: :obj:`str` or :class:`telebot.types.InputFile`
 
-    :param thumbnail: Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>
+    :param thumbnail: Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>.
     :type thumbnail: :class:`telebot.types.InputFile`
 
     :param caption: Optional. Caption of the animation to be sent, 0-1024 characters after entities parsing
@@ -7985,7 +7985,7 @@ class InputMediaAudio(InputMedia):
     :param media: File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name
     :type media: :obj:`str` or :class:`telebot.types.InputFile`
 
-    :param thumbnail: Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>
+    :param thumbnail: Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>.
     :type thumbnail: :class:`telebot.types.InputFile`
 
     :param caption: Optional. Caption of the audio to be sent, 0-1024 characters after entities parsing
@@ -8047,7 +8047,7 @@ class InputMediaDocument(InputMedia):
     :param media: File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name
     :type media: :obj:`str` or :class:`telebot.types.InputFile`
 
-    :param thumbnail: Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>
+    :param thumbnail: Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>.
     :type thumbnail: :class:`telebot.types.InputFile`
 
     :param caption: Optional. Caption of the document to be sent, 0-1024 characters after entities parsing
@@ -8449,7 +8449,7 @@ class Poll(JsonDeserializable):
     :param question_entities: Optional. Special entities that appear in the question. Currently, only custom emoji entities are allowed in poll questions
     :type question_entities: :obj:`list` of :class:`telebot.types.MessageEntity`
 
-    :param allows_revoting: True, if the poll allows to change the chosen answer options
+    :param allows_revoting: True, if the poll allows changing the chosen answer options
     :type allows_revoting: :obj:`bool`
 
     :param members_only: True if voting is limited to users who have been members of the chat where the poll was originally sent for more than 24 hours
@@ -8670,7 +8670,7 @@ class ChatInviteLink(JsonSerializable, JsonDeserializable):
     :param name: Optional. Invite link name
     :type name: :obj:`str`
 
-    :param expire_date: Optional. Point in time (Unix timestamp) when the link will expire or has been expired
+    :param expire_date: Optional. Point in time (Unix timestamp) when the link will expire or has expired
     :type expire_date: :obj:`int`
 
     :param member_limit: Optional. The maximum number of users that can be members of the chat simultaneously after joining the chat via this invite link; 1-99999
@@ -9406,7 +9406,7 @@ class ChatShared(JsonDeserializable):
     :param request_id: Identifier of the request
     :type request_id: :obj:`int`
 
-    :param chat_id: Identifier of the shared chat. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type are safe for storing this identifier. The bot may not have access to the chat and could be unable to use this identifier, unless the chat is already known to the bot by some other means.
+    :param chat_id: Identifier of the shared chat. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier. The bot may not have access to the chat and could be unable to use this identifier, unless the chat is already known to the bot by some other means.
     :type chat_id: :obj:`int`
 
     :param title: Optional. Title of the chat, if the title was requested by the bot
@@ -9492,16 +9492,16 @@ class InputSticker(JsonSerializable):
 
     Telegram documentation: https://core.telegram.org/bots/api#inputsticker
 
-    :param sticker: The added sticker. Pass a file_id as a String to send a file that already exists on the Telegram servers, pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data. Animated and video stickers can't be uploaded via HTTP URL.
+    :param sticker: The added sticker. Pass a file_id as a String to send a file that already exists on the Telegram servers, pass an HTTP URL as a String for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new file using multipart/form-data under <file_attach_name> name. Animated and video stickers can't be uploaded via HTTP URL.
     :type sticker: :obj:`str` or :obj:`telebot.types.InputFile`
 
-    :param emoji_list: One or more(up to 20) emoji(s) corresponding to the sticker
+    :param emoji_list: List of 1-20 emoji associated with the sticker
     :type emoji_list: :obj:`list` of :obj:`str`
 
     :param mask_position: Optional. Position where the mask should be placed on faces. For “mask” stickers only.
     :type mask_position: :class:`telebot.types.MaskPosition`
 
-    :param keywords: Optional. List of 0-20 search keywords for the sticker with total length of up to 64 characters. For “regular” and “custom_emoji” stickers only.
+    :param keywords: Optional. List of 0-20 search keywords for the sticker with a total length of up to 64 characters. For “regular” and “custom_emoji” stickers only.
     :type keywords: :obj:`list` of :obj:`str`
 
     :param format: 	Format of the added sticker, must be one of “static” for a .WEBP or .PNG image, “animated” for a .TGS animation, “video” for a WEBM video
@@ -9641,7 +9641,7 @@ class InlineQueryResultsButton(JsonSerializable):
     :param text: Label text on the button
     :type text: :obj:`str`
 
-    :param web_app: Optional. Description of the Web App that will be launched when the user presses the button. The Web App will be able to switch back to the inline mode using the method web_app_switch_inline_query inside the Web App.
+    :param web_app: Optional. Description of the Web App that will be launched when the user presses the button. The Web App will be able to switch back to the inline mode using the method switchInlineQuery inside the Web App.
     :type web_app: :class:`telebot.types.WebAppInfo`
 
     :param start_parameter: Optional. Deep-linking parameter for the /start message sent to the bot when a user presses the button. 1-64 characters, only A-Z, a-z, 0-9, _ and - are allowed.     Example: An inline bot that sends YouTube videos can ask the user to connect the bot to their YouTube account to adapt search results accordingly. To do this, it displays a 'Connect your YouTube account' button above the results, or even before showing any. The user presses the button, switches to a private chat with the bot and, in doing so, passes a start parameter that instructs the bot to return an OAuth link. Once done, the bot can offer a switch_inline button so that the user can easily return to the chat where they wanted to use the bot's inline capabilities.
@@ -10358,7 +10358,7 @@ class Giveaway(JsonDeserializable):
     :param winners_selection_date: Point in time (Unix timestamp) when winners of the giveaway will be selected
     :type winners_selection_date: :obj:`int`
 
-    :param winner_count: The number of users which are supposed to be selected as winners of the giveaway
+    :param winner_count: The number of users who are supposed to be selected as winners of the giveaway
     :type winner_count: :obj:`int`
 
     :param only_new_members: Optional. True, if only users who join the chats after the giveaway started should be eligible to win
@@ -10367,7 +10367,7 @@ class Giveaway(JsonDeserializable):
     :param has_public_winners: Optional. True, if the list of giveaway winners will be visible to everyone
     :type has_public_winners: :obj:`bool`
 
-    :param prize_description: Optional. Description of additional giveaway prize
+    :param prize_description: Optional. Description of an additional giveaway prize
     :type prize_description: :obj:`str`
 
     :param country_codes: Optional. A list of two-letter ISO 3166-1 alpha-2 country codes indicating the countries from which eligible users for the giveaway must come. If empty, then all users can participate in the giveaway. Users with a phone number that was bought on Fragment can always participate in giveaways.
@@ -10442,7 +10442,7 @@ class GiveawayWinners(JsonDeserializable):
     :param was_refunded: Optional. True, if the giveaway was canceled because the payment for it was refunded
     :type was_refunded: :obj:`bool`
 
-    :param prize_description: Optional. Description of additional giveaway prize
+    :param prize_description: Optional. Description of an additional giveaway prize
     :type prize_description: :obj:`str`
 
     :param prize_star_count: Optional. The number of Telegram Stars that were split between giveaway winners; for Telegram Star giveaways only
@@ -10672,7 +10672,7 @@ class ReplyParameters(JsonDeserializable, JsonSerializable):
     :param quote_entities: Optional. A JSON-serialized list of special entities that appear in the quote. It can be specified instead of quote_parse_mode.
     :type quote_entities: :obj:`list` of :class:`MessageEntity`
 
-    :param quote_rich_texts: Optional. A JSON-serialized list of quoted parts of the rich message to be replied to. Must contain one element for each quoted text of the message in the order of their appearance. Each of the following is a separate quoted text: the text of a paragraph, a heading, a preformatted block, a footer, or a mathematical expression; the text and the credit of a block quotation or a pull quotation; the summary of a details block; the caption and each cell of a table; the text and the credit of a caption of a media block, a collage, a slideshow, or a map. Texts of blocks nested in lists, block quotations, details, collages, and slideshows are separate quoted texts too. The first and the last elements can contain only a part of the corresponding text; all other elements must contain the whole text. Formatting of the quoted parts must be kept, and rich texts must be nested in the same way as in the message received from the server. Mathematical expressions must be quoted entirely. Buttons in RichBlockButtons, anchors and dividers can't be quoted. Up to 32 quoted texts with total length up to 1024 characters can be specified. Only plain text, RichTextBold, RichTextItalic, RichTextUnderline, RichTextStrikethrough, RichTextSpoiler, RichTextSubscript, RichTextSuperscript, RichTextDateTime, RichTextCustomEmoji, RichTextMathematicalExpression, and arrays of them are kept in the quote; other rich text types are replaced with their text. If non-empty, then quote, quote_parse_mode and quote_entities are ignored.
+    :param quote_rich_texts: Optional. A JSON-serialized list of quoted parts of the rich message to be replied to. Must contain one element for each quoted text of the message in the order of their appearance. Each of the following is a separate quoted text: the text of a paragraph, a heading, a preformatted block, a footer, or a mathematical expression; the text and the credit of a block quotation or a pull quotation; the summary of a details block; the caption and each cell of a table; the text and the credit of a caption of a media block, a collage, a slideshow, or a map. Texts of blocks nested in lists, block quotations, details, collages, and slideshows are separate quoted texts too. The first and the last elements can contain only a part of the corresponding text; all other elements must contain the whole text. Formatting of the quoted parts must be kept, and rich texts must be nested in the same way as in the message received from the server. Mathematical expressions must be quoted entirely. Buttons in RichBlockButtons, anchors and dividers can't be quoted. Up to 32 quoted texts with a total length of up to 1024 characters can be specified. Only plain text, RichTextBold, RichTextItalic, RichTextUnderline, RichTextStrikethrough, RichTextSpoiler, RichTextSubscript, RichTextSuperscript, RichTextDateTime, RichTextCustomEmoji, RichTextMathematicalExpression, and arrays of them are kept in the quote; other rich text types are replaced with their text. If non-empty, then quote, quote_parse_mode and quote_entities are ignored.
     :type quote_rich_texts: :obj:`list` of :class:`RichText`
 
     :param quote_position: Optional. Position of the quote in the original message in UTF-16 code units. For quotes from rich messages, it is the position in the text formed by joining plain texts of all quotable texts of the message, separated by line feeds.
@@ -10914,7 +10914,7 @@ class ChatBoostSourceGiftCode(ChatBoostSource):
     :param source: Source of the boost, always “gift_code”
     :type source: :obj:`str`
 
-    :param user: User for which the gift code was created
+    :param user: User for whom the gift code was created
     :type user: :class:`User`
 
     :return: Instance of the class
@@ -11140,7 +11140,7 @@ class BusinessConnection(JsonDeserializable):
     :param user: Business account user that created the business connection
     :type user: :class:`User`
 
-    :param user_chat_id: Identifier of a private chat with the user who created the business connection. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type are safe for storing this identifier.
+    :param user_chat_id: Identifier of a private chat with the user who created the business connection. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier.
     :type user_chat_id: :obj:`int`
 
     :param date: Date the connection was established in Unix time
@@ -11959,19 +11959,19 @@ class TransactionPartnerUser(TransactionPartner):
     :param user: Information about the user
     :type user: :class:`User`
 
-    :param affiliate: Optional. Information about the affiliate that received a commission via this transaction. Available only for “invoice_payment” and “paid_media_payment” transactions.
+    :param affiliate: Optional. Information about the affiliate that received a commission via this transaction. Can be available only for “invoice_payment” and “paid_media_payment” transactions.
     :type affiliate: :class:`AffiliateInfo`
 
-    :param invoice_payload: Optional. Bot-specified invoice payload. Available only for “invoice_payment” transactions.
+    :param invoice_payload: Optional. Bot-specified invoice payload. Can be available only for “invoice_payment” transactions.
     :type invoice_payload: :obj:`str`
 
-    :param subscription_period: Optional. The duration of the paid subscription. Available only for “invoice_payment” transactions.
+    :param subscription_period: Optional. The duration of the paid subscription. Can be available only for “invoice_payment” transactions.
     :type subscription_period: :obj:`int`
 
     :param paid_media: Optional. Information about the paid media bought by the user, for “paid_media_payment” transactions only.
     :type paid_media: :obj:`list` of :class:`PaidMedia`
 
-    :param paid_media_payload: Optional. Bot-specified paid media payload. Available only for “paid_media_payment” transactions.
+    :param paid_media_payload: Optional. Bot-specified paid media payload. Can be available only for “paid_media_payment” transactions.
     :type paid_media_payload: :obj:`str`
 
     :param gift: Optional. The gift sent to the user by the bot, for “gift_purchase” transactions only.
@@ -12067,10 +12067,10 @@ class StarTransaction(JsonDeserializable):
 
     Telegram documentation: https://core.telegram.org/bots/api#startransaction
 
-    :param id: Unique identifier of the transaction. Coincides with the identifer of the original transaction for refund transactions. Coincides with SuccessfulPayment.telegram_payment_charge_id for successful incoming payments from users.
+    :param id: Unique identifier of the transaction. Coincides with the identifier of the original transaction for refund transactions. Coincides with SuccessfulPayment.telegram_payment_charge_id for successful incoming payments from users.
     :type id: :obj:`str`
 
-    :param amount: Number of Telegram Stars transferred by the transaction
+    :param amount: Integer amount of Telegram Stars transferred by the transaction
     :type amount: :obj:`int`
 
     :param nanostar_amount: Optional. The number of 1/1000000000 shares of Telegram Stars transferred by the transaction; from 0 to 999999999
@@ -12422,7 +12422,7 @@ class InputPaidMediaVideo(InputPaidMedia):
     :param media: File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name.
     :type media: :obj:`str` or :class:`telebot.types.InputFile`
 
-    :param thumbnail: Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>.
+    :param thumbnail: Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>.
     :type thumbnail: :class:`telebot.types.InputFile`
 
     :param cover: Optional. Cover for the video in the message. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name.
@@ -13605,7 +13605,7 @@ class UniqueGift(JsonDeserializable):
     :param is_from_blockchain: Optional. True, if the gift is assigned from the TON blockchain and can't be resold or transferred in Telegram
     :type is_from_blockchain: :obj:`bool`
 
-    :param is_premium: Optional. True, if the original regular gift was exclusively purchaseable by Telegram Premium subscribers
+    :param is_premium: Optional. True, if the original regular gift was exclusively purchasable by Telegram Premium subscribers
     :type is_premium: :obj:`bool`
 
     :param is_burned: Optional. True, if the gift was used to craft another gift and isn't available anymore
@@ -14064,7 +14064,7 @@ class StoryAreaTypeSuggestedReaction(StoryAreaType):
     :param is_dark: Optional. Pass True if the reaction area has a dark background
     :type is_dark: :obj:`bool`
 
-    :param is_flipped: Optional. Pass True if reaction area corner is flipped
+    :param is_flipped: Optional. Pass True if the reaction area corner is flipped
     :type is_flipped: :obj:`bool`
 
     :return: Instance of the class
@@ -14125,7 +14125,7 @@ class StoryAreaTypeWeather(StoryAreaType):
     :param type: Type of the area, always “weather”
     :type type: :obj:`str`
 
-    :param temperature: Temperature, in degree Celsius
+    :param temperature: Temperature, in degrees Celsius
     :type temperature: :obj:`float`
 
     :param emoji: Emoji representing the weather
@@ -14790,7 +14790,7 @@ class DirectMessagesTopic(JsonDeserializable):
 
     Telegram documentation: https://core.telegram.org/bots/api#directmessagestopic
 
-    :param topic_id: Unique identifier of the topic. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type are safe for storing this identifier.
+    :param topic_id: Unique identifier of the topic. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier.
     :type topic_id: :obj:`int`
 
     :param user: Optional. Information about the user that created the topic. Currently, it is always present
@@ -14854,7 +14854,7 @@ class SuggestedPostParameters(JsonSerializable):
     :param price: Optional. Proposed price for the post. If the field is omitted, then the post is unpaid.
     :type price: :class:`SuggestedPostPrice`
 
-    :param send_date: Optional. Proposed send date of the post. If specified, then the date must be between 300 second and 2678400 seconds (30 days) in the future. If the field is omitted, then the post can be published at any time within 30 days at the sole discretion of the user who approves it.
+    :param send_date: Optional. Proposed send date of the post. If specified, then the date must be between 300 seconds and 2678400 seconds (30 days) in the future. If the field is omitted, then the post can be published at any time within 30 days at the sole discretion of the user who approves it.
     :type send_date: :obj:`int`
 
     :return: Instance of the class
@@ -15105,7 +15105,7 @@ class UserRating(JsonDeserializable):
 
     Telegram documentation: https://core.telegram.org/bots/api#userrating
 
-    :param level: Current level of the user, indicating their reliability when purchasing digital goods and services. A higher level suggests a more trustworthy customer; a negative level is likely reason for concern.
+    :param level: Current level of the user, indicating their reliability when purchasing digital goods and services. A higher level suggests a more trustworthy customer; a negative level is likely a reason for concern.
     :type level: :obj:`int`
 
     :param rating: Numerical value of the user's rating; the higher the rating, the better
@@ -15202,7 +15202,7 @@ class VideoQuality(JsonDeserializable):
     :param codec: Codec that was used to encode the video, for example, “h264”, “h265”, or “av01”
     :type codec: :obj:`str`
 
-    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.
+    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.
     :type file_size: :obj:`int`
 
     :return: Instance of the class
@@ -15266,7 +15266,7 @@ class KeyboardButtonRequestManagedBot(JsonSerializable):
     :param suggested_name: Optional. Suggested name for the bot
     :type suggested_name: :obj:`str`
 
-    :param suggested_username: Optional. Suggested username for the bot. The username must end with “bot”. If the user creating the bot has a Telegram Premium subscription, then the username can also end with “agent”, “ai”, “app”, “game”, or “gay”; in this case, the username will be assigned to the bot as a secondary username, and a regular username ending with “bot” will be assigned to the bot automatically. Users with a Telegram Premium subscription can assign such secondary usernames to up to 2 owned bots.
+    :param suggested_username: Optional. Suggested username for the bot. The username must end with “bot”. If the user creating the bot has a Telegram Premium subscription, then the username can also end with “agent”, “ai”, “app”, “game”, or “gay”; in this case, the username will be assigned to the bot as a secondary username, and a regular username ending with “bot” will be assigned to the bot automatically.
     :type suggested_username: :obj:`str`
 
     :return: Instance of the class
@@ -15323,7 +15323,7 @@ class ManagedBotUpdated(JsonDeserializable):
     :param user: User that created the bot
     :type user: :class:`User`
 
-    :param bot: Information about the bot. Token of the bot can be fetched using the method getManagedBotToken.
+    :param bot: Information about the bot. The token of the bot can be fetched using the method getManagedBotToken.
     :type bot: :class:`User`
 
     :return: Instance of the class
@@ -15629,7 +15629,7 @@ class LivePhoto(JsonDeserializable):
     :param mime_type: Optional. MIME type of the file as defined by the sender
     :type mime_type: :obj:`str`
 
-    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.
+    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.
     :type file_size: :obj:`int`
 
     :return: Instance of the class
@@ -16648,7 +16648,7 @@ class RichTextAnchorLink(RichText):
     :param text: The link text
     :type text: :class:`RichText`
 
-    :param anchor_name: The name of the anchor. If the name is empty, then the link brings back to the top of the message.
+    :param anchor_name: The name of the anchor. If the name is empty, then the link brings the user back to the top of the message.
     :type anchor_name: :obj:`str`
 
     :return: Instance of the class
@@ -17640,7 +17640,7 @@ class RichBlockThinking(RichBlock):
     :param type: Type of the block, always “thinking”
     :type type: :obj:`str`
 
-    :param text: Text of the block. See https://t.me/addemoji/AIActions for examples of custom emoji, which are recommended for usage in the block.
+    :param text: Text of the block. See https://t.me/addemoji/AIActions for examples of custom emoji that are recommended for usage in the block.
     :type text: :class:`RichText`
 
     :return: Instance of the class
@@ -19061,7 +19061,7 @@ class Community(JsonDeserializable):
 
     Telegram documentation: https://core.telegram.org/bots/api#community
 
-    :param id: Unique identifier for this community. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this identifier.
+    :param id: Unique identifier for this community. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this identifier.
     :type id: :obj:`int`
 
     :param name: Name of the community
