@@ -326,62 +326,21 @@ def test_json_user():
 
 
 def test_json_chat():
-        json_str = r'{"id": 12345, "type": "private", "title": "Test Chat", "username": "@testchat", "first_name": "John", "last_name": "Doe", "photo": {"small_file_id": "s", "small_file_unique_id": "su", "big_file_id": "b", "big_file_unique_id": "bu"}, "bio": "bio text", "has_private_forwards": true, "description": "chat description", "invite_link": "https://t.me/joinchat/ABC", "pinned_message": {"message_id": 1, "date": 1682189507, "chat": {"id": 1, "type": "private"}, "from": {"id": 1, "is_bot": false, "first_name": "User"}, "text": "pinned"}, "permissions": {"can_send_messages": true, "can_send_audios": true, "can_send_documents": true, "can_send_photos": true, "can_send_videos": true, "can_send_video_notes": true, "can_send_voice_notes": true, "can_send_polls": true, "can_send_other_messages": true, "can_add_web_page_previews": true, "can_change_info": true, "can_invite_users": true, "can_pin_messages": true, "can_manage_topics": true}, "slow_mode_delay": 30, "message_auto_delete_time": 86400, "has_protected_content": true, "sticker_set_name": "TestStickerSet", "can_set_sticker_set": false, "linked_chat_id": 2, "location": {"chat": {"id": 1, "type": "supergroup", "title": "Loc"}, "location": {"latitude": 50.45, "longitude": 30.52}, "address": "Main St"}, "join_to_send_messages": false, "join_by_request": true, "has_restricted_voice_and_video_messages": false, "is_forum": true, "max_reaction_count": 10, "active_usernames": ["test"], "emoji_status_custom_emoji_id": "custom_emoji", "has_hidden_members": false, "has_aggressive_anti_spam_enabled": false, "emoji_status_expiration_date": 1682275907, "available_reactions": ["emoji", "custom_emoji"], "accent_color_id": 1, "background_custom_emoji_id": "bg_emoji", "profile_accent_color_id": 2, "profile_background_custom_emoji_id": "profile_bg", "has_visible_history": true, "unrestrict_boost_count": 5, "custom_emoji_sticker_set_name": "custom_stickers", "business_intro": {"title": "Business", "description": "Business desc", "has_visible_history": true}, "business_location": {"address": "New York, NY", "has_active_address": true}, "business_opening_hours": {"time_zone_name": "America/New_York", "opening_hours": [{"opening_minute": 540, "closing_minute": 1020, "day_of_week": 1, "is_recurring": true}]}, "personal_chat": {"id": 3, "type": "private", "title": "Personal"}, "birthdate": {"day": "15", "month": "6"}, "can_send_paid_media": true, "accepted_gift_types": {"unlimited_gifts": false, "limited_gifts": false, "unique_gifts": true, "premium_subscription": false, "gifts_from_channels": false}, "is_direct_messages": true, "parent_chat": {"id": 4, "type": "supergroup", "title": "Parent"}, "rating": {"level": "test", "rating": "test", "current_level_rating": "test"}, "paid_message_star_count": 5, "first_profile_audio": {"file_id": "fa1", "file_unique_id": "fa1u", "duration": 30, "mime_type": "audio/ogg"}, "unique_gift_colors": {"model_custom_emoji_id": 1, "symbol_custom_emoji_id": 1, "light_theme_main_color": 333333, "light_theme_other_colors": [444444], "dark_theme_main_color": 555555, "dark_theme_other_colors": [666666]}, "guard_bot": {"id": 2, "is_bot": true, "first_name": "GuardBot"}, "community": {"id": 5, "name": "Community"}}'
-        result = types.Chat.de_json(json_str)
-        assert isinstance(result, types.Chat)
-        assert result.id == 12345
-        assert result.type == 'private'
-        assert result.title == 'Test Chat'
-        assert result.username == "@testchat"
-        assert result.first_name == "John"
-        assert result.last_name == "Doe"
-        assert isinstance(result.photo, types.ChatPhoto)
-        assert result.bio == "bio text"
-        assert result.has_private_forwards == True
-        assert result.description == "chat description"
-        assert result.invite_link == "https://t.me/joinchat/ABC"
-        assert isinstance(result.pinned_message, types.Message)
-        assert isinstance(result.permissions, types.ChatPermissions)
-        assert result.slow_mode_delay == 30
-        assert result.message_auto_delete_time == 86400
-        assert result.has_protected_content == True
-        assert result.sticker_set_name == "TestStickerSet"
-        assert result.can_set_sticker_set == False
-        assert result.linked_chat_id == 2
-        assert isinstance(result.location, types.ChatLocation)
-        assert result.join_to_send_messages == False
-        assert result.join_by_request == True
-        assert result.has_restricted_voice_and_video_messages == False
-        assert result.is_forum == True
-        assert result.max_reaction_count == 10
-        assert isinstance(result.active_usernames, list)
-        assert result.emoji_status_custom_emoji_id == "custom_emoji"
-        assert result.has_hidden_members == False
-        assert result.has_aggressive_anti_spam_enabled == False
-        assert result.emoji_status_expiration_date == 1682275907
-        assert isinstance(result.available_reactions, list)
-        assert result.accent_color_id == 1
-        assert result.background_custom_emoji_id == "bg_emoji"
-        assert result.profile_accent_color_id == 2
-        assert result.profile_background_custom_emoji_id == "profile_bg"
-        assert result.has_visible_history == True
-        assert result.unrestrict_boost_count == 5
-        assert result.custom_emoji_sticker_set_name == "custom_stickers"
-        assert isinstance(result.business_intro, types.BusinessIntro)
-        assert isinstance(result.business_location, types.BusinessLocation)
-        assert isinstance(result.business_opening_hours, types.BusinessOpeningHours)
-        assert isinstance(result.personal_chat, types.Chat)
-        assert isinstance(result.birthdate, types.Birthdate)
-        assert result.can_send_paid_media == True
-        assert isinstance(result.accepted_gift_types, types.AcceptedGiftTypes)
-        assert result.is_direct_messages == True
-        assert isinstance(result.parent_chat, types.Chat)
-        assert isinstance(result.rating, types.UserRating)
-        assert result.paid_message_star_count == 5
-        assert isinstance(result.unique_gift_colors, types.UniqueGiftColors)
-        assert isinstance(result.first_profile_audio, types.Audio)
-        assert isinstance(result.guard_bot, types.User)
-        assert isinstance(result.community, types.Community)
+    payload = {
+        'id': -12345,
+        'type': 'supergroup',
+        'title': 'Test Chat',
+        'username': 'testchat',
+        'first_name': 'John',
+        'last_name': 'Doe',
+        'is_forum': True,
+        'is_direct_messages': False,
+    }
+    result = types.Chat.de_json(json.dumps(dict(payload, accent_color_id=1)))
+
+    assert type(result) is types.Chat
+    assert not isinstance(result, types.ChatFullInfo)
+    assert vars(result) == payload
 
 
 # NOTE: Message has internal fields that are not covered by de_json tests:
@@ -3035,6 +2994,93 @@ def test_json_uniquegiftsymbol():
 # update types (message_update, callback_query_update, etc.). Its __init__
 # only contains 'update_id' in practice; other 'update_type' fields are
 # handled by subclasses. Full field coverage is intentionally not required.
+@pytest.mark.parametrize('missing', ['accent_color_id', 'max_reaction_count', 'accepted_gift_types'])
+def test_chat_full_info_requires_full_chat_fields(missing):
+    fields = {
+        'id': 1,
+        'type': 'private',
+        'accent_color_id': 0,
+        'max_reaction_count': 0,
+        'accepted_gift_types': types.AcceptedGiftTypes(False, False, False, False, False),
+    }
+    del fields[missing]
+
+    with pytest.raises(TypeError, match=missing):
+        types.ChatFullInfo(**fields)
+
+
+def test_chat_accepts_short_api_payload():
+    chat = types.Chat.de_json({'id': 1, 'type': 'private'})
+
+    assert chat.id == 1
+    assert chat.type == 'private'
+    assert chat.title is None
+    assert chat.is_forum is None
+    assert chat.is_direct_messages is None
+
+
+def test_chat_full_info_accepts_required_fields_first():
+    gift_types = types.AcceptedGiftTypes(False, False, False, False, False)
+
+    chat = types.ChatFullInfo(1, 'private', 0, 0, gift_types, 'Title')
+
+    assert chat.accent_color_id == chat.max_reaction_count == 0
+    assert chat.accepted_gift_types is gift_types
+    assert chat.title == 'Title'
+
+
+def test_chat_accepts_positional_title():
+    assert types.Chat(1, 'private', 'Title').title == 'Title'
+
+
+@pytest.mark.parametrize('name', ['photo', 'accepted_gift_types', 'can_send_gift', 'share_theme'])
+def test_chat_warns_when_accessing_removed_full_info_fields(name, caplog):
+    chat = types.Chat(1, 'private')
+
+    with caplog.at_level('WARNING', logger='TeleBot'):
+        assert getattr(chat, name) is None
+    assert name not in vars(chat)
+    assert len(caplog.records) == 1
+    assert name in caplog.text
+    assert 'get_chat()' in caplog.text
+
+
+def test_chat_unknown_attribute_raises_without_deprecation_warning(caplog):
+    chat = types.Chat(1, 'private')
+
+    with caplog.at_level('WARNING', logger='TeleBot'):
+        with pytest.raises(AttributeError, match='unknown_field'):
+            chat.unknown_field
+    assert not caplog.records
+
+
+def test_update_constructor_accepts_only_update_id():
+    update = types.Update(42)
+
+    assert update.update_id == 42
+    assert update.message is None
+    assert update.edited_message is None
+    assert update.shared_widget_query is None
+
+
+@pytest.mark.parametrize('field', ['message', 'edited_message', 'guest_message'])
+def test_update_de_json_parses_only_present_message_field(field):
+    payload = {
+        'update_id': 42,
+        field: {'message_id': 1, 'date': 1, 'chat': {'id': 2, 'type': 'private'}},
+        'future_field': 'ignored',
+    }
+
+    update = types.Update.de_json(payload)
+
+    assert update.update_id == 42
+    assert isinstance(getattr(update, field), types.Message)
+    assert getattr(update, field).message_id == 1
+    assert all(getattr(update, other) is None
+               for other in ('message', 'edited_message', 'guest_message') if other != field)
+    assert isinstance(payload[field], dict)
+
+
 def test_json_update():
     json_str = r'{"update_id": 1}'
     result = types.Update.de_json(json_str)

@@ -43,10 +43,11 @@ def assert_wallet_card(card):
     assert attribute.value == 'Blue'
 
 
-def test_chat_full_info_wallet_card(wallet_card):
-    chat = types.ChatFullInfo.de_json({'id': 2, 'type': 'private', 'ton_wallet_card': wallet_card})
+def test_chat_full_info_wallet_card(wallet_card, chat_full_info_required_fields):
+    payload = {'id': 2, 'type': 'private', **chat_full_info_required_fields}
+    chat = types.ChatFullInfo.de_json(dict(payload, ton_wallet_card=wallet_card))
     assert_wallet_card(chat.ton_wallet_card)
-    assert types.ChatFullInfo.de_json({'id': 2, 'type': 'private'}).ton_wallet_card is None
+    assert types.ChatFullInfo.de_json(payload).ton_wallet_card is None
 
 
 @pytest.mark.parametrize('update_type', ['widget_query', 'shared_widget_query'])

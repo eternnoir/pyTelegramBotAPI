@@ -7,9 +7,10 @@ from telebot import TeleBot, apihelper, asyncio_helper, types
 from telebot.async_telebot import AsyncTeleBot
 
 
-def test_chat_full_info_emoji_share_theme():
+def test_chat_full_info_emoji_share_theme(chat_full_info_required_fields):
     chat = types.ChatFullInfo.de_json({
         'id': 1, 'type': 'private',
+        **chat_full_info_required_fields,
         'share_theme': {
             'type': 'emoji',
             'emojis': [
@@ -42,13 +43,14 @@ def test_emoji_type_unknown():
         types.EmojiType.de_json({'type': 'unknown'})
 
 
-def test_chat_full_info_unique_gift_share_theme():
+def test_chat_full_info_unique_gift_share_theme(chat_full_info_required_fields):
     sticker = {
         'file_id': 's', 'file_unique_id': 'su', 'type': 'regular',
         'width': 512, 'height': 512, 'is_animated': False, 'is_video': False,
     }
     chat = types.ChatFullInfo.de_json({
         'id': -1001, 'type': 'channel',
+        **chat_full_info_required_fields,
         'share_theme': {
             'type': 'unique_gift',
             'gift': {
@@ -69,8 +71,8 @@ def test_chat_full_info_unique_gift_share_theme():
     assert isinstance(chat.share_theme.gift.model.sticker, types.Sticker)
 
 
-def test_chat_full_info_default_share_theme():
-    chat = types.ChatFullInfo.de_json({'id': -1001, 'type': 'supergroup'})
+def test_chat_full_info_default_share_theme(chat_full_info_required_fields):
+    chat = types.ChatFullInfo.de_json({'id': -1001, 'type': 'supergroup', **chat_full_info_required_fields})
     assert chat.share_theme is None
 
 

@@ -212,51 +212,101 @@ class Update(JsonDeserializable):
     @classmethod
     def de_json(cls, json_string):
         if json_string is None: return None
-        obj = cls.check_json(json_string, dict_copy=False)
-        update_id = obj['update_id']
-        message = Message.de_json(obj.get('message'))
-        edited_message = Message.de_json(obj.get('edited_message'))
-        channel_post = Message.de_json(obj.get('channel_post'))
-        edited_channel_post = Message.de_json(obj.get('edited_channel_post'))
-        inline_query = InlineQuery.de_json(obj.get('inline_query'))
-        chosen_inline_result = ChosenInlineResult.de_json(obj.get('chosen_inline_result'))
-        callback_query = CallbackQuery.de_json(obj.get('callback_query'))
-        shipping_query = ShippingQuery.de_json(obj.get('shipping_query'))
-        pre_checkout_query = PreCheckoutQuery.de_json(obj.get('pre_checkout_query'))
-        poll = Poll.de_json(obj.get('poll'))
-        poll_answer = PollAnswer.de_json(obj.get('poll_answer'))
-        my_chat_member = ChatMemberUpdated.de_json(obj.get('my_chat_member'))
-        chat_member = ChatMemberUpdated.de_json(obj.get('chat_member'))
-        chat_join_request = ChatJoinRequest.de_json(obj.get('chat_join_request'))
-        message_reaction = MessageReactionUpdated.de_json(obj.get('message_reaction'))
-        message_reaction_count = MessageReactionCountUpdated.de_json(obj.get('message_reaction_count'))
-        removed_chat_boost = ChatBoostRemoved.de_json(obj.get('removed_chat_boost'))
-        chat_boost = ChatBoostUpdated.de_json(obj.get('chat_boost'))
-        business_connection = BusinessConnection.de_json(obj.get('business_connection'))
-        business_message = Message.de_json(obj.get('business_message'))
-        edited_business_message = Message.de_json(obj.get('edited_business_message'))
-        deleted_business_messages = BusinessMessagesDeleted.de_json(obj.get('deleted_business_messages'))
-        purchased_paid_media = PaidMediaPurchased.de_json(obj.get('purchased_paid_media'))
-        managed_bot = ManagedBotUpdated.de_json(obj.get('managed_bot'))
-        guest_message = Message.de_json(obj.get('guest_message'))
-        subscription = BotSubscriptionUpdated.de_json(obj.get('subscription'))
-        stopped_message_generation = MessageGenerationStopped.de_json(obj.get('stopped_message_generation'))
-        widget_query = WidgetQuery.de_json(obj.get('widget_query'))
-        shared_widget_query = SharedWidgetQuery.de_json(obj.get('shared_widget_query'))
+        obj = cls.check_json(json_string)
+        if 'message' in obj:
+            obj['message'] = Message.de_json(obj['message'])
+        if 'edited_message' in obj:
+            obj['edited_message'] = Message.de_json(obj['edited_message'])
+        if 'channel_post' in obj:
+            obj['channel_post'] = Message.de_json(obj['channel_post'])
+        if 'edited_channel_post' in obj:
+            obj['edited_channel_post'] = Message.de_json(obj['edited_channel_post'])
+        if 'inline_query' in obj:
+            obj['inline_query'] = InlineQuery.de_json(obj['inline_query'])
+        if 'chosen_inline_result' in obj:
+            obj['chosen_inline_result'] = ChosenInlineResult.de_json(obj['chosen_inline_result'])
+        if 'callback_query' in obj:
+            obj['callback_query'] = CallbackQuery.de_json(obj['callback_query'])
+        if 'shipping_query' in obj:
+            obj['shipping_query'] = ShippingQuery.de_json(obj['shipping_query'])
+        if 'pre_checkout_query' in obj:
+            obj['pre_checkout_query'] = PreCheckoutQuery.de_json(obj['pre_checkout_query'])
+        if 'poll' in obj:
+            obj['poll'] = Poll.de_json(obj['poll'])
+        if 'poll_answer' in obj:
+            obj['poll_answer'] = PollAnswer.de_json(obj['poll_answer'])
+        if 'my_chat_member' in obj:
+            obj['my_chat_member'] = ChatMemberUpdated.de_json(obj['my_chat_member'])
+        if 'chat_member' in obj:
+            obj['chat_member'] = ChatMemberUpdated.de_json(obj['chat_member'])
+        if 'chat_join_request' in obj:
+            obj['chat_join_request'] = ChatJoinRequest.de_json(obj['chat_join_request'])
+        if 'message_reaction' in obj:
+            obj['message_reaction'] = MessageReactionUpdated.de_json(obj['message_reaction'])
+        if 'message_reaction_count' in obj:
+            obj['message_reaction_count'] = MessageReactionCountUpdated.de_json(obj['message_reaction_count'])
+        if 'removed_chat_boost' in obj:
+            obj['removed_chat_boost'] = ChatBoostRemoved.de_json(obj['removed_chat_boost'])
+        if 'chat_boost' in obj:
+            obj['chat_boost'] = ChatBoostUpdated.de_json(obj['chat_boost'])
+        if 'business_connection' in obj:
+            obj['business_connection'] = BusinessConnection.de_json(obj['business_connection'])
+        if 'business_message' in obj:
+            obj['business_message'] = Message.de_json(obj['business_message'])
+        if 'edited_business_message' in obj:
+            obj['edited_business_message'] = Message.de_json(obj['edited_business_message'])
+        if 'deleted_business_messages' in obj:
+            obj['deleted_business_messages'] = BusinessMessagesDeleted.de_json(obj['deleted_business_messages'])
+        if 'purchased_paid_media' in obj:
+            obj['purchased_paid_media'] = PaidMediaPurchased.de_json(obj['purchased_paid_media'])
+        if 'managed_bot' in obj:
+            obj['managed_bot'] = ManagedBotUpdated.de_json(obj['managed_bot'])
+        if 'guest_message' in obj:
+            obj['guest_message'] = Message.de_json(obj['guest_message'])
+        if 'subscription' in obj:
+            obj['subscription'] = BotSubscriptionUpdated.de_json(obj['subscription'])
+        if 'stopped_message_generation' in obj:
+            obj['stopped_message_generation'] = MessageGenerationStopped.de_json(obj['stopped_message_generation'])
+        if 'widget_query' in obj:
+            obj['widget_query'] = WidgetQuery.de_json(obj['widget_query'])
+        if 'shared_widget_query' in obj:
+            obj['shared_widget_query'] = SharedWidgetQuery.de_json(obj['shared_widget_query'])
+        return cls(**obj)
 
-        return cls(update_id, message, edited_message, channel_post, edited_channel_post, inline_query,
-                   chosen_inline_result, callback_query, shipping_query, pre_checkout_query, poll, poll_answer,
-                   my_chat_member, chat_member, chat_join_request, message_reaction, message_reaction_count,
-                   removed_chat_boost, chat_boost, business_connection, business_message, edited_business_message,
-                   deleted_business_messages, purchased_paid_media, managed_bot, guest_message, subscription,
-                   stopped_message_generation, widget_query, shared_widget_query)
-
-    def __init__(self, update_id, message, edited_message, channel_post, edited_channel_post, inline_query,
-                 chosen_inline_result, callback_query, shipping_query, pre_checkout_query, poll, poll_answer,
-                 my_chat_member, chat_member, chat_join_request, message_reaction, message_reaction_count,
-                 removed_chat_boost, chat_boost, business_connection, business_message, edited_business_message,
-                 deleted_business_messages, purchased_paid_media, managed_bot, guest_message, subscription,
-                 stopped_message_generation, widget_query, shared_widget_query):
+    def __init__(
+        self,
+        update_id: int,
+        message: Optional[Message] = None,
+        edited_message: Optional[Message] = None,
+        channel_post: Optional[Message] = None,
+        edited_channel_post: Optional[Message] = None,
+        inline_query: Optional[InlineQuery] = None,
+        chosen_inline_result: Optional[ChosenInlineResult] = None,
+        callback_query: Optional[CallbackQuery] = None,
+        shipping_query: Optional[ShippingQuery] = None,
+        pre_checkout_query: Optional[PreCheckoutQuery] = None,
+        poll: Optional[Poll] = None,
+        poll_answer: Optional[PollAnswer] = None,
+        my_chat_member: Optional[ChatMemberUpdated] = None,
+        chat_member: Optional[ChatMemberUpdated] = None,
+        chat_join_request: Optional[ChatJoinRequest] = None,
+        message_reaction: Optional[MessageReactionUpdated] = None,
+        message_reaction_count: Optional[MessageReactionCountUpdated] = None,
+        removed_chat_boost: Optional[ChatBoostRemoved] = None,
+        chat_boost: Optional[ChatBoostUpdated] = None,
+        business_connection: Optional[BusinessConnection] = None,
+        business_message: Optional[Message] = None,
+        edited_business_message: Optional[Message] = None,
+        deleted_business_messages: Optional[BusinessMessagesDeleted] = None,
+        purchased_paid_media: Optional[PaidMediaPurchased] = None,
+        managed_bot: Optional[ManagedBotUpdated] = None,
+        guest_message: Optional[Message] = None,
+        subscription: Optional[BotSubscriptionUpdated] = None,
+        stopped_message_generation: Optional[MessageGenerationStopped] = None,
+        widget_query: Optional[WidgetQuery] = None,
+        shared_widget_query: Optional[SharedWidgetQuery] = None,
+        **kwargs,
+    ):
         self.update_id: int = update_id
         self.message: Optional[Message] = message
         self.edited_message: Optional[Message] = edited_message
@@ -1021,6 +1071,8 @@ class ChatFullInfo(JsonDeserializable):
         return cls(**obj)
 
     def __init__(self, id: int, type: str,
+                 accent_color_id: int, max_reaction_count: int,
+                 accepted_gift_types: AcceptedGiftTypes,
                  title: Optional[str] = None, username: Optional[str] = None,
                  first_name: Optional[str] = None, last_name: Optional[str] = None,
                  photo: Optional[ChatPhoto] = None, bio: Optional[str] = None,
@@ -1038,8 +1090,6 @@ class ChatFullInfo(JsonDeserializable):
                  join_by_request: Optional[bool] = None,
                  has_restricted_voice_and_video_messages: Optional[bool] = None,
                  is_forum: Optional[bool] = None,
-                 accent_color_id: int = 0,
-                 max_reaction_count: int = 0,
                  active_usernames: Optional[List[str]] = None,
                  emoji_status_custom_emoji_id: Optional[str] = None,
                  has_hidden_members: Optional[bool] = None,
@@ -1057,7 +1107,6 @@ class ChatFullInfo(JsonDeserializable):
                  business_opening_hours: Optional[BusinessOpeningHours] = None,
                  personal_chat: Optional[Chat] = None, birthdate: Optional[Birthdate] = None,
                  can_send_paid_media: Optional[bool] = None,
-                 accepted_gift_types: AcceptedGiftTypes = None,
                  is_direct_messages: Optional[bool] = None, parent_chat: Optional[Chat] = None,
                  rating: Optional[UserRating] = None,
                  paid_message_star_count: Optional[int] = None,
@@ -1137,7 +1186,7 @@ class ChatFullInfo(JsonDeserializable):
         return False
 
 
-class Chat(ChatFullInfo):
+class Chat(JsonDeserializable):
     """
     This object represents a chat.
 
@@ -1161,7 +1210,7 @@ class Chat(ChatFullInfo):
     :param last_name: Optional. Last name of the other party in a private chat
     :type last_name: :obj:`str`
 
-    :param is_forum: Optional. True , if the supergroup chat is a forum (has topics enabled)
+    :param is_forum: Optional. True, if the supergroup chat is a forum (has topics enabled)
     :type is_forum: :obj:`bool`
 
     :param is_direct_messages: Optional. True, if the chat is the direct messages chat of a channel
@@ -1170,7 +1219,48 @@ class Chat(ChatFullInfo):
     :return: Instance of the class
     :rtype: :class:`telebot.types.Chat`
     """
-    pass
+    _deprecated_full_info_fields = frozenset({
+        'accent_color_id', 'accepted_gift_types', 'active_usernames', 'available_reactions',
+        'background_custom_emoji_id', 'bio', 'birthdate', 'business_intro',
+        'business_location', 'business_opening_hours', 'can_send_gift', 'can_send_paid_media',
+        'can_set_sticker_set', 'community', 'custom_emoji_sticker_set_name', 'description',
+        'emoji_status_custom_emoji_id', 'emoji_status_expiration_date', 'first_profile_audio',
+        'guard_bot', 'has_aggressive_anti_spam_enabled', 'has_hidden_members',
+        'has_private_forwards', 'has_protected_content', 'has_restricted_voice_and_video_messages',
+        'has_visible_history', 'invite_link', 'join_by_request', 'join_to_send_messages',
+        'linked_chat_id', 'location', 'max_reaction_count', 'message_auto_delete_time',
+        'paid_message_star_count', 'parent_chat', 'permissions', 'personal_chat', 'photo',
+        'pinned_message', 'profile_accent_color_id', 'profile_background_custom_emoji_id',
+        'rating', 'share_theme', 'slow_mode_delay', 'sticker_set_name', 'ton_wallet_card',
+        'unique_gift_colors', 'unrestrict_boost_count',
+    })
+
+    def __init__(self, id: int, type: str,
+                 title: Optional[str] = None, username: Optional[str] = None,
+                 first_name: Optional[str] = None, last_name: Optional[str] = None,
+                 is_forum: Optional[bool] = None, is_direct_messages: Optional[bool] = None,
+                 **kwargs):
+        self.id: int = id
+        self.type: str = type
+        self.title: Optional[str] = title
+        self.username: Optional[str] = username
+        self.first_name: Optional[str] = first_name
+        self.last_name: Optional[str] = last_name
+        self.is_forum: Optional[bool] = is_forum
+        self.is_direct_messages: Optional[bool] = is_direct_messages
+
+    def __getattr__(self, name):
+        if name in self._deprecated_full_info_fields:
+            log_deprecation_warning(
+                f'{name} is deprecated on Chat. Use get_chat() to obtain a ChatFullInfo object.'
+            )
+            return None
+        raise AttributeError(f'{type(self).__name__!r} object has no attribute {name!r}')
+
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        return cls(**cls.check_json(json_string))
 
 
 class MessageID(JsonDeserializable, ABC):
@@ -3723,7 +3813,7 @@ class CallbackQuery(JsonDeserializable):
     :type from_user: :class:`telebot.types.User`
 
     :param message: Optional. Message sent by the bot with the callback button that originated the query
-    :type message: :class:`telebot.types.Message` or :class:`telebot.types.InaccessibleMessage`
+    :type message: :data:`telebot.types.MaybeInaccessibleMessage`
 
     :param inline_message_id: Optional. Identifier of the message sent via the bot in inline mode, that originated the query. Can also be present for messages sent by the bot, depending on the parameter callback_query_mode of the method setMySettings.
     :type inline_message_id: :obj:`str`
