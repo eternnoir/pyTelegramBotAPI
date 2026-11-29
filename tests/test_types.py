@@ -40,17 +40,49 @@ def test_api_103_rich_blocks():
     })
     quotation = types.RichBlock.de_json({
         'type': 'expandable_blockquote',
-        'text': 'Quote',
+        'blocks': [{'type': 'paragraph', 'text': 'Quote'}],
     })
 
     assert isinstance(buttons, types.RichBlockButtons)
     assert buttons.buttons[0].callback_data == 'open'
     assert isinstance(quotation, types.RichBlockExpandableBlockQuotation)
-    assert quotation.text == 'Quote'
+    assert isinstance(quotation.blocks[0], types.RichBlockParagraph)
+    assert quotation.blocks[0].text == 'Quote'
     assert document.to_dict() == {
         'type': 'document',
         'document': {'type': 'document', 'media': 'document-id'},
     }
+
+
+def test_expandable_block_quotation_compatibility(monkeypatch):
+    warnings = []
+    monkeypatch.setattr(types, 'log_deprecation_warning', warnings.append)
+    bold = types.RichTextBold('Formatted')
+    for quotation, paragraph in (
+        (types.RichBlockExpandableBlockQuotation, types.RichBlockParagraph),
+        (types.InputRichBlockExpandableBlockQuotation, types.InputRichBlockParagraph),
+    ):
+        block = paragraph('Native')
+        assert quotation(block).blocks == [block]
+        assert not warnings
+        result = quotation(['Plain', block, bold], 'Author')
+        assert all(isinstance(item, paragraph) for item in result.blocks)
+        assert [item.text for item in result.blocks] == ['Plain', 'Native', bold]
+        assert result.blocks[1] is block
+        assert result.credit == 'Author'
+        assert len(warnings) == 2
+        warnings.clear()
+        assert quotation('Legacy', 'Author').blocks[0].text == 'Legacy'
+        assert len(warnings) == 1
+        warnings.clear()
+
+    quote = types.RichBlock.de_json({
+        'type': 'expandable_blockquote', 'credit': {'type': 'bold', 'text': 'Author'},
+        'blocks': [{'type': 'expandable_blockquote', 'blocks': [{'type': 'paragraph', 'text': 'Nested'}]}],
+    })
+    assert quote.credit.text == 'Author'
+    assert quote.blocks[0].blocks[0].text == 'Nested'
+    assert not warnings
 
 
 def test_api_103_new_optional_fields():

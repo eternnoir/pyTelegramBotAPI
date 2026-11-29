@@ -199,7 +199,6 @@ class TeleBot:
         # logs-related
         if colorful_logs:
             try:
-                # noinspection PyPackageRequirements
                 import coloredlogs
                 coloredlogs.install(logger=logger, level=logger.level)
             except ImportError:
@@ -1157,7 +1156,6 @@ class TeleBot:
 
     def _setup_change_detector(self, path_to_watch: str):
         try:
-            # noinspection PyPackageRequirements
             from watchdog.observers import Observer
             from telebot.ext.reloader import EventHandler
         except ImportError:

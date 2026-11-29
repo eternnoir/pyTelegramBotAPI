@@ -58,7 +58,6 @@ class ExceptionHandler:
     Class for handling exceptions while Polling
     """
 
-    # noinspection PyMethodMayBeStatic,PyUnusedLocal
     async def handle(self, exception):
         return False
 

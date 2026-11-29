@@ -3,7 +3,6 @@ import time
 from datetime import datetime
 
 try:
-    # noinspection PyPackageRequirements
     import ujson as json
 except ImportError:
     import json

@@ -18979,8 +18979,8 @@ class RichBlockExpandableBlockQuotation(RichBlock):
     :param type: Type of the block, always “expandable_blockquote”
     :type type: :obj:`str`
 
-    :param text: Content of the block
-    :type text: :class:`telebot.types.RichText`
+    :param blocks: Content of the block
+    :type blocks: :obj:`list` of :class:`telebot.types.RichBlock`
 
     :param credit: Optional. Credit of the block
     :type credit: :class:`telebot.types.RichText`
@@ -18988,9 +18988,16 @@ class RichBlockExpandableBlockQuotation(RichBlock):
     :return: Instance of the class
     :rtype: :class:`telebot.types.RichBlockExpandableBlockQuotation`
     """
-    def __init__(self, text: RichText, credit: Optional[RichText] = None, **kwargs):
+    def __init__(self, blocks: List[RichBlock], credit: Optional[RichText] = None, **kwargs):
         super().__init__(type='expandable_blockquote', **kwargs)
-        self.text: RichText = text
+        if not isinstance(blocks, list):
+            blocks = [blocks]
+        self.blocks: List[RichBlock] = []
+        for block in blocks:
+            if isinstance(block, (str, RichText)):
+                log_deprecation_warning('Passing text to an expandable block quotation is deprecated. Use List[RichBlock] instead.')
+                block = RichBlockParagraph(block)
+            self.blocks.append(block)
         self.credit: Optional[RichText] = credit
 
     @classmethod
@@ -18998,8 +19005,9 @@ class RichBlockExpandableBlockQuotation(RichBlock):
         if json_string is None:
             return None
         obj = cls.check_json(json_string)
-        obj['text'] = RichText.de_json(obj['text'])
-        obj['credit'] = RichText.de_json(obj['credit']) if obj.get('credit') else None
+        obj['blocks'] = [RichBlock.de_json(block) for block in obj['blocks']]
+        if 'credit' in obj:
+            obj['credit'] = RichText.de_json(obj['credit'])
         return cls(**obj)
 
 
@@ -19012,8 +19020,8 @@ class InputRichBlockExpandableBlockQuotation(InputRichBlock):
     :param type: Type of the block, always “expandable_blockquote”
     :type type: :obj:`str`
 
-    :param text: Content of the block
-    :type text: :class:`telebot.types.RichText`
+    :param blocks: Content of the block
+    :type blocks: :obj:`list` of :class:`telebot.types.InputRichBlock`
 
     :param credit: Optional. Credit of the block
     :type credit: :class:`telebot.types.RichText`
@@ -19021,14 +19029,21 @@ class InputRichBlockExpandableBlockQuotation(InputRichBlock):
     :return: Instance of the class
     :rtype: :class:`telebot.types.InputRichBlockExpandableBlockQuotation`
     """
-    def __init__(self, text: RichText, credit: Optional[RichText] = None, **kwargs):
+    def __init__(self, blocks: List[InputRichBlock], credit: Optional[RichText] = None, **kwargs):
         super().__init__(type='expandable_blockquote', **kwargs)
-        self.text: RichText = text
+        if not isinstance(blocks, list):
+            blocks = [blocks]
+        self.blocks: List[InputRichBlock] = []
+        for block in blocks:
+            if isinstance(block, (str, RichText)):
+                log_deprecation_warning('Passing text to an expandable block quotation is deprecated. Use List[InputRichBlock] instead.')
+                block = InputRichBlockParagraph(block)
+            self.blocks.append(block)
         self.credit: Optional[RichText] = credit
 
     def to_dict(self):
         data = super().to_dict()
-        data['text'] = RichText.richtext_to_dict(self.text)
+        data['blocks'] = [block.to_dict() for block in self.blocks]
         if self.credit is not None:
             data['credit'] = RichText.richtext_to_dict(self.credit)
         return data
