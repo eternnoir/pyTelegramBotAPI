@@ -33,24 +33,6 @@ def log_deprecation_warning(warning_message, logging_level=logging.WARNING):
         logger.log(logging_level, "".join(traceback.format_stack(limit=DEPRECATION_STACK_SHOW_DEPTH)))
 
 
-class JsonSerializable(object):
-    """
-    Subclasses of this class are guaranteed to be able to be converted to JSON format.
-    All subclasses of this class must override to_json.
-    """
-
-    def to_json(self):
-        """
-        Returns a JSON string representation of this class.
-
-        :meta private:
-
-        This function must be overridden by subclasses.
-        :return: a JSON formatted string.
-        """
-        raise NotImplementedError
-
-
 class Dictionaryable(object):
     """
     Subclasses of this class are guaranteed to be able to be converted to dictionary.
@@ -67,6 +49,18 @@ class Dictionaryable(object):
         :return: a DICT
         """
         raise NotImplementedError
+
+
+class JsonSerializable(Dictionaryable):
+    """Converts the dictionary representation of an object to JSON."""
+
+    def to_json(self):
+        """
+        Returns a JSON string representation of this class.
+
+        :meta private:
+        """
+        return json.dumps(self.to_dict())
 
 
 class JsonDeserializable(object):
@@ -480,7 +474,7 @@ class WebhookInfo(JsonDeserializable):
         self.allowed_updates: Optional[int] = allowed_updates
 
 
-class User(JsonDeserializable, Dictionaryable, JsonSerializable):
+class User(JsonDeserializable, JsonSerializable):
     """
     This object represents a Telegram user or bot.
 
@@ -604,9 +598,6 @@ class User(JsonDeserializable, Dictionaryable, JsonSerializable):
         if self.last_name:
             full_name += ' {0}'.format(self.last_name)
         return full_name
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         return {'id': self.id,
@@ -2229,7 +2220,7 @@ class Message(JsonDeserializable):
         return self.caption_entities if (self.caption_entities is not None) else self.entities
 
 
-class MessageEntity(Dictionaryable, JsonSerializable, JsonDeserializable):
+class MessageEntity(JsonSerializable, JsonDeserializable):
     """
     This object represents one special entity in a text message. For example, hashtags, usernames, URLs, etc.
 
@@ -2298,9 +2289,6 @@ class MessageEntity(Dictionaryable, JsonSerializable, JsonDeserializable):
         self.unix_time: Optional[int] = unix_time
         self.date_time_format: Optional[str] = date_time_format
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         return {"type": self.type,
                 "offset": self.offset,
@@ -2313,7 +2301,7 @@ class MessageEntity(Dictionaryable, JsonSerializable, JsonDeserializable):
                 "date_time_format": self.date_time_format}
 
 
-class Dice(JsonSerializable, Dictionaryable, JsonDeserializable):
+class Dice(JsonSerializable, JsonDeserializable):
     """
     This object represents an animated emoji that displays a random value.
 
@@ -2337,9 +2325,6 @@ class Dice(JsonSerializable, Dictionaryable, JsonDeserializable):
     def __init__(self, value: int, emoji: str, **kwargs):
         self.value: int = value
         self.emoji: str = emoji
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         return {'value': self.value,
@@ -2758,7 +2743,7 @@ class Contact(JsonDeserializable):
         self.vcard: Optional[str] = vcard
 
 
-class Location(JsonDeserializable, JsonSerializable, Dictionaryable):
+class Location(JsonDeserializable, JsonSerializable):
     """
     This object represents a point on the map.
 
@@ -2801,9 +2786,6 @@ class Location(JsonDeserializable, JsonSerializable, Dictionaryable):
         self.live_period: Optional[int] = live_period
         self.heading: Optional[int] = heading
         self.proximity_alert_radius: Optional[int] = proximity_alert_radius
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
@@ -2961,13 +2943,13 @@ class ForceReply(JsonSerializable):
         self.selective: Optional[bool] = selective
         self.input_field_placeholder: Optional[str] = input_field_placeholder
 
-    def to_json(self):
+    def to_dict(self):
         json_dict = {'force_reply': self.force_reply}
         if self.selective is not None:
             json_dict['selective'] = self.selective
         if self.input_field_placeholder:
             json_dict['input_field_placeholder'] = self.input_field_placeholder
-        return json.dumps(json_dict)
+        return json_dict
 
 
 # noinspection PyUnresolvedReferences
@@ -2991,11 +2973,11 @@ class ReplyKeyboardRemove(JsonSerializable):
         self.remove_keyboard: bool = remove_keyboard
         self.selective: Optional[bool] = selective
 
-    def to_json(self):
+    def to_dict(self):
         json_dict = {'remove_keyboard': self.remove_keyboard}
         if self.selective is not None:
             json_dict['selective'] = self.selective
-        return json.dumps(json_dict)
+        return json_dict
 
 
 class WebAppInfo(JsonDeserializable, Dictionaryable):
@@ -3145,7 +3127,7 @@ class ReplyKeyboardMarkup(JsonSerializable):
 
         return self.add(*args, row_width=self.max_row_keys)
 
-    def to_json(self):
+    def to_dict(self):
         json_dict = {'keyboard': self.keyboard}
         if self.one_time_keyboard is not None:
             json_dict['one_time_keyboard'] = self.one_time_keyboard
@@ -3159,7 +3141,7 @@ class ReplyKeyboardMarkup(JsonSerializable):
             json_dict['is_persistent'] = self.is_persistent
         if self.force_reply is not None:
             json_dict['force_reply'] = self.force_reply
-        return json.dumps(json_dict)
+        return json_dict
 
 
 class KeyboardButtonPollType(Dictionaryable):
@@ -3339,7 +3321,7 @@ class KeyboardButtonRequestChat(Dictionaryable):
         return data
 
 
-class KeyboardButton(Dictionaryable, JsonSerializable):
+class KeyboardButton(JsonSerializable):
     """
     This object represents one button of the reply keyboard. At most one of the fields other than text, icon_custom_emoji_id, and style must be used to specify the type of the button. For simple text buttons, String can be used instead of this object to specify the button text.
 
@@ -3408,9 +3390,6 @@ class KeyboardButton(Dictionaryable, JsonSerializable):
                 self.request_users = request_user
 
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         json_dict = {'text': self.text}
         if self.request_contact is not None:
@@ -3434,7 +3413,7 @@ class KeyboardButton(Dictionaryable, JsonSerializable):
         return json_dict
 
 
-class InlineKeyboardMarkup(Dictionaryable, JsonSerializable, JsonDeserializable):
+class InlineKeyboardMarkup(JsonSerializable, JsonDeserializable):
     """
     This object represents an inline keyboard that appears right next to the message it belongs to.
 
@@ -3548,9 +3527,6 @@ class InlineKeyboardMarkup(Dictionaryable, JsonSerializable, JsonDeserializable)
 
         return self.add(*args, row_width=self.max_row_keys)
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         json_dict = dict()
         json_dict['inline_keyboard'] = [[button.to_dict() for button in row] for row in self.inline_keyboard]
@@ -3564,7 +3540,7 @@ class InlineKeyboardMarkup(Dictionaryable, JsonSerializable, JsonDeserializable)
         return self.inline_keyboard
 
 
-class InlineKeyboardButton(Dictionaryable, JsonSerializable, JsonDeserializable):
+class InlineKeyboardButton(JsonSerializable, JsonDeserializable):
     """
     This object represents one button of an inline keyboard. Exactly one of the fields other than text, icon_custom_emoji_id, and style must be used to specify the type of the button.
 
@@ -3655,9 +3631,6 @@ class InlineKeyboardButton(Dictionaryable, JsonSerializable, JsonDeserializable)
         self.style: Optional[str] = style
         self.disabled: Optional[DisabledButton] = disabled
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         json_dict = {'text': self.text}
         if self.url:
@@ -3689,7 +3662,7 @@ class InlineKeyboardButton(Dictionaryable, JsonSerializable, JsonDeserializable)
         return json_dict
 
 
-class LoginUrl(Dictionaryable, JsonSerializable, JsonDeserializable):
+class LoginUrl(JsonSerializable, JsonDeserializable):
     """
     This object represents a parameter of the inline keyboard button used to automatically authorize a user. Serves as a great replacement for the Telegram Login Widget when the user is coming from Telegram. All the user needs to do is tap/click a button and confirm that they want to log in: Telegram apps support these buttons as of version 5.7.
 
@@ -3724,9 +3697,6 @@ class LoginUrl(Dictionaryable, JsonSerializable, JsonDeserializable):
         self.forward_text: Optional[str] = forward_text
         self.bot_username: Optional[str] = bot_username
         self.request_write_access: Optional[bool] = request_write_access
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         json_dict = {'url': self.url}
@@ -4452,7 +4422,7 @@ class ChatMemberBanned(ChatMember):
         self.until_date: int = until_date
 
 
-class ChatPermissions(JsonDeserializable, JsonSerializable, Dictionaryable):
+class ChatPermissions(JsonDeserializable, JsonSerializable):
     """
     Describes actions that a non-administrator user is allowed to take in a chat.
 
@@ -4558,9 +4528,6 @@ class ChatPermissions(JsonDeserializable, JsonSerializable, Dictionaryable):
             self.can_send_voice_notes: Optional[bool] = can_send_media_messages
 
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         json_dict = dict()
         if self.can_send_messages is not None:
@@ -4600,7 +4567,7 @@ class ChatPermissions(JsonDeserializable, JsonSerializable, Dictionaryable):
         return json_dict
 
 
-class BotCommand(JsonSerializable, JsonDeserializable, Dictionaryable):
+class BotCommand(JsonSerializable, JsonDeserializable):
     """
     This object represents a bot command.
 
@@ -4628,9 +4595,6 @@ class BotCommand(JsonSerializable, JsonDeserializable, Dictionaryable):
         self.command: str = command
         self.description: str = description
         self.is_ephemeral: Optional[bool] = is_ephemeral
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {'command': self.command, 'description': self.description}
@@ -4698,13 +4662,13 @@ class BotCommandScope(ABC, JsonSerializable):
         self.chat_id: Optional[Union[int, str]] = chat_id
         self.user_id: Optional[Union[int, str]] = user_id
 
-    def to_json(self):
+    def to_dict(self):
         json_dict = {'type': self.type}
         if self.chat_id:
             json_dict['chat_id'] = self.chat_id
         if self.user_id:
             json_dict['user_id'] = self.user_id
-        return json.dumps(json_dict)
+        return json_dict
 
 
 # noinspection PyUnresolvedReferences
@@ -5476,7 +5440,7 @@ class SentWebAppMessage(JsonDeserializable, Dictionaryable):
         return json_dict
 
 
-class InlineQueryResultBase(Dictionaryable, JsonSerializable, ABC):
+class InlineQueryResultBase(JsonSerializable, ABC):
     """
     Deprecated. Use `InlineQueryResult` instead.
     """
@@ -5537,9 +5501,6 @@ class InlineQueryResult(InlineQueryResultCachedBase, ABC):
         self.parse_mode: Optional[str] = parse_mode
         self.description: Optional[str] = description
         self.show_caption_above_media: Optional[bool] = show_caption_above_media
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         json_dict = {
@@ -7056,7 +7017,7 @@ class GameHighScore(JsonDeserializable):
 # Payments
 
 
-class LabeledPrice(JsonSerializable, Dictionaryable):
+class LabeledPrice(JsonSerializable):
     """
     This object represents a portion of the price for goods or services.
 
@@ -7079,9 +7040,6 @@ class LabeledPrice(JsonSerializable, Dictionaryable):
         return {
             'label': self.label, 'amount': self.amount
         }
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
 
 class Invoice(JsonDeserializable):
@@ -7236,12 +7194,12 @@ class ShippingOption(JsonSerializable):
             self.prices.append(price)
         return self
 
-    def to_json(self):
-        price_list = []
-        for p in self.prices:
-            price_list.append(p.to_dict())
-        json_dict = json.dumps({'id': self.id, 'title': self.title, 'prices': price_list})
-        return json_dict
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'title': self.title,
+            'prices': [price.to_dict() for price in self.prices],
+        }
 
 
 class SuccessfulPayment(JsonDeserializable):
@@ -7552,7 +7510,7 @@ class Sticker(JsonDeserializable):
         return self.thumbnail
 
 
-class MaskPosition(Dictionaryable, JsonDeserializable, JsonSerializable):
+class MaskPosition(JsonDeserializable, JsonSerializable):
     """
     This object describes the position on faces where a mask should be placed by default.
 
@@ -7586,9 +7544,6 @@ class MaskPosition(Dictionaryable, JsonDeserializable, JsonSerializable):
         self.y_shift: float = y_shift
         self.scale: float = scale
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         return {'point': self.point, 'x_shift': self.x_shift, 'y_shift': self.y_shift, 'scale': self.scale}
 
@@ -7596,7 +7551,7 @@ class MaskPosition(Dictionaryable, JsonDeserializable, JsonSerializable):
 # InputMedia
 
 
-class InputMedia(Dictionaryable, JsonSerializable):
+class InputMedia(JsonSerializable):
     """
     This object represents the content of a media message to be sent. It should be one of
     InputMediaAnimation
@@ -7642,9 +7597,6 @@ class InputMedia(Dictionaryable, JsonSerializable):
         if self.__class__ is InputMedia:
             # Make InputMedia as ABC some time...
             log_deprecation_warning('The InputMedia class should not be instantiated directly. Use particular InputMediaXXX class instead')
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         json_dict = {'type': self.type}
@@ -8299,10 +8251,6 @@ class PollOption(JsonDeserializable):
         self.added_by_chat: Optional[Chat] = added_by_chat
         self.addition_date: Optional[int] = addition_date
         self.media: Optional[PollMedia] = media
-    # Converted in _convert_poll_options
-    # def to_json(self):
-    #     # send_poll Option is a simple string: https://core.telegram.org/bots/api#sendpoll
-    #     return json.dumps(self.text)
 
 
 class InputPollOption(JsonSerializable):
@@ -8334,9 +8282,6 @@ class InputPollOption(JsonSerializable):
         self.text_parse_mode: Optional[str] = text_parse_mode
         self.text_entities: Optional[List[MessageEntity]] = text_entities
         self.media: Optional[InputPollOptionMedia] = media
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         json_dict = {
@@ -8510,7 +8455,7 @@ class Poll(JsonDeserializable):
         return self.id
 
 
-class PollAnswer(JsonSerializable, JsonDeserializable, Dictionaryable):
+class PollAnswer(JsonSerializable, JsonDeserializable):
     """
     This object represents an answer of a user in a non-anonymous poll.
 
@@ -8553,9 +8498,6 @@ class PollAnswer(JsonSerializable, JsonDeserializable, Dictionaryable):
         self.voter_chat: Optional[Chat] = voter_chat
 
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         # Left for backward compatibility, but with no support for voter_chat
         logger.warning("PollAnswer.to_dict is deprecated and will be removed in future versions.")
@@ -8566,7 +8508,7 @@ class PollAnswer(JsonSerializable, JsonDeserializable, Dictionaryable):
         return json_dict
 
 
-class ChatLocation(JsonSerializable, JsonDeserializable, Dictionaryable):
+class ChatLocation(JsonSerializable, JsonDeserializable):
     """
     Represents a location to which a chat is connected.
 
@@ -8592,9 +8534,6 @@ class ChatLocation(JsonSerializable, JsonDeserializable, Dictionaryable):
         self.location: Location = location
         self.address: str = address
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         return {
             "location": self.location.to_dict(),
@@ -8602,7 +8541,7 @@ class ChatLocation(JsonSerializable, JsonDeserializable, Dictionaryable):
         }
 
 
-class ChatInviteLink(JsonSerializable, JsonDeserializable, Dictionaryable):
+class ChatInviteLink(JsonSerializable, JsonDeserializable):
     """
     Represents an invite link for a chat.
 
@@ -8670,9 +8609,6 @@ class ChatInviteLink(JsonSerializable, JsonDeserializable, Dictionaryable):
         self.pending_join_request_count: Optional[int] = pending_join_request_count
         self.subscription_period: Optional[int] = subscription_period
         self.subscription_price: Optional[int] = subscription_price
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         json_dict = {
@@ -8864,7 +8800,7 @@ class MessageAutoDeleteTimerChanged(JsonDeserializable):
         self.message_auto_delete_time: int = message_auto_delete_time
 
 
-class MenuButton(JsonDeserializable, JsonSerializable, Dictionaryable):
+class MenuButton(JsonDeserializable, JsonSerializable):
     """
     This object describes the bot's menu button in a private chat. It should be one of
         MenuButtonCommands
@@ -8887,9 +8823,6 @@ class MenuButton(JsonDeserializable, JsonSerializable, Dictionaryable):
             'default': MenuButtonDefault
         }
         return types[obj['type']](**obj)
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         return {'type': self.type}
@@ -8956,7 +8889,7 @@ class MenuButtonDefault(MenuButton):
         self.type: str = "default"
 
 
-class ChatAdministratorRights(JsonDeserializable, JsonSerializable, Dictionaryable):
+class ChatAdministratorRights(JsonDeserializable, JsonSerializable):
     """
     Represents the rights of an administrator in a chat.
 
@@ -9086,9 +9019,6 @@ class ChatAdministratorRights(JsonDeserializable, JsonSerializable, Dictionaryab
             json_dict['can_manage_tags'] = self.can_manage_tags
 
         return json_dict
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
 
 class InputFile:
@@ -9456,7 +9386,7 @@ class BotShortDescription(JsonDeserializable):
         self.short_description: str = short_description
 
 
-class InputSticker(Dictionaryable, JsonSerializable):
+class InputSticker(JsonSerializable):
     """
     This object describes a sticker to be added to a sticker set.
 
@@ -9513,16 +9443,13 @@ class InputSticker(Dictionaryable, JsonSerializable):
 
         return json_dict
 
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict())
-
     def convert_input_sticker(self) -> Tuple[str, Optional[dict]]:
         if service_utils.is_string(self.sticker):
             return self.to_json(), None
         return self.to_json(), {self._sticker_name: self.sticker}
 
 
-class SwitchInlineQueryChosenChat(JsonDeserializable, Dictionaryable, JsonSerializable):
+class SwitchInlineQueryChosenChat(JsonDeserializable, JsonSerializable):
     """
     This object represents an inline button that switches the current user to inline mode in a chosen chat, with an optional default inline query.
 
@@ -9581,9 +9508,6 @@ class SwitchInlineQueryChosenChat(JsonDeserializable, Dictionaryable, JsonSerial
 
         return json_dict
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
 
 class BotName(JsonDeserializable):
     """
@@ -9608,7 +9532,7 @@ class BotName(JsonDeserializable):
         self.name: str = name
 
 
-class InlineQueryResultsButton(JsonSerializable, Dictionaryable):
+class InlineQueryResultsButton(JsonSerializable):
     """
     This object represents a button to be shown above inline query results. You must use exactly one of the optional fields.
 
@@ -9644,9 +9568,6 @@ class InlineQueryResultsButton(JsonSerializable, Dictionaryable):
 
         return json_dict
 
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict())
-
 
 class Story(JsonDeserializable):
     """
@@ -9676,7 +9597,7 @@ class Story(JsonDeserializable):
         self.id: int = id
 
 
-class ReactionType(JsonDeserializable, Dictionaryable, JsonSerializable):
+class ReactionType(JsonDeserializable, JsonSerializable):
     """
     This object describes the type of a reaction. Currently, it can be one of
         ReactionTypeEmoji
@@ -9719,9 +9640,6 @@ class ReactionType(JsonDeserializable, Dictionaryable, JsonSerializable):
             'type': self.type
         }
         return json_dict
-
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict())
 
 
 # noinspection PyUnresolvedReferences
@@ -10272,7 +10190,7 @@ class MessageOriginChannel(MessageOrigin):
         self.author_signature: Optional[str] = author_signature
 
 
-class LinkPreviewOptions(JsonDeserializable, Dictionaryable, JsonSerializable):
+class LinkPreviewOptions(JsonDeserializable, JsonSerializable):
     """
     Describes the options used for link preview generation.
 
@@ -10326,9 +10244,6 @@ class LinkPreviewOptions(JsonDeserializable, Dictionaryable, JsonSerializable):
         if self.show_above_text is not None:
             json_dict['show_above_text'] = self.show_above_text
         return json_dict
-
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict())
 
 
 class Giveaway(JsonDeserializable):
@@ -10630,7 +10545,7 @@ class TextQuote(JsonDeserializable):
         return apply_html_entities(self.text, self.entities, getattr(self, "custom_subs", None))
 
 
-class ReplyParameters(JsonDeserializable, Dictionaryable, JsonSerializable):
+class ReplyParameters(JsonDeserializable, JsonSerializable):
     """
     Describes reply parameters for the message that is being sent.
 
@@ -10729,9 +10644,6 @@ class ReplyParameters(JsonDeserializable, Dictionaryable, JsonSerializable):
         if self.ephemeral_message_id is not None:
             json_dict['ephemeral_message_id'] = self.ephemeral_message_id
         return json_dict
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict())
-
 
 class UsersShared(JsonDeserializable):
     """
@@ -12306,7 +12218,7 @@ class PaidMediaInfo(JsonDeserializable):
 
 
 # noinspection
-class InputPaidMedia(Dictionaryable, JsonSerializable):
+class InputPaidMedia(JsonSerializable):
     """
     This object describes the paid media to be sent. Currently, it can be one of
         InputPaidMediaLivePhoto
@@ -12333,9 +12245,6 @@ class InputPaidMedia(Dictionaryable, JsonSerializable):
         if self.__class__ is InputPaidMedia:
             # Make InputPaidMedia as ABC some time...
             log_deprecation_warning('The InputPaidMedia class should not be instantiated directly. Use particular InputPaidMediaXXX class instead')
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
@@ -12576,9 +12485,6 @@ class CopyTextButton(JsonSerializable, JsonDeserializable):
     """
     def __init__(self, text: str, **kwargs):
         self.text: str = text
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
@@ -12959,9 +12865,6 @@ class AcceptedGiftTypes(JsonDeserializable, JsonSerializable):
         self.unique_gifts: bool = unique_gifts
         self.premium_subscription: bool = premium_subscription
         self.gifts_from_channels: bool = gifts_from_channels
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
@@ -13794,9 +13697,6 @@ class InputStoryContent(JsonSerializable, ABC):
     def __init__(self, type: str, **kwargs):
         self.type: str = type
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
 
 class InputStoryContentPhoto(InputStoryContent):
     """
@@ -13925,9 +13825,6 @@ class AreaPosition(JsonDeserializable, JsonSerializable):
         self.rotation_angle: float = rotation_angle
         self.corner_radius_percentage: float = corner_radius_percentage
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         data = {
             'x_percentage': self.x_percentage,
@@ -13980,9 +13877,6 @@ class LocationAddress(JsonSerializable):
         self.city: Optional[str] = city
         self.street: Optional[str] = street
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         data = {
             'country_code': self.country_code
@@ -14013,9 +13907,6 @@ class StoryAreaType(JsonSerializable, ABC):
     """
     def __init__(self, type: str, **kwargs):
         self.type: str = type
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
 
 class StoryAreaTypeLocation(StoryAreaType):
@@ -14209,9 +14100,6 @@ class StoryArea(JsonSerializable):
         self.position: AreaPosition = position
         self.type: StoryAreaType = type
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         data = {
             'position': self.position.to_dict(),
@@ -14395,9 +14283,6 @@ class InputProfilePhoto(JsonSerializable, ABC):
     :return: Instance of the class
     :rtype: :class:`InputProfilePhoto`
     """
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
 
 class InputProfilePhotoStatic(InputProfilePhoto):
@@ -14597,9 +14482,6 @@ class InputChecklistTask(JsonSerializable):
         self.parse_mode: Optional[str] = parse_mode
         self.text_entities: Optional[List[MessageEntity]] = text_entities
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         data = {
             'id': self.id,
@@ -14650,9 +14532,6 @@ class InputChecklist(JsonSerializable):
         self.title_entities: Optional[List[MessageEntity]] = title_entities
         self.others_can_add_tasks: Optional[bool] = others_can_add_tasks
         self.others_can_mark_tasks_as_done: Optional[bool] = others_can_mark_tasks_as_done
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
@@ -14851,9 +14730,6 @@ class SuggestedPostPrice(JsonSerializable, JsonDeserializable):
         self.currency: str = currency
         self.amount: int = amount
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-    
     def to_dict(self):
         data = {
             'currency': self.currency,
@@ -14886,9 +14762,6 @@ class SuggestedPostParameters(JsonSerializable):
     def __init__(self, price: Optional[SuggestedPostPrice] = None, send_date: Optional[int] = None, **kwargs):
         self.price: Optional[SuggestedPostPrice] = price
         self.send_date: Optional[int] = send_date
-    
-    def to_json(self):
-        return json.dumps(self.to_dict())
     
     def to_dict(self):
         data = {}
@@ -15306,9 +15179,6 @@ class KeyboardButtonRequestManagedBot(JsonSerializable):
         self.suggested_name: Optional[str] = suggested_name
         self.suggested_username: Optional[str] = suggested_username
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-    
     def to_dict(self):
         data = {
             'request_id': self.request_id
@@ -15615,9 +15485,6 @@ class InputMediaLink(InputMedia):
         super().__init__(type='link', **kwargs)
         self.url: str = url
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-    
     def to_dict(self):
         data = super().to_dict()
         data['url'] = self.url
@@ -17715,7 +17582,7 @@ class RichMessage(JsonDeserializable):
         return cls(**obj)
 
 
-class InputRichMessage(Dictionaryable):
+class InputRichMessage(JsonSerializable):
     """
     This object represents a rich message to be sent. Exactly one of the fields html or markdown must be used.
 
@@ -17764,9 +17631,6 @@ class InputRichMessage(Dictionaryable):
         if self.blocks is not None:
             data['blocks'] = [b.to_dict() for b in self.blocks]
         return data
-    
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict())
     
     def convert_input_rich_message(self):
         """
@@ -17857,7 +17721,7 @@ class InputMediaVoiceNote(InputMedia):
 
 
 # noinspection shadowing-builtins
-class InputRichMessageMedia(Dictionaryable, JsonSerializable):
+class InputRichMessageMedia(JsonSerializable):
     """
     This object represents a media element embedded in an outgoing rich message.
 
@@ -17883,12 +17747,9 @@ class InputRichMessageMedia(Dictionaryable, JsonSerializable):
         }
         return data
 
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict())
-
 
 # noinspection shadowing-builtins
-class InputRichBlockListItem(Dictionaryable, JsonSerializable):
+class InputRichBlockListItem(JsonSerializable):
     """
     An item of a list to be sent.
 
@@ -17934,12 +17795,9 @@ class InputRichBlockListItem(Dictionaryable, JsonSerializable):
             data['type'] = self.type
         return data
     
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict())
-
 
 # noinspection shadowing-builtins
-class InputRichBlock(Dictionaryable, JsonSerializable):
+class InputRichBlock(JsonSerializable):
     """
     This object represents a block in a rich formatted message to be sent.
     Currently, it can be any of the following types:
@@ -17976,9 +17834,6 @@ class InputRichBlock(Dictionaryable, JsonSerializable):
     def __init__(self, type: str, **kwargs):
         self.type: str = type
 
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict())
-    
     def to_dict(self) -> dict:
         return {
             'type': self.type
@@ -18644,7 +18499,7 @@ class InputRichBlockThinking(InputRichBlock):
         return data
 
 
-class DisabledButton(Dictionaryable, JsonSerializable, JsonDeserializable):
+class DisabledButton(JsonSerializable, JsonDeserializable):
     """
     This object represents a disabled button which does nothing. Currently holds no information.
 
@@ -18661,11 +18516,8 @@ class DisabledButton(Dictionaryable, JsonSerializable, JsonDeserializable):
     def to_dict(self):
         return {}
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
-
-class EphemeralMessageParameters(Dictionaryable, JsonSerializable):
+class EphemeralMessageParameters(JsonSerializable):
     """
     Describes the parameters of an ephemeral message to be sent.
 
@@ -18699,9 +18551,6 @@ class EphemeralMessageParameters(Dictionaryable, JsonSerializable):
             data['replace_callback_query_message'] = self.replace_callback_query_message
         return data
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
 
 class MessageGenerationStopped(JsonDeserializable):
     """
@@ -18734,7 +18583,7 @@ class MessageGenerationStopped(JsonDeserializable):
         return cls(**obj)
 
 
-class RichMessageButton(Dictionaryable, JsonSerializable, JsonDeserializable):
+class RichMessageButton(JsonSerializable, JsonDeserializable):
     """
     This object represents a button in a RichMessage. Exactly one of the fields other than text and style must be used to specify the type of the button.
 
@@ -18818,9 +18667,6 @@ class RichMessageButton(Dictionaryable, JsonSerializable, JsonDeserializable):
         if self.disabled is not None:
             data['disabled'] = self.disabled.to_dict()
         return data
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     @classmethod
     def de_json(cls, json_string):
