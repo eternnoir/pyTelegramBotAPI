@@ -10,7 +10,6 @@ from typing import Dict, List, Optional, Union, Any, Tuple
 from abc import ABC
 
 try:
-    # noinspection
     import ujson as json
 except ImportError:
     import json
@@ -511,34 +510,34 @@ class User(JsonDeserializable, Dictionaryable, JsonSerializable):
     :param added_to_attachment_menu: Optional. True, if this user added the bot to the attachment menu
     :type added_to_attachment_menu: :obj:`bool`
 
-    :param can_join_groups: Optional. True, if the bot can be invited to groups. Returned only in getMe.
+    :param can_join_groups: Deprecated. Use BotFullInfo.can_join_groups instead.
     :type can_join_groups: :obj:`bool`
 
-    :param can_read_all_group_messages: Optional. True, if privacy mode is disabled for the bot. Returned only in getMe.
+    :param can_read_all_group_messages: Deprecated. Use BotFullInfo.can_read_all_group_messages instead.
     :type can_read_all_group_messages: :obj:`bool`
 
-    :param supports_guest_queries: Optional. True, if the bot supports guest queries from chats it is not a member of. Returned only in getMe.
+    :param supports_guest_queries: Deprecated. Use BotFullInfo.supports_guest_queries instead.
     :type supports_guest_queries: :obj:`bool`
 
-    :param supports_inline_queries: Optional. True, if the bot supports inline queries. Returned only in getMe.
+    :param supports_inline_queries: Deprecated. Use BotFullInfo.supports_inline_queries instead.
     :type supports_inline_queries: :obj:`bool`
 
-    :param can_connect_to_business: Optional. True, if the bot can be connected to a user account to manage it. Returned only in getMe.
+    :param can_connect_to_business: Deprecated. Use BotFullInfo.can_connect_to_business instead.
     :type can_connect_to_business: :obj:`bool`
 
-    :param has_main_web_app: Optional. True, if the bot has a main Web App. Returned only in getMe.
+    :param has_main_web_app: Deprecated. Use BotFullInfo.has_main_web_app instead.
     :type has_main_web_app: :obj:`bool`
 
-    :param has_topics_enabled: Optional. True, if the bot has forum topic mode enabled in private chats. Returned only in getMe.
+    :param has_topics_enabled: Deprecated. Use BotFullInfo.has_topics_enabled instead.
     :type has_topics_enabled: :obj:`bool`
 
-    :param allows_users_to_create_topics: Optional. True, if the bot allows users to create and delete topics in private chats. Returned only in getMe.
+    :param allows_users_to_create_topics: Deprecated. Use BotFullInfo.allows_users_to_create_topics instead.
     :type allows_users_to_create_topics: :obj:`bool`
 
-    :param can_manage_bots: Optional. True, if other bots can be created to be controlled by the bot. Returned only in getMe.
+    :param can_manage_bots: Deprecated. Use BotFullInfo.can_manage_bots instead.
     :type can_manage_bots: :obj:`bool`
 
-    :param supports_join_request_queries: Optional. True, if the bot supports join request queries and can be assigned to process them. Returned only in getMe.
+    :param supports_join_request_queries: Deprecated. Use BotFullInfo.supports_join_request_queries instead.
     :type supports_join_request_queries: :obj:`bool`
 
     :return: Instance of the class
@@ -550,7 +549,6 @@ class User(JsonDeserializable, Dictionaryable, JsonSerializable):
         obj = cls.check_json(json_string, dict_copy=False)
         return cls(**obj)
 
-    # noinspection PyShadowingBuiltins
     def __init__(
         self, id: int, is_bot: bool, first_name: str,
         last_name: Optional[str] = None, username: Optional[str] = None,
@@ -573,18 +571,29 @@ class User(JsonDeserializable, Dictionaryable, JsonSerializable):
         self.username: Optional[str] = username
         self.last_name: Optional[str] = last_name
         self.language_code: Optional[str] = language_code
-        self.can_join_groups: Optional[bool] = can_join_groups
-        self.can_read_all_group_messages: Optional[bool] = can_read_all_group_messages
-        self.supports_inline_queries: Optional[bool] = supports_inline_queries
         self.is_premium: Optional[bool] = is_premium
         self.added_to_attachment_menu: Optional[bool] = added_to_attachment_menu
-        self.can_connect_to_business: Optional[bool] = can_connect_to_business
-        self.has_main_web_app: Optional[bool] = has_main_web_app
-        self.has_topics_enabled: Optional[bool] = has_topics_enabled
-        self.allows_users_to_create_topics: Optional[bool] = allows_users_to_create_topics
-        self.can_manage_bots: Optional[bool] = can_manage_bots
-        self.supports_guest_queries: Optional[bool] = supports_guest_queries
-        self.supports_join_request_queries: Optional[bool] = supports_join_request_queries
+
+        if can_join_groups is not None:
+            log_deprecation_warning('The parameter "can_join_groups" is deprecated. Use "BotFullInfo.can_join_groups" instead.')
+        if can_read_all_group_messages is not None:
+            log_deprecation_warning('The parameter "can_read_all_group_messages" is deprecated. Use "BotFullInfo.can_read_all_group_messages" instead.')
+        if supports_inline_queries is not None:
+            log_deprecation_warning('The parameter "supports_inline_queries" is deprecated. Use "BotFullInfo.supports_inline_queries" instead.')
+        if can_connect_to_business is not None:
+            log_deprecation_warning('The parameter "can_connect_to_business" is deprecated. Use "BotFullInfo.can_connect_to_business" instead.')
+        if has_main_web_app is not None:
+            log_deprecation_warning('The parameter "has_main_web_app" is deprecated. Use "BotFullInfo.has_main_web_app" instead.')
+        if has_topics_enabled is not None:
+            log_deprecation_warning('The parameter "has_topics_enabled" is deprecated. Use "BotFullInfo.has_topics_enabled" instead.')
+        if allows_users_to_create_topics is not None:
+            log_deprecation_warning('The parameter "allows_users_to_create_topics" is deprecated. Use "BotFullInfo.allows_users_to_create_topics" instead.')
+        if can_manage_bots is not None:
+            log_deprecation_warning('The parameter "can_manage_bots" is deprecated. Use "BotFullInfo.can_manage_bots" instead.')
+        if supports_guest_queries is not None:
+            log_deprecation_warning('The parameter "supports_guest_queries" is deprecated. Use "BotFullInfo.supports_guest_queries" instead.')
+        if supports_join_request_queries is not None:
+            log_deprecation_warning('The parameter "supports_join_request_queries" is deprecated. Use "BotFullInfo.supports_join_request_queries" instead.')
 
     @property
     def full_name(self) -> str:
@@ -606,22 +615,163 @@ class User(JsonDeserializable, Dictionaryable, JsonSerializable):
                 'last_name': self.last_name,
                 'username': self.username,
                 'language_code': self.language_code,
-                'can_join_groups': self.can_join_groups,
-                'can_read_all_group_messages': self.can_read_all_group_messages,
-                'supports_inline_queries': self.supports_inline_queries,
                 'is_premium': self.is_premium,
                 'added_to_attachment_menu': self.added_to_attachment_menu,
-                'can_connect_to_business': self.can_connect_to_business,
-                'has_main_web_app': self.has_main_web_app,
-                'has_topics_enabled': self.has_topics_enabled,
-                'allows_users_to_create_topics': self.allows_users_to_create_topics,
-                'can_manage_bots': self.can_manage_bots,
-                'supports_guest_queries': self.supports_guest_queries,
-                'supports_join_request_queries': self.supports_join_request_queries
                 }
 
 
-# noinspection PyShadowingBuiltins
+    @property
+    def can_join_groups(self) -> Optional[bool]:
+        log_deprecation_warning('User.can_join_groups is deprecated, use BotFullInfo.can_join_groups instead')
+        return None
+
+    @property
+    def can_read_all_group_messages(self) -> Optional[bool]:
+        log_deprecation_warning('User.can_read_all_group_messages is deprecated, use BotFullInfo.can_read_all_group_messages instead')
+        return None
+
+    @property
+    def supports_guest_queries(self) -> Optional[bool]:
+        log_deprecation_warning('User.supports_guest_queries is deprecated, use BotFullInfo.supports_guest_queries instead')
+        return None
+
+    @property
+    def supports_inline_queries(self) -> Optional[bool]:
+        log_deprecation_warning('User.supports_inline_queries is deprecated, use BotFullInfo.supports_inline_queries instead')
+        return None
+
+    @property
+    def can_connect_to_business(self) -> Optional[bool]:
+        log_deprecation_warning('User.can_connect_to_business is deprecated, use BotFullInfo.can_connect_to_business instead')
+        return None
+
+    @property
+    def has_main_web_app(self) -> Optional[bool]:
+        log_deprecation_warning('User.has_main_web_app is deprecated, use BotFullInfo.has_main_web_app instead')
+        return None
+
+    @property
+    def has_topics_enabled(self) -> Optional[bool]:
+        log_deprecation_warning('User.has_topics_enabled is deprecated, use BotFullInfo.has_topics_enabled instead')
+        return None
+
+    @property
+    def allows_users_to_create_topics(self) -> Optional[bool]:
+        log_deprecation_warning('User.allows_users_to_create_topics is deprecated, use BotFullInfo.allows_users_to_create_topics instead')
+        return None
+
+    @property
+    def can_manage_bots(self) -> Optional[bool]:
+        log_deprecation_warning('User.can_manage_bots is deprecated, use BotFullInfo.can_manage_bots instead')
+        return None
+
+    @property
+    def supports_join_request_queries(self) -> Optional[bool]:
+        log_deprecation_warning('User.supports_join_request_queries is deprecated, use BotFullInfo.supports_join_request_queries instead')
+        return None
+
+
+class BotFullInfo(JsonDeserializable):
+    """
+    This object contains full information about the bot itself.
+
+    Telegram documentation: https://core.telegram.org/bots/api#botfullinfo
+
+    :param id: Unique identifier for this bot. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier.
+    :type id: :obj:`int`
+
+    :param is_bot: Always True
+    :type is_bot: :obj:`bool`
+
+    :param first_name: Bot's first name
+    :type first_name: :obj:`str`
+
+    :param username: Optional. Bot's username
+    :type username: :obj:`str`
+
+    :param can_join_groups: True, if the bot can be added to groups
+    :type can_join_groups: :obj:`bool`
+
+    :param can_read_all_group_messages: True, if privacy mode is disabled for the bot
+    :type can_read_all_group_messages: :obj:`bool`
+
+    :param supports_guest_queries: True, if the bot supports guest queries from chats it is not a member of
+    :type supports_guest_queries: :obj:`bool`
+
+    :param supports_inline_queries: True, if the bot supports inline queries
+    :type supports_inline_queries: :obj:`bool`
+
+    :param can_connect_to_business: True, if the bot can be connected to a user account to manage it
+    :type can_connect_to_business: :obj:`bool`
+
+    :param has_main_web_app: True, if the bot has a main Web App
+    :type has_main_web_app: :obj:`bool`
+
+    :param has_topics_enabled: True, if the bot has forum topic mode enabled in private chats
+    :type has_topics_enabled: :obj:`bool`
+
+    :param allows_users_to_create_topics: True, if the bot allows users to create and delete topics in private chats
+    :type allows_users_to_create_topics: :obj:`bool`
+
+    :param can_manage_bots: True, if other bots can be created to be controlled by the bot
+    :type can_manage_bots: :obj:`bool`
+
+    :param supports_join_request_queries: True, if the bot supports join request queries and can be assigned to process them
+    :type supports_join_request_queries: :obj:`bool`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.BotFullInfo`
+    """
+    _deprecated_user_fields = ('last_name', 'language_code', 'is_premium', 'added_to_attachment_menu', 'full_name')
+    _deprecated_user_methods = ('to_dict', 'to_json')
+
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string, dict_copy=False)
+        return cls(**obj)
+
+    def __init__(
+        self, id: int, is_bot: bool, first_name: str, username: Optional[str] = None,
+        can_join_groups: Optional[bool] = None,
+        can_read_all_group_messages: Optional[bool] = None,
+        supports_guest_queries: Optional[bool] = None,
+        supports_inline_queries: Optional[bool] = None,
+        can_connect_to_business: Optional[bool] = None,
+        has_main_web_app: Optional[bool] = None,
+        has_topics_enabled: Optional[bool] = None,
+        allows_users_to_create_topics: Optional[bool] = None,
+        can_manage_bots: Optional[bool] = None,
+        supports_join_request_queries: Optional[bool] = None,
+        **kwargs):
+        self.id: int = id
+        self.is_bot: bool = is_bot
+        self.first_name: str = first_name
+        self.username: Optional[str] = username
+        self.can_join_groups: Optional[bool] = can_join_groups
+        self.can_read_all_group_messages: Optional[bool] = can_read_all_group_messages
+        self.supports_guest_queries: Optional[bool] = supports_guest_queries
+        self.supports_inline_queries: Optional[bool] = supports_inline_queries
+        self.can_connect_to_business: Optional[bool] = can_connect_to_business
+        self.has_main_web_app: Optional[bool] = has_main_web_app
+        self.has_topics_enabled: Optional[bool] = has_topics_enabled
+        self.allows_users_to_create_topics: Optional[bool] = allows_users_to_create_topics
+        self.can_manage_bots: Optional[bool] = can_manage_bots
+        self.supports_join_request_queries: Optional[bool] = supports_join_request_queries
+
+    def __getattr__(self, name):
+        if name in self._deprecated_user_fields:
+            log_deprecation_warning(f'{name} is deprecated on the get_me() result. BotFullInfo is a separate class and is not a User.')
+            return None
+        if name in self._deprecated_user_methods:
+            def deprecated_method():
+                log_deprecation_warning(f'{name} is deprecated on the get_me() result. BotFullInfo is a separate class and is not a User.')
+                return None
+
+            return deprecated_method
+        raise AttributeError(f'{type(self).__name__!r} object has no attribute {name!r}')
+
+
 class GroupChat(JsonDeserializable):
     """
     :meta private:
@@ -637,7 +787,6 @@ class GroupChat(JsonDeserializable):
         self.title: str = title
 
 
-# noinspection PyShadowingBuiltins
 class ChatFullInfo(JsonDeserializable):
     """
     This object contains full information about a chat.
@@ -2059,7 +2208,6 @@ class Message(JsonDeserializable):
         return self.caption_entities if (self.caption_entities is not None) else self.entities
 
 
-# noinspection PyShadowingBuiltins
 class MessageEntity(Dictionaryable, JsonSerializable, JsonDeserializable):
     """
     This object represents one special entity in a text message. For example, hashtags, usernames, URLs, etc.
@@ -2993,7 +3141,6 @@ class ReplyKeyboardMarkup(JsonSerializable):
         return json.dumps(json_dict)
 
 
-# noinspection PyShadowingBuiltins
 class KeyboardButtonPollType(Dictionaryable):
     """
     This object represents type of a poll, which is allowed to be created and sent when the corresponding button is pressed.
@@ -3571,10 +3718,9 @@ class LoginUrl(Dictionaryable, JsonSerializable, JsonDeserializable):
         return json_dict
 
 
-# noinspection PyShadowingBuiltins
 class CallbackQuery(JsonDeserializable):
     """
-    This object represents an incoming callback query from a callback button in an inline keyboard. If the button that originated the query was attached to a message sent by the bot, the field message will be present. If the button was attached to a message sent via the bot (in inline mode), the field inline_message_id will be present. Exactly one of the fields data or game_short_name will be present.
+    This object represents an incoming callback query from a callback button in an inline keyboard or in a rich message. If the button that originated the query belongs to a message sent by the bot, the field message will be present, unless the field inline_message_id is used instead as specified by the parameter callback_query_mode of the method setMySettings. If the button belongs to a message sent via the bot (in inline mode), the field inline_message_id will be present. Exactly one of the fields data or game_short_name will be present.
 
     Telegram documentation: https://core.telegram.org/bots/api#callbackquery
 
@@ -3587,7 +3733,7 @@ class CallbackQuery(JsonDeserializable):
     :param message: Optional. Message sent by the bot with the callback button that originated the query
     :type message: :class:`telebot.types.Message` or :class:`telebot.types.InaccessibleMessage`
 
-    :param inline_message_id: Optional. Identifier of the message sent via the bot in inline mode, that originated the query.
+    :param inline_message_id: Optional. Identifier of the message sent via the bot in inline mode, that originated the query. Can also be present for messages sent by the bot, depending on the parameter callback_query_mode of the method setMySettings.
     :type inline_message_id: :obj:`str`
 
     :param chat_instance: Global identifier, uniquely corresponding to the chat to which the message with the callback button was sent. Useful for high scores in games.
@@ -3662,7 +3808,6 @@ class WidgetQueryType(JsonDeserializable, ABC):
             raise ValueError('Unknown type of WidgetQueryType: {0}'.format(obj['type']))
 
 
-# noinspection PyShadowingBuiltins
 class WidgetQueryTypeData(WidgetQueryType):
     """
     The query contains data for the bot.
@@ -3691,7 +3836,6 @@ class WidgetQueryTypeData(WidgetQueryType):
         self.wallet_card: Optional[TonWalletCard] = wallet_card
 
 
-# noinspection PyShadowingBuiltins
 class WidgetQueryTypeSignData(WidgetQueryType):
     """
     The query contains data signed by a TON wallet of the user who sent the query. The data is signed for the domain bot<bot_id>, where <bot_id> is the identifier of the bot.
@@ -3723,7 +3867,6 @@ class WidgetQueryTypeSignData(WidgetQueryType):
         self.sign_data: str = sign_data
 
 
-# noinspection PyShadowingBuiltins
 class WidgetQueryTypeSentTransaction(WidgetQueryType):
     """
     The query notifies the bot about a transaction sent from a TON wallet of the user who sent the query.
@@ -3790,7 +3933,6 @@ class WidgetQueryWallet(JsonDeserializable):
         self.state_init: Optional[str] = state_init
 
 
-# noinspection PyShadowingBuiltins
 class WidgetQuery(JsonDeserializable):
     """
     This object represents an incoming query from a widget in a message sent by the bot or via the bot. Use answerWidgetQuery to answer the query. Each user can send at most 5 queries per 5 seconds to the bot from all its widgets.
@@ -3856,7 +3998,6 @@ class WidgetQuery(JsonDeserializable):
         self.widget_id: Optional[str] = widget_id
 
 
-# noinspection PyShadowingBuiltins
 class SharedWidgetQuery(JsonDeserializable):
     """
     This object represents an incoming query from a forwarded message with a shared widget created by the bot. Use answerWidgetQuery to answer the query. Each user can send at most 5 queries per 5 seconds to the bot from all its widgets.
@@ -4480,7 +4621,6 @@ class BotCommand(JsonSerializable, JsonDeserializable, Dictionaryable):
 # BotCommandScopes
 
 
-# noinspection PyShadowingBuiltins
 class BotCommandScope(ABC, JsonSerializable):
     """
     This object represents the scope to which bot commands are applied. Currently, the following 7 scopes are supported:
@@ -4693,7 +4833,6 @@ class BotCommandScopeChatMember(BotCommandScope):
 # InlineQuery
 
 
-# noinspection PyShadowingBuiltins
 class InlineQuery(JsonDeserializable):
     """
     This object represents an incoming inline query. When the user sends an empty query, your bot could return some default or trending results.
@@ -5325,7 +5464,6 @@ class InlineQueryResultCachedBase(InlineQueryResultBase, ABC):
     """
 
 
-# noinspection PyShadowingBuiltins
 class InlineQueryResult(InlineQueryResultCachedBase, ABC):
     """
     This object represents one result of an inline query. Telegram clients currently support results of the following 20 types:
@@ -5403,7 +5541,7 @@ class InlineQueryResult(InlineQueryResultCachedBase, ABC):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultArticle(InlineQueryResult):
     """
     Represents a link to an article or web page.
@@ -5475,7 +5613,7 @@ class InlineQueryResultArticle(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultPhoto(InlineQueryResult):
     """
     Represents a link to a photo. By default, this photo will be sent by the user with optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the photo.
@@ -5551,7 +5689,7 @@ class InlineQueryResultPhoto(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultGif(InlineQueryResult):
     """
     Represents a link to an animated GIF file. By default, this animated GIF file will be sent by the user with optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the animation.
@@ -5638,7 +5776,7 @@ class InlineQueryResultGif(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultMpeg4Gif(InlineQueryResult):
     """
     Represents a link to a video animation (H.264/MPEG-4 AVC video without sound). By default, this animated MPEG-4 file will be sent by the user with optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the animation.
@@ -5724,7 +5862,7 @@ class InlineQueryResultMpeg4Gif(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultVideo(InlineQueryResult):
     """
     Represents a link to a page containing an embedded video player or a video file. By default, this video file will be sent by the user with an optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the video.
@@ -5811,7 +5949,7 @@ class InlineQueryResultVideo(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultAudio(InlineQueryResult):
     """
     Represents a link to an MP3 audio file. By default, this audio file will be sent by the user. Alternatively, you can use input_message_content to send a message with the specified content instead of the audio.
@@ -5875,7 +6013,7 @@ class InlineQueryResultAudio(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultVoice(InlineQueryResult):
     """
     Represents a link to a voice recording in an .OGG container encoded with OPUS. By default, this voice recording will be sent by the user. Alternatively, you can use input_message_content to send a message with the specified content instead of the the voice message.
@@ -5933,7 +6071,7 @@ class InlineQueryResultVoice(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultDocument(InlineQueryResult):
     """
     Represents a link to a file. By default, this file will be sent by the user with an optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the file. Currently, only .PDF and .ZIP files can be sent using this method.
@@ -6012,7 +6150,7 @@ class InlineQueryResultDocument(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultLocation(InlineQueryResult):
     """
     Represents a location on a map. By default, the location will be sent by the user. Alternatively, you can use input_message_content to send a message with the specified content instead of the location.
@@ -6102,7 +6240,7 @@ class InlineQueryResultLocation(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultVenue(InlineQueryResult):
     """
     Represents a venue. By default, the venue will be sent by the user. Alternatively, you can use input_message_content to send a message with the specified content instead of the venue.
@@ -6197,7 +6335,7 @@ class InlineQueryResultVenue(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultContact(InlineQueryResult):
     """
     Represents a contact with a phone number. By default, this contact will be sent by the user. Alternatively, you can use input_message_content to send a message with the specified content instead of the contact.
@@ -6271,7 +6409,7 @@ class InlineQueryResultContact(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultGame(InlineQueryResult):
     """
     Represents a Game.
@@ -6303,7 +6441,7 @@ class InlineQueryResultGame(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultCachedPhoto(InlineQueryResult):
     """
     Represents a link to a photo stored on the Telegram servers. By default, this photo will be sent by the user with an optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the photo.
@@ -6362,7 +6500,7 @@ class InlineQueryResultCachedPhoto(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultCachedGif(InlineQueryResult):
     """
     Represents a link to an animated GIF file stored on the Telegram servers. By default, this animated GIF file will be sent by the user with an optional caption. Alternatively, you can use input_message_content to send a message with specified content instead of the animation.
@@ -6418,7 +6556,7 @@ class InlineQueryResultCachedGif(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultCachedMpeg4Gif(InlineQueryResult):
     """
     Represents a link to a video animation (H.264/MPEG-4 AVC video without sound) stored on the Telegram servers. By default, this animated MPEG-4 file will be sent by the user with an optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the animation.
@@ -6474,7 +6612,7 @@ class InlineQueryResultCachedMpeg4Gif(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultCachedSticker(InlineQueryResult):
     """
     Represents a link to a sticker stored on the Telegram servers. By default, this sticker will be sent by the user. Alternatively, you can use input_message_content to send a message with the specified content instead of the sticker.
@@ -6510,7 +6648,7 @@ class InlineQueryResultCachedSticker(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultCachedDocument(InlineQueryResult):
     """
     Represents a link to a file stored on the Telegram servers. By default, this file will be sent by the user with an optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the file.
@@ -6566,7 +6704,7 @@ class InlineQueryResultCachedDocument(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultCachedVideo(InlineQueryResult):
     """
     Represents a link to a video file stored on the Telegram servers. By default, this video file will be sent by the user with an optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the video.
@@ -6626,7 +6764,7 @@ class InlineQueryResultCachedVideo(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultCachedVoice(InlineQueryResult):
     """
     Represents a link to a voice message stored on the Telegram servers. By default, this voice message will be sent by the user. Alternatively, you can use input_message_content to send a message with the specified content instead of the voice message.
@@ -6678,7 +6816,7 @@ class InlineQueryResultCachedVoice(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultCachedAudio(InlineQueryResult):
     """
     Represents a link to an MP3 audio file stored on the Telegram servers. By default, this audio file will be sent by the user. Alternatively, you can use input_message_content to send a message with the specified content instead of the audio.
@@ -7037,7 +7175,7 @@ class OrderInfo(JsonDeserializable):
         self.shipping_address: Optional[ShippingAddress] = shipping_address
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class ShippingOption(JsonSerializable):
     """
     This object represents one shipping option.
@@ -7143,7 +7281,6 @@ class SuccessfulPayment(JsonDeserializable):
         self.is_first_recurring: Optional[bool] = is_first_recurring
 
 
-# noinspection PyShadowingBuiltins
 class ShippingQuery(JsonDeserializable):
     """
     This object contains information about an incoming shipping query.
@@ -7180,7 +7317,6 @@ class ShippingQuery(JsonDeserializable):
         self.shipping_address: ShippingAddress = shipping_address
 
 
-# noinspection PyShadowingBuiltins
 class PreCheckoutQuery(JsonDeserializable):
     """
     This object contains information about an incoming pre-checkout query.
@@ -7298,7 +7434,6 @@ class StickerSet(JsonDeserializable):
         return False
 
 
-# noinspection PyShadowingBuiltins
 class Sticker(JsonDeserializable):
     """
     This object represents a sticker.
@@ -7437,7 +7572,6 @@ class MaskPosition(Dictionaryable, JsonDeserializable, JsonSerializable):
 # InputMedia
 
 
-# noinspection PyShadowingBuiltins
 class InputMedia(Dictionaryable, JsonSerializable):
     """
     This object represents the content of a media message to be sent. It should be one of
@@ -8193,7 +8327,6 @@ class InputPollOption(JsonSerializable):
         return json_dict
 
 
-# noinspection PyShadowingBuiltins
 class Poll(JsonDeserializable):
     """
     This object contains information about a poll.
@@ -8744,7 +8877,6 @@ class MenuButton(JsonDeserializable, JsonSerializable, Dictionaryable):
         raise NotImplementedError
 
 
-# noinspection PyUnusedLocal,PyShadowingBuiltins
 class MenuButtonCommands(MenuButton):
     """
     Represents a menu button, which opens the bot's list of commands.
@@ -8768,7 +8900,6 @@ class MenuButtonCommands(MenuButton):
         return json.dumps(self.to_dict())
 
 
-# noinspection PyUnusedLocal,PyShadowingBuiltins
 class MenuButtonWebApp(MenuButton):
     """
     Represents a menu button, which launches a Web App.
@@ -8800,7 +8931,6 @@ class MenuButtonWebApp(MenuButton):
         return json.dumps(self.to_dict())
 
 
-# noinspection PyUnusedLocal,PyShadowingBuiltins
 class MenuButtonDefault(MenuButton):
     """
     Describes that no specific value for the menu button was set.
@@ -9313,7 +9443,6 @@ class BotShortDescription(JsonDeserializable):
         self.short_description: str = short_description
 
 
-# noinspection PyShadowingBuiltins
 class InputSticker(Dictionaryable, JsonSerializable):
     """
     This object describes a sticker to be added to a sticker set.
@@ -9506,7 +9635,6 @@ class InlineQueryResultsButton(JsonSerializable, Dictionaryable):
         return json.dumps(self.to_dict())
 
 
-# noinspection PyShadowingBuiltins
 class Story(JsonDeserializable):
     """
     This object represents a story.
@@ -9535,8 +9663,6 @@ class Story(JsonDeserializable):
         self.id: int = id
 
 
-# base class
-# noinspection PyShadowingBuiltins
 class ReactionType(JsonDeserializable, Dictionaryable, JsonSerializable):
     """
     This object describes the type of a reaction. Currently, it can be one of
@@ -9612,7 +9738,7 @@ class ReactionTypeEmoji(ReactionType):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyUnusedLocal
+# noinspection PyUnresolvedReferences
 class ReactionTypeCustomEmoji(ReactionType):
     """
     The reaction is based on a custom emoji.
@@ -9755,7 +9881,6 @@ class MessageReactionCountUpdated(JsonDeserializable):
         self.reactions: List[ReactionCount] = reactions
 
 
-# noinspection PyShadowingBuiltins
 class ReactionCount(JsonDeserializable):
     """
     Represents a reaction added to a message along with the number of times it was added.
@@ -9972,7 +10097,7 @@ class ExternalReplyInfo(JsonDeserializable):
         self.widget: Optional[Widget] = widget
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class MessageOrigin(JsonDeserializable, ABC):
     """
     This object describes the origin of a message. It can be one of
@@ -10978,7 +11103,6 @@ class ChatBoostAdded(JsonDeserializable):
         self.boost_count: int = boost_count
 
 
-# noinspection PyShadowingBuiltins
 class BusinessConnection(JsonDeserializable):
     """
     Describes the connection of the bot with a business account.
@@ -11287,7 +11411,7 @@ class BackgroundFill(ABC, JsonDeserializable):
         return None
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class BackgroundFillSolid(BackgroundFill):
     """
     The background is filled using the selected color.
@@ -11315,7 +11439,7 @@ class BackgroundFillSolid(BackgroundFill):
         self.color: int = color
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class BackgroundFillGradient(BackgroundFill):
     """
     The background is a gradient fill.
@@ -11351,7 +11475,7 @@ class BackgroundFillGradient(BackgroundFill):
         self.rotation_angle: int = rotation_angle
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class BackgroundFillFreeformGradient(BackgroundFill):
     """
     The background is a freeform gradient that rotates after every message in the chat.
@@ -11408,7 +11532,7 @@ class BackgroundType(ABC, JsonDeserializable):
         return None
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class BackgroundTypeFill(BackgroundFill):
     """
     The background is automatically filled based on the selected colors.
@@ -11441,7 +11565,7 @@ class BackgroundTypeFill(BackgroundFill):
         self.dark_theme_dimming: int = dark_theme_dimming
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class BackgroundTypeWallpaper(BackgroundFill):
     """
     The background is a wallpaper in the JPEG format.
@@ -11483,7 +11607,7 @@ class BackgroundTypeWallpaper(BackgroundFill):
         self.is_moving: Optional[bool] = is_moving
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class BackgroundTypePattern(BackgroundFill):
     """
     The background is a .PNG or .TGV (gzipped subset of SVG with MIME type "application/x-tgwallpattern") pattern to be combined with the background fill chosen by the user.
@@ -11529,7 +11653,7 @@ class BackgroundTypePattern(BackgroundFill):
         self.is_moving: Optional[bool] = is_moving
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class BackgroundTypeChatTheme(BackgroundFill):
     """
     The background is taken directly from a built-in chat theme.
@@ -11557,7 +11681,7 @@ class BackgroundTypeChatTheme(BackgroundFill):
         self.theme_name: str = theme_name
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class ChatBackground(JsonDeserializable):
     """
     This object represents a chat background.
@@ -11612,7 +11736,7 @@ class RevenueWithdrawalState(JsonDeserializable):
         return None
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class RevenueWithdrawalStatePending(RevenueWithdrawalState):
     """
     The withdrawal is in progress.
@@ -11636,7 +11760,7 @@ class RevenueWithdrawalStatePending(RevenueWithdrawalState):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class RevenueWithdrawalStateSucceeded(RevenueWithdrawalState):
     """
     The withdrawal succeeded.
@@ -11668,7 +11792,7 @@ class RevenueWithdrawalStateSucceeded(RevenueWithdrawalState):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class RevenueWithdrawalStateFailed(RevenueWithdrawalState):
     """
     The withdrawal failed and the transaction was refunded.
@@ -11735,7 +11859,7 @@ class TransactionPartner(JsonDeserializable, ABC):
             raise ValueError(f"Unknown transaction partner type: {obj['type']}")
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class TransactionPartnerFragment(TransactionPartner):
     """
     Describes a withdrawal transaction with Fragment.
@@ -11766,7 +11890,7 @@ class TransactionPartnerFragment(TransactionPartner):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class TransactionPartnerTelegramApi(TransactionPartner):
     """
     Describes a transaction with payment for paid broadcasting.
@@ -11794,7 +11918,7 @@ class TransactionPartnerTelegramApi(TransactionPartner):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class TransactionPartnerUser(TransactionPartner):
     """
     Describes a transaction with a user.
@@ -11862,7 +11986,7 @@ class TransactionPartnerUser(TransactionPartner):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class TransactionPartnerTelegramAds(TransactionPartner):
     """
     Describes a withdrawal transaction to the Telegram Ads platform.
@@ -11886,7 +12010,7 @@ class TransactionPartnerTelegramAds(TransactionPartner):
         return obj
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class TransactionPartnerOther(TransactionPartner):
     """
     Describes a transaction with an unknown source or recipient.
@@ -11910,7 +12034,7 @@ class TransactionPartnerOther(TransactionPartner):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class StarTransaction(JsonDeserializable):
     """
     Describes a Telegram Star transaction. Note that if the buyer initiates a chargeback with the payment provider from whom they acquired Stars (e.g., Apple, Google) following this transaction, the refunded Stars will be deducted from the bot's balance. This is outside of Telegram's control.
@@ -12014,7 +12138,7 @@ class PaidMedia(JsonDeserializable, ABC):
             raise ValueError("Unknown type of PaidMedia: {0}".format(obj["type"]))
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class PaidMediaPreview(PaidMedia):
     """
     The paid media isn't available before the payment.
@@ -12051,7 +12175,7 @@ class PaidMediaPreview(PaidMedia):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class PaidMediaLivePhoto(PaidMedia):
     """
     The paid media is a live photo.
@@ -12080,7 +12204,7 @@ class PaidMediaLivePhoto(PaidMedia):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class PaidMediaPhoto(PaidMedia):
     """
     The paid media is a photo.
@@ -12111,7 +12235,7 @@ class PaidMediaPhoto(PaidMedia):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class PaidMediaVideo(PaidMedia):
     """
     The paid media is a video.
@@ -12168,7 +12292,7 @@ class PaidMediaInfo(JsonDeserializable):
         self.paid_media: List[PaidMedia] = paid_media
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class InputPaidMedia(Dictionaryable, JsonSerializable):
     """
     This object describes the paid media to be sent. Currently, it can be one of
@@ -12456,7 +12580,7 @@ class CopyTextButton(JsonSerializable, JsonDeserializable):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class PreparedInlineMessage(JsonDeserializable):
     """
     Describes an inline message to be sent by a user of a Mini App.
@@ -12484,7 +12608,7 @@ class PreparedInlineMessage(JsonDeserializable):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class Gift(JsonDeserializable):
     """
     This object represents a gift that can be sent by the bot.
@@ -12590,7 +12714,7 @@ class Gifts(JsonDeserializable):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class TransactionPartnerAffiliateProgram(TransactionPartner):
     """
     Describes the affiliate program that issued the affiliate commission received via this transaction.
@@ -12668,7 +12792,7 @@ class AffiliateInfo(JsonDeserializable):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class TransactionPartnerChat(TransactionPartner):
     """
     Describes a transaction with a chat.
@@ -12869,7 +12993,7 @@ class StarAmount(JsonDeserializable):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class OwnedGift(JsonDeserializable, ABC):
     """
     This object describes a gift received and owned by a user or a chat. Currently, it can be one of
@@ -12895,7 +13019,7 @@ class OwnedGift(JsonDeserializable, ABC):
             raise ValueError(f"Unknown gift type: {obj['type']}.")
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class OwnedGiftRegular(OwnedGift):
     """
     Describes a regular gift owned by a user or a chat.
@@ -12984,7 +13108,7 @@ class OwnedGiftRegular(OwnedGift):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class OwnedGiftUnique(OwnedGift):
     """
     Describes a unique gift received and owned by a user or a chat.
@@ -13241,7 +13365,7 @@ class EmojiType(JsonDeserializable, ABC):
             raise ValueError('Unknown type of EmojiType: {0}'.format(obj['type']))
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class EmojiTypeEmoji(EmojiType):
     """
     A regular emoji.
@@ -13268,7 +13392,7 @@ class EmojiTypeEmoji(EmojiType):
         self.emoji: str = emoji
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class EmojiTypeCustomEmoji(EmojiType):
     """
     A custom emoji.
@@ -13319,7 +13443,7 @@ class ChatShareTheme(JsonDeserializable, ABC):
             raise ValueError('Unknown type of ChatShareTheme: {0}'.format(obj['type']))
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class ChatShareThemeEmoji(ChatShareTheme):
     """
     The theme with emoji placed on a background.
@@ -13352,7 +13476,7 @@ class ChatShareThemeEmoji(ChatShareTheme):
         self.background_backdrop_id: Optional[int] = background_backdrop_id
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class ChatShareThemeUniqueGift(ChatShareTheme):
     """
     The theme based on a unique gift owned by the user or the chat.
@@ -13645,7 +13769,7 @@ class UniqueGiftBackdrop(JsonDeserializable):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class InputStoryContent(JsonSerializable, ABC):
     """
     This object describes the content of a story to post. Currently, it can be one of
@@ -13862,7 +13986,7 @@ class LocationAddress(JsonSerializable):
         return data
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class StoryAreaType(JsonSerializable, ABC):
     """
     Describes the type of a clickable area on a story. Currently, it can be one of
@@ -14067,7 +14191,7 @@ class StoryAreaTypeUniqueGift(StoryAreaType):
         return data
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class StoryArea(JsonSerializable):
     """
     Describes a clickable area on a story media.
@@ -14353,7 +14477,7 @@ class InputProfilePhotoAnimated(InputProfilePhoto):
         return self.to_json(), {self._animation_name: self.animation}
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class ChecklistTask(JsonDeserializable):
     """
     Describes a task in a checklist.
@@ -14449,7 +14573,7 @@ class Checklist(JsonDeserializable):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class InputChecklistTask(JsonSerializable):
     """
     Describes a task to add to a checklist.
@@ -15253,7 +15377,7 @@ class ManagedBotUpdated(JsonDeserializable):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class PreparedKeyboardButton(JsonDeserializable):
     """
     Describes a keyboard button to be used by a user of a Mini App.

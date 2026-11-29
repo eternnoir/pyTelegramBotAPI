@@ -307,13 +307,13 @@ class TeleBot:
 
 
     @property
-    def user(self) -> types.User:
+    def user(self) -> types.BotFullInfo:
         """
-        The User object representing this bot.
+        The BotFullInfo object representing this bot.
         Equivalent to bot.get_me() but the result is cached so only one API call is needed.
 
         :return: Bot's info.
-        :rtype: :class:`telebot.types.User`
+        :rtype: :class:`telebot.types.BotFullInfo`
         """
         if not self._user:
             self._user = self.get_me()
@@ -1499,14 +1499,14 @@ class TeleBot:
         self.update_listener.append(listener)
 
 
-    def get_me(self) -> types.User:
+    def get_me(self) -> types.BotFullInfo:
         """
         A simple method for testing your bot's authentication token. Requires no parameters.
-        Returns basic information about the bot in form of a User object.
+        Returns information about the bot in the form of a BotFullInfo object.
 
         Telegram documentation: https://core.telegram.org/bots/api#getme
         """
-        return types.User.de_json(
+        return types.BotFullInfo.de_json(
             apihelper.get_me(self.token)
         )
 

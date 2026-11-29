@@ -210,7 +210,7 @@ class AsyncTeleBot:
         self.bot_id: Union[int, None] = util.extract_bot_id(self.token) # subject to change, unspecified
 
     @property
-    def user(self):
+    def user(self) -> Optional[types.BotFullInfo]:
         return self._user
 
     @staticmethod
@@ -3027,14 +3027,15 @@ class AsyncTeleBot:
 
     # all methods begin here
 
-    async def get_me(self) -> types.User:
+    async def get_me(self) -> types.BotFullInfo:
         """
-        Returns basic information about the bot in form of a User object.
+        A simple method for testing your bot's authentication token. Requires no parameters.
+        Returns information about the bot in the form of a BotFullInfo object.
 
         Telegram documentation: https://core.telegram.org/bots/api#getme
         """
         result = await asyncio_helper.get_me(self.token)
-        return types.User.de_json(result)
+        return types.BotFullInfo.de_json(result)
 
     async def get_file(self, file_id: Optional[str]) -> types.File:
         """

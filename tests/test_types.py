@@ -133,18 +133,18 @@ def test_json_user():
     assert result.last_name == 'Doe'
     assert result.username == '@johndoe'
     assert result.language_code == 'en'
-    assert result.can_join_groups == True
-    assert result.can_read_all_group_messages == False
-    assert result.supports_inline_queries == True
+    assert result.can_join_groups is None
+    assert result.can_read_all_group_messages is None
+    assert result.supports_inline_queries is None
     assert result.is_premium == True
     assert result.added_to_attachment_menu == False
-    assert result.can_connect_to_business == True
-    assert result.has_main_web_app == False
-    assert result.has_topics_enabled == True
-    assert result.allows_users_to_create_topics == True
-    assert result.can_manage_bots == True
-    assert result.supports_guest_queries == True
-    assert result.supports_join_request_queries == True
+    assert result.can_connect_to_business is None
+    assert result.has_main_web_app is None
+    assert result.has_topics_enabled is None
+    assert result.allows_users_to_create_topics is None
+    assert result.can_manage_bots is None
+    assert result.supports_guest_queries is None
+    assert result.supports_join_request_queries is None
 
 
 def test_json_chat():
