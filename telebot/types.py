@@ -121,19 +121,19 @@ class Update(JsonDeserializable):
     :param message: Optional. New incoming message of any kind - text, photo, sticker, etc.
     :type message: :class:`telebot.types.Message`
 
-    :param edited_message: Optional. New version of a message that is known to the bot and was edited
+    :param edited_message: Optional. New version of a message that is known to the bot and was edited. This update may at times be triggered by changes to message fields that are either unavailable or not actively used by your bot.
     :type edited_message: :class:`telebot.types.Message`
 
     :param channel_post: Optional. New incoming channel post of any kind - text, photo, sticker, etc.
     :type channel_post: :class:`telebot.types.Message`
 
-    :param edited_channel_post: Optional. New version of a channel post that is known to the bot and was edited
+    :param edited_channel_post: Optional. New version of a channel post that is known to the bot and was edited. This update may at times be triggered by changes to message fields that are either unavailable or not actively used by your bot.
     :type edited_channel_post: :class:`telebot.types.Message`
 
     :param message_reaction: Optional. A reaction to a message was changed by a user. The bot must be an administrator in the chat and must explicitly specify "message_reaction" in the list of allowed_updates to receive these updates. The update isn't received for reactions set by bots.
     :type message_reaction: :class:`telebot.types.MessageReactionUpdated`
 
-    :param message_reaction_count: Optional. Reactions to a message with anonymous reactions were changed. The bot must be an administrator in the chat and must explicitly specify "message_reaction_count" in the list of allowed_updates to receive these updates.
+    :param message_reaction_count: Optional. Reactions to a message with anonymous reactions were changed. The bot must be an administrator in the chat and must explicitly specify "message_reaction_count" in the list of allowed_updates to receive these updates. The updates are grouped and can be sent with a delay of up to a few minutes.
     :type message_reaction_count: :class:`telebot.types.MessageReactionCountUpdated`
 
     :param inline_query: Optional. New incoming inline query
@@ -151,10 +151,10 @@ class Update(JsonDeserializable):
     :param pre_checkout_query: Optional. New incoming pre-checkout query. Contains full information about checkout
     :type pre_checkout_query: :class:`telebot.types.PreCheckoutQuery`
 
-    :purchased_paid_media: Optional. A user purchased paid media with a non-empty payload sent by the bot in a non-channel chat
+    :param purchased_paid_media: Optional. A user purchased paid media with a non-empty payload sent by the bot in a non-channel chat
     :type purchased_paid_media: :class:`telebot.types.PaidMediaPurchased`
 
-    :param poll: Optional. New poll state. Bots receive only updates about stopped polls and polls, which are sent by the bot
+    :param poll: Optional. New poll state. Bots receive only updates about manually stopped polls and polls which are sent by the bot.
     :type poll: :class:`telebot.types.Poll`
 
     :param poll_answer: Optional. A user changed their answer in a non-anonymous poll. Bots receive new votes only in polls that were sent by the bot itself.
@@ -172,22 +172,22 @@ class Update(JsonDeserializable):
     :param chat_boost: Optional. A chat boost was added or changed. The bot must be an administrator in the chat to receive these updates.
     :type chat_boost: :class:`telebot.types.ChatBoostUpdated`
 
-    :param removed_chat_boost: Optional. A chat boost was removed. The bot must be an administrator in the chat to receive these updates.
-    :type removed_chat_boost: :class:`telebot.types.RemovedChatBoost`
+    :param removed_chat_boost: Optional. A boost was removed from a chat. The bot must be an administrator in the chat to receive these updates.
+    :type removed_chat_boost: :class:`telebot.types.ChatBoostRemoved`
 
     :param business_connection: Optional. The bot was connected to or disconnected from a business account, or a user edited an existing connection with the bot
     :type business_connection: :class:`telebot.types.BusinessConnection`
 
-    :param business_message: Optional. New non-service message from a connected business account
+    :param business_message: Optional. New message from a connected business account
     :type business_message: :class:`telebot.types.Message`
 
-    :param edited_business_message: Optional. New version of a non-service message from a connected business account that is known to the bot and was edited
+    :param edited_business_message: Optional. New version of a message from a connected business account
     :type edited_business_message: :class:`telebot.types.Message`
 
-    :param deleted_business_messages: Optional. Service message: the chat connected to the business account was deleted
+    :param deleted_business_messages: Optional. Messages were deleted from a connected business account
     :type deleted_business_messages: :class:`telebot.types.BusinessMessagesDeleted`
 
-    :param managed_bot: Optional. A new bot was created to be managed by the bot or token of a bot was changed
+    :param managed_bot: Optional. A new bot was created to be managed by the bot, or the token or owner of a managed bot was changed
     :type managed_bot: :class:`telebot.types.ManagedBotUpdated`
 
     :param guest_message: Optional. New guest message. The bot can use the field Message.guest_query_id and the method answerGuestQuery to send a message in response.
@@ -448,7 +448,7 @@ class WebhookInfo(JsonDeserializable):
     :param max_connections: Optional. The maximum allowed number of simultaneous HTTPS connections to the webhook for update delivery
     :type max_connections: :obj:`int`
 
-    :param allowed_updates: Optional. A list of update types the bot is subscribed to. Defaults to all update types except chat_member
+    :param allowed_updates: Optional. A list of update types the bot is subscribed to. Defaults to all update types except chat_member, message_reaction, and message_reaction_count.
     :type allowed_updates: :obj:`list` of :obj:`str`
 
     :return: Instance of the class
@@ -471,7 +471,7 @@ class WebhookInfo(JsonDeserializable):
         self.last_error_message: Optional[str] = last_error_message
         self.last_synchronization_error_date: Optional[int] = last_synchronization_error_date
         self.max_connections: Optional[int] = max_connections
-        self.allowed_updates: Optional[int] = allowed_updates
+        self.allowed_updates: Optional[List[str]] = allowed_updates
 
 
 class User(JsonDeserializable, JsonSerializable):
@@ -839,7 +839,7 @@ class ChatFullInfo(JsonDeserializable):
     :type active_usernames: :obj:`list` of :obj:`str`
 
     :param birthdate: Optional. For private chats, the date of birth of the user
-    :type birthdate: :obj:`str`
+    :type birthdate: :class:`telebot.types.Birthdate`
 
     :param business_intro: Optional. For private chats with business accounts, the intro of the business
     :type business_intro: :class:`telebot.types.BusinessIntro`
@@ -848,7 +848,7 @@ class ChatFullInfo(JsonDeserializable):
     :type business_location: :class:`telebot.types.BusinessLocation`
 
     :param business_opening_hours: Optional. For private chats with business accounts, the opening hours of the business
-    :type business_opening_hours: :class:`telebot.types.BusinessHours`
+    :type business_opening_hours: :class:`telebot.types.BusinessOpeningHours`
 
     :param personal_chat: Optional. For private chats, the personal channel of the user
     :type personal_chat: :class:`telebot.types.Chat`
@@ -1310,7 +1310,7 @@ class Message(JsonDeserializable):
     :type reply_to_story: :class:`telebot.types.Story`
 
     :param reply_to_checklist_task_id: Optional. Identifier of the specific checklist task that is being replied to
-    :type reply_to_checklist_task_id: :obj:`str`
+    :type reply_to_checklist_task_id: :obj:`int`
 
     :param reply_to_poll_option_id: Optional. Persistent identifier of the specific poll option that is being replied to
     :type reply_to_poll_option_id: :obj:`str`
@@ -1522,10 +1522,10 @@ class Message(JsonDeserializable):
     :param checklist_tasks_added: Optional. Service message: tasks were added to a checklist
     :type checklist_tasks_added: :class:`telebot.types.ChecklistTasksAdded`
 
-    :param community_chat_added: Optional. Service message: chat added to a Community
+    :param community_chat_added: Optional. Service message: chat or bot added to a Community
     :type community_chat_added: :class:`telebot.types.CommunityChatAdded`
 
-    :param community_chat_removed: Optional. Service message: chat removed from a Community
+    :param community_chat_removed: Optional. Service message: chat or bot removed from a Community
     :type community_chat_removed: :class:`telebot.types.CommunityChatRemoved`
 
     :param community_chat_joined: Optional. Service message: chat was joined by a user from a Community
@@ -1583,13 +1583,13 @@ class Message(JsonDeserializable):
     :type poll_option_deleted: :class:`telebot.types.PollOptionDeleted`
 
     :param suggested_post_approved: Optional. Service message: a suggested post was approved
-    :type suggested_post_approved: :class:`telebot.types.SuggestedPostApproved
+    :type suggested_post_approved: :class:`telebot.types.SuggestedPostApproved`
 
     :param suggested_post_approval_failed: Optional. Service message: approval of a suggested post has failed
-    :type suggested_post_approval_failed: :class:`telebot.types.SuggestedPost
+    :type suggested_post_approval_failed: :class:`telebot.types.SuggestedPostApprovalFailed`
 
     :param suggested_post_declined: Optional. Service message: a suggested post was declined
-    :type suggested_post_declined: :class:`telebot.types.SuggestedPostDecl
+    :type suggested_post_declined: :class:`telebot.types.SuggestedPostDeclined`
 
     :param suggested_post_paid: Optional. Service message: payment for a suggested post was received
     :type suggested_post_paid: :class:`telebot.types.SuggestedPostPaid`
@@ -2081,7 +2081,7 @@ class Message(JsonDeserializable):
         self.paid_star_count: Optional[int] = None
         self.checklist: Optional[Checklist] = None
         self.checklist_tasks_done: Optional[ChecklistTasksDone] = None
-        self.checklist_tasks_added: Optional[List[ChecklistTasksAdded]] = None
+        self.checklist_tasks_added: Optional[ChecklistTasksAdded] = None
         self.direct_message_price_changed: Optional[DirectMessagePriceChanged] = None
         self.gift_upgrade_sent: Optional[GiftInfo] = None
         self.reply_to_checklist_task_id: Optional[int] = None
@@ -2105,7 +2105,7 @@ class Message(JsonDeserializable):
         self.live_photo: Optional[LivePhoto] = None
         self.rich_message: Optional[RichMessage] = None
         self.receiver_user: Optional[User] = None
-        self.ephemeral_message_id: Optional[str] = None
+        self.ephemeral_message_id: Optional[int] = None
         self.community_chat_added: Optional[CommunityChatAdded] = None
         self.community_chat_removed: Optional[CommunityChatRemoved] = None
         self.community_chat_joined: Optional[CommunityChatJoined] = None
@@ -2921,6 +2921,7 @@ class File(JsonDeserializable):
 class ForceReply(JsonSerializable):
     """
     Upon receiving a message with this object, Telegram clients will display a reply interface to the user (act as if the user has selected the bot's message and tapped 'Reply'). This can be extremely useful if you want to create user-friendly step-by-step interfaces without having to sacrifice privacy mode.
+    Not supported in channels and for messages sent on behalf of a business account.
 
     Telegram documentation: https://core.telegram.org/bots/api#forcereply
 
@@ -3564,7 +3565,7 @@ class InlineKeyboardButton(JsonSerializable, JsonDeserializable):
     :param web_app: Optional. Description of the Web App that will be launched when the user presses the button. The Web App will be able to send an arbitrary message on behalf of the user using the method answerWebAppQuery. Available only in private chats between a user and the bot. Not supported for messages sent on behalf of a business account and ephemeral messages.
     :type web_app: :class:`telebot.types.WebAppInfo`
 
-    :param login_url: Optional. An HTTPS URL used to automatically authorize the user. Can be used as a replacement for the Telegram Login Widget.
+    :param login_url: Optional. An HTTPS URL used to automatically authorize the user. Can be used as a replacement for the Telegram Login Widget. Not supported for ephemeral messages.
     :type login_url: :class:`telebot.types.LoginUrl`
 
     :param switch_inline_query: Optional. If set, pressing the button will prompt the user to select one of their chats, open that chat and insert the bot's username and the specified inline query in the input field. May be empty, in which case just the bot's username will be inserted. Not supported for messages sent in channel direct messages chats and on behalf of a business account.
@@ -3674,7 +3675,7 @@ class LoginUrl(JsonSerializable, JsonDeserializable):
     :param forward_text: Optional. New text of the button in forwarded messages.
     :type forward_text: :obj:`str`
 
-    :param bot_username: Optional. Username of a bot, which will be used for user authorization. See Setting up a bot for more details. If not specified, the current bot's username will be assumed. The url 's domain must be the same as the domain linked with the bot. See Linking your domain to the bot for more details.
+    :param bot_username: Optional. Username of a bot, which will be used for user authorization; not supported in RichMessageButton. See Setting up a bot for more details. If not specified, the current bot's username will be assumed. The url's domain must be the same as the domain linked with the bot. See Linking your domain to the bot for more details.
     :type bot_username: :obj:`str`
 
     :param request_write_access: Optional. Pass True to request the permission for your bot to send messages to the user.
@@ -4199,7 +4200,7 @@ class ChatMemberAdministrator(ChatMember):
     :param can_manage_direct_messages: Optional. True, if the administrator can manage direct messages of the channel and decline suggested posts; for channels only
     :type can_manage_direct_messages: :obj:`bool`
 
-    :param can_manage_tags: Optional. True, if the administrator can edit the tags of regular members; for groups and supergroups only. If omitted, defaults to the value of can_pin_messages
+    :param can_manage_tags: Optional. True, if the administrator can edit the tags of regular members; for groups and supergroups only
     :type can_manage_tags: :obj:`bool`
 
     :param custom_title: Optional. Custom title for this user
@@ -4349,7 +4350,7 @@ class ChatMemberRestricted(ChatMember):
     :rtype: :class:`telebot.types.ChatMemberRestricted`
     """
     def __init__(
-        self, user: ChatMember, status: str, is_member: bool,
+        self, user: User, status: str, is_member: bool,
         can_send_messages: bool, can_send_audios: bool, can_send_documents: bool,
         can_send_photos: bool, can_send_videos: bool, can_send_video_notes: bool,
         can_send_voice_notes: bool, can_send_polls: bool,
@@ -5208,7 +5209,7 @@ class InputRichMessageContent(Dictionaryable):
     """
     This object represents the content of a rich message to be sent as the result of an inline query.
 
-    :param rich_message: The message to be sent
+    :param rich_message: The message to be sent. Only previously uploaded files may be used in the message.
     :type rich_message: :class:`InputRichMessage`
 
     :return: Instance of the class
@@ -5651,7 +5652,7 @@ class InlineQueryResultPhoto(InlineQueryResult):
     :param input_message_content: Optional. Content of the message to be sent instead of the photo
     :type input_message_content: :class:`telebot.types.InputMessageContent`
 
-    :param show_caption_above_media: Optional. If true, a caption is shown over the photo or video
+    :param show_caption_above_media: Optional. Pass True if the caption must be shown above the message media
     :type show_caption_above_media: :obj:`bool`
 
     :return: Instance of the class
@@ -5694,7 +5695,7 @@ class InlineQueryResultGif(InlineQueryResult):
     :param id: Unique identifier for this result, 1-64 bytes
     :type id: :obj:`str`
 
-    :param gif_url: A valid URL for the GIF file. File size must not exceed 1MB
+    :param gif_url: A valid URL for the GIF file
     :type gif_url: :obj:`str`
 
     :param gif_width: Optional. Width of the GIF
@@ -5730,7 +5731,7 @@ class InlineQueryResultGif(InlineQueryResult):
     :param input_message_content: Optional. Content of the message to be sent instead of the GIF animation
     :type input_message_content: :class:`telebot.types.InputMessageContent`
 
-    :param show_caption_above_media: Optional. If true, a caption is shown over the photo or video
+    :param show_caption_above_media: Optional. Pass True if the caption must be shown above the message media
     :type show_caption_above_media: :obj:`bool`
 
     :return: Instance of the class
@@ -5781,7 +5782,7 @@ class InlineQueryResultMpeg4Gif(InlineQueryResult):
     :param id: Unique identifier for this result, 1-64 bytes
     :type id: :obj:`str`
 
-    :param mpeg4_url: A valid URL for the MPEG4 file. File size must not exceed 1MB
+    :param mpeg4_url: A valid URL for the MPEG4 file
     :type mpeg4_url: :obj:`str`
 
     :param mpeg4_width: Optional. Video width
@@ -5817,7 +5818,7 @@ class InlineQueryResultMpeg4Gif(InlineQueryResult):
     :param input_message_content: Optional. Content of the message to be sent instead of the video animation
     :type input_message_content: :class:`telebot.types.InputMessageContent`
 
-    :param show_caption_above_media: Optional. If true, a caption is shown over the photo or video
+    :param show_caption_above_media: Optional. Pass True if the caption must be shown above the message media
     :type show_caption_above_media: :obj:`bool`
 
     :return: Instance of the class
@@ -5906,7 +5907,7 @@ class InlineQueryResultVideo(InlineQueryResult):
     :param input_message_content: Optional. Content of the message to be sent instead of the video. This field is required if InlineQueryResultVideo is used to send an HTML-page as a result (e.g., a YouTube video).
     :type input_message_content: :class:`telebot.types.InputMessageContent`
 
-    :param show_caption_above_media: Optional. If true, a caption is shown over the video
+    :param show_caption_above_media: Optional. Pass True if the caption must be shown above the message media
     :type show_caption_above_media: :obj:`bool`
 
     :return: Instance of the class
@@ -6470,7 +6471,7 @@ class InlineQueryResultCachedPhoto(InlineQueryResult):
     :param input_message_content: Optional. Content of the message to be sent instead of the photo
     :type input_message_content: :class:`telebot.types.InputMessageContent`
 
-    :param show_caption_above_media: Optional. Pass True, if a caption is not required for the media
+    :param show_caption_above_media: Optional. Pass True if the caption must be shown above the message media
     :type show_caption_above_media: :obj:`bool`
 
     :return: Instance of the class
@@ -6526,7 +6527,7 @@ class InlineQueryResultCachedGif(InlineQueryResult):
     :param input_message_content: Optional. Content of the message to be sent instead of the GIF animation
     :type input_message_content: :class:`telebot.types.InputMessageContent`
 
-    :param show_caption_above_media: Optional. Pass True, if a caption is not required for the media
+    :param show_caption_above_media: Optional. Pass True if the caption must be shown above the message media
     :type show_caption_above_media: :obj:`bool`
 
     :return: Instance of the class
@@ -6582,7 +6583,7 @@ class InlineQueryResultCachedMpeg4Gif(InlineQueryResult):
     :param input_message_content: Optional. Content of the message to be sent instead of the video animation
     :type input_message_content: :class:`telebot.types.InputMessageContent`
 
-    :param show_caption_above_media: Optional. Pass True, if caption should be shown above the media
+    :param show_caption_above_media: Optional. Pass True if the caption must be shown above the message media
     :type show_caption_above_media: :obj:`bool`
 
     :return: Instance of the class
@@ -6733,7 +6734,7 @@ class InlineQueryResultCachedVideo(InlineQueryResult):
     :param input_message_content: Optional. Content of the message to be sent instead of the video
     :type input_message_content: :class:`telebot.types.InputMessageContent`
 
-    :param show_caption_above_media: Optional. Pass True, if a caption is not required for the media
+    :param show_caption_above_media: Optional. Pass True if the caption must be shown above the message media
     :type show_caption_above_media: :obj:`bool`
 
     :return: Instance of the class
@@ -7064,7 +7065,7 @@ class Invoice(JsonDeserializable):
     :param start_parameter: Unique bot deep-linking parameter that can be used to generate this invoice
     :type start_parameter: :obj:`str`
 
-    :param currency: Three-letter ISO 4217 currency code
+    :param currency: Three-letter ISO 4217 currency code, or “XTR” for payments in Telegram Stars
     :type currency: :obj:`str`
 
     :param total_amount: Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45 pass amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
@@ -7212,10 +7213,11 @@ class ShippingOption(JsonSerializable):
 class SuccessfulPayment(JsonDeserializable):
     """
     This object contains basic information about a successful payment.
+    If the buyer initiates a chargeback with the payment provider, the funds may be debited from your balance. Telegram does not control this process.
 
     Telegram documentation: https://core.telegram.org/bots/api#successfulpayment
 
-    :param currency: Three-letter ISO 4217 currency code
+    :param currency: Three-letter ISO 4217 currency code, or “XTR” for payments in Telegram Stars
     :type currency: :obj:`str`
 
     :param total_amount: Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45 pass amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
@@ -7227,7 +7229,7 @@ class SuccessfulPayment(JsonDeserializable):
     :param subscription_expiration_date: Optional. Expiration date of the subscription, in Unix time; for recurring payments only
     :type subscription_expiration_date: :obj:`int`
 
-    :param is_recurring: Optional. True, if the payment is a recurring payment, false otherwise
+    :param is_recurring: Optional. True, if the payment is a recurring payment for a subscription
     :type is_recurring: :obj:`bool`
 
     :param is_first_recurring: Optional. True, if the payment is the first payment for a subscription
@@ -7318,7 +7320,7 @@ class PreCheckoutQuery(JsonDeserializable):
     :param from: User who sent the query
     :type from: :class:`telebot.types.User`
 
-    :param currency: Three-letter ISO 4217 currency code
+    :param currency: Three-letter ISO 4217 currency code, or “XTR” for payments in Telegram Stars
     :type currency: :obj:`str`
 
     :param total_amount: Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45 pass amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
@@ -8555,10 +8557,10 @@ class ChatInviteLink(JsonSerializable, JsonDeserializable):
     Telegram documentation: https://core.telegram.org/bots/api#chatinvitelink
 
     :param subscription_price: Optional. The amount of Telegram Stars a user must pay initially and after each subsequent subscription period to be a member of the chat using the link
-    :type subscription_price: :obj:`typing.Any`
+    :type subscription_price: :obj:`int`
 
     :param subscription_period: Optional. The number of seconds the subscription will be active for before the next payment
-    :type subscription_period: :obj:`typing.Any`
+    :type subscription_period: :obj:`int`
 
     :param invite_link: The invite link. If the link was created by another chat administrator, then the second part of the link will be replaced with “…”.
     :type invite_link: :obj:`str`
@@ -8953,7 +8955,7 @@ class ChatAdministratorRights(JsonDeserializable, JsonSerializable):
     :param can_manage_direct_messages: Optional. True, if the administrator can manage direct messages of the channel and decline suggested posts; for channels only
     :type can_manage_direct_messages: :obj:`bool`
 
-    :param can_manage_tags: Optional. True, if the administrator can edit the tags of regular members; for groups and supergroups only. If omitted, defaults to the value of can_pin_messages
+    :param can_manage_tags: Optional. True, if the administrator can edit the tags of regular members; for groups and supergroups only
     :type can_manage_tags: :obj:`bool`
 
     :return: Instance of the class
@@ -9031,6 +9033,7 @@ class ChatAdministratorRights(JsonDeserializable, JsonSerializable):
 class InputFile:
     """
     A class to send files through Telegram Bot API.
+    Files are uploaded using multipart/form-data.
 
     You need to pass a file, which should be an instance of :class:`io.IOBase` or
     :class:`pathlib.Path`, or :obj:`str`.
@@ -9879,7 +9882,7 @@ class ExternalReplyInfo(JsonDeserializable):
     :type live_photo: :class:`LivePhoto`
 
     :param paid_media: Optional. Message contains paid media; information about the paid media
-    :type paid_media: :class:`PaidMedia`
+    :type paid_media: :class:`PaidMediaInfo`
 
     :param photo: Optional. Message is a photo, available sizes of the photo
     :type photo: :obj:`list` of :class:`PhotoSize`
@@ -10481,7 +10484,7 @@ class GiveawayCreated(JsonDeserializable):
     Telegram documentation: https://core.telegram.org/bots/api#giveawaycreated
 
     :param prize_star_count: Optional. The number of Telegram Stars to be split between giveaway winners; for Telegram Star giveaways only
-    :type prize_star_count: :obj:`typing.Any`
+    :type prize_star_count: :obj:`int`
 
     :return: Instance of the class
     :rtype: :class:`GiveawayCreated`
@@ -10792,7 +10795,7 @@ class ChatBoostSourcePremium(ChatBoostSource):
     :param source: Source of the boost, always “premium”
     :type source: :obj:`str`
 
-    :param user: User who subscribed to Telegram Premium or gifted a subscription
+    :param user: User that boosted the chat
     :type user: :class:`User`
 
     :return: Instance of the class
@@ -13608,7 +13611,7 @@ class UniqueGiftSymbol(JsonDeserializable):
     :param sticker: The sticker that represents the unique gift
     :type sticker: :class:`Sticker`
 
-    :param rarity_per_mille: The number of unique gifts that receive this model for every 1000 gifts upgraded
+    :param rarity_per_mille: The number of unique gifts that receive this symbol for every 1000 gifts upgraded
     :type rarity_per_mille: :obj:`int`
 
     :return: Instance of the class
@@ -16986,7 +16989,9 @@ class RichBlockFooter(RichBlock):
 
     Telegram documentation: https://core.telegram.org/bots/api#richblockfooter
 
-    :param type: Type of the block, always “footer” 
+    :param type: Type of the block, always “footer”
+    :type type: :obj:`str`
+
     :param text: Text of the block
     :type text: :class:`RichText`
 
@@ -17329,7 +17334,7 @@ class RichBlockMap(RichBlock):
     :param location: Location of the center of the map
     :type location: :class:`Location`
 
-    :param zoom: Map zoom level; 13-20
+    :param zoom: Map zoom level
     :type zoom: :obj:`int`
 
     :param width: Expected width of the map
@@ -17735,18 +17740,18 @@ class InputRichMessageMedia(JsonSerializable):
 
     Telegram documentation: https://core.telegram.org/bots/api#inputrichmessagemedia
 
-    :param id: Unique identifier of the media used in a tg://photo?id=, tg://video?id=, or tg://audio?id= link. 1-64 characters, only A-Z, a-z, 0-9, _ and - are allowed.
+    :param id: Unique identifier of the media used in a tg://photo?id=, tg://video?id=, tg://document?id=, or tg://audio?id= link. 1-64 characters, only A-Z, a-z, 0-9, _ and - are allowed.
     :type id: :obj:`str`
 
     :param media: The media to be sent. Everything except the media itself and its properties is ignored.
-    :type media: :obj:`InputMediaAnimation` or :obj:`InputMediaAudio` or :obj:`InputMediaPhoto` or :obj:`InputMediaVideo` or :obj:`InputMediaVoiceNote`
+    :type media: :obj:`InputMediaAnimation` or :obj:`InputMediaAudio` or :obj:`InputMediaDocument` or :obj:`InputMediaPhoto` or :obj:`InputMediaVideo` or :obj:`InputMediaVoiceNote`
 
     :return: Instance of the class
     :rtype: :class:`InputRichMessageMedia`
     """
-    def __init__(self, id: str, media: Union[InputMediaAnimation, InputMediaAudio, InputMediaPhoto, InputMediaVideo, InputMediaVoiceNote], **kwargs):
+    def __init__(self, id: str, media: Union[InputMediaAnimation, InputMediaAudio, InputMediaDocument, InputMediaPhoto, InputMediaVideo, InputMediaVoiceNote], **kwargs):
         self.id: str = id
-        self.media: Union[InputMediaAnimation, InputMediaAudio, InputMediaPhoto, InputMediaVideo, InputMediaVoiceNote] = media
+        self.media: Union[InputMediaAnimation, InputMediaAudio, InputMediaDocument, InputMediaPhoto, InputMediaVideo, InputMediaVoiceNote] = media
 
     def to_dict(self) -> dict:
         data = {
@@ -18988,11 +18993,11 @@ class Community(JsonDeserializable):
 
 class CommunityChatAdded(JsonDeserializable):
     """
-    Describes a service message about a chat being added to a community.
+    Describes a service message about a chat or a bot being added to a community.
 
     Telegram documentation: https://core.telegram.org/bots/api#communitychatadded
 
-    :param community: The new community to which the chat belongs
+    :param community: The new community to which the chat or the bot belongs
     :type community: :class:`Community`
 
     :return: Instance of the class
@@ -19011,7 +19016,7 @@ class CommunityChatAdded(JsonDeserializable):
 
 class CommunityChatRemoved(JsonDeserializable):
     """
-    Describes a service message about a chat being removed from a community. Currently holds no information
+    Describes a service message about a chat or a bot being removed from a community. Currently holds no information.
 
     Telegram documentation: https://core.telegram.org/bots/api#communitychatremoved
 
