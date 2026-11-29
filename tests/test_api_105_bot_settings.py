@@ -9,9 +9,33 @@ from telebot.asyncio_storage import StateMemoryStorage as AsyncStateMemoryStorag
 from telebot.storage import StateMemoryStorage
 
 
+BOT_FULL_INFO = {
+    'id': 1, 'is_bot': True, 'first_name': 'Bot',
+    'can_join_groups': False,
+    'can_read_all_group_messages': False,
+    'supports_guest_queries': False,
+    'supports_inline_queries': False,
+    'can_connect_to_business': False,
+    'has_main_web_app': False,
+    'has_topics_enabled': False,
+    'allows_users_to_create_topics': False,
+    'can_manage_bots': False,
+    'supports_join_request_queries': False,
+    'needs_inline_query_location': False,
+    'has_topic_sidebar': False,
+}
+
+
 @pytest.mark.parametrize('is_async', [False, True])
 def test_get_me_bot_full_info(monkeypatch, is_async):
-    payload = {'id': 1, 'is_bot': True, 'first_name': 'Bot', 'can_join_groups': False}
+    payload = {
+        **BOT_FULL_INFO,
+        'username': 'primary_bot',
+        'active_usernames': ['primary_bot', 'secondary_bot'],
+        'inline_query_placeholder': 'Search',
+        'needs_inline_query_location': True,
+        'has_topics_enabled': True,
+    }
     if is_async:
         request = AsyncMock(return_value=payload)
         monkeypatch.setattr(asyncio_helper, 'get_me', request)
@@ -26,13 +50,71 @@ def test_get_me_bot_full_info(monkeypatch, is_async):
     assert isinstance(result, types.BotFullInfo)
     assert not isinstance(result, (types.User, types.Dictionaryable, types.JsonSerializable))
     assert result.can_join_groups is False
-    assert result.supports_inline_queries is None
+    assert result.supports_inline_queries is False
+    assert result.active_usernames == payload['active_usernames']
+    assert result.inline_query_placeholder == 'Search'
+    assert result.needs_inline_query_location is True
+    assert result.has_topics_enabled is True
+    assert result.has_topic_sidebar is False
+
+
+@pytest.mark.parametrize('enabled', [False, True])
+def test_bot_full_info_topic_sidebar(enabled):
+    bot = types.BotFullInfo.de_json({
+        **BOT_FULL_INFO, 'has_topics_enabled': True, 'has_topic_sidebar': enabled,
+    })
+    assert bot.has_topic_sidebar is enabled
+
+
+def test_async_bot_full_info_cache_refresh(monkeypatch):
+    request = AsyncMock(return_value={**BOT_FULL_INFO, 'has_topic_sidebar': True})
+    monkeypatch.setattr(asyncio_helper, 'get_me', request)
+    monkeypatch.setattr(asyncio_helper, 'set_my_settings', AsyncMock(return_value=True))
+    bot = AsyncTeleBot('1:fake')
+    bot._user = types.BotFullInfo.de_json(BOT_FULL_INFO.copy())
+
+    assert asyncio.run(bot.set_my_settings(has_topic_sidebar=True)) is True
+    assert isinstance(bot.user, types.BotFullInfo)
+    assert bot.user.has_topic_sidebar is True
+    request.assert_awaited_once_with('1:fake')
+
+
+@pytest.mark.parametrize('field, expected', [
+    ({}, None),
+    ({'active_usernames': []}, []),
+    ({'active_usernames': ['secondary_bot', 'primary_bot']}, ['secondary_bot', 'primary_bot']),
+])
+def test_bot_full_info_active_usernames(field, expected):
+    payload = {**BOT_FULL_INFO, **field}
+    bot = types.BotFullInfo.de_json(payload)
+    assert bot.active_usernames == expected
+    assert not isinstance(bot, (types.Dictionaryable, types.JsonSerializable))
+
+
+@pytest.mark.parametrize('field, expected', [
+    ({}, None),
+    ({'inline_query_placeholder': 'Search'}, 'Search'),
+])
+def test_bot_full_info_placeholder(field, expected):
+    payload = {**BOT_FULL_INFO, **field}
+    bot = types.BotFullInfo.de_json(payload)
+    assert bot.inline_query_placeholder == expected
+
+
+@pytest.mark.parametrize('field, expected', [
+    ({'needs_inline_query_location': False}, False),
+    ({'needs_inline_query_location': True}, True),
+])
+def test_bot_full_info_inline_location(field, expected):
+    payload = {**BOT_FULL_INFO, **field}
+    bot = types.BotFullInfo.de_json(payload)
+    assert bot.needs_inline_query_location is expected
 
 
 def test_bot_full_info_deprecated_user_members(monkeypatch):
     warning = Mock()
     monkeypatch.setattr(types, 'log_deprecation_warning', warning)
-    bot = types.BotFullInfo.de_json({'id': 1, 'is_bot': True, 'first_name': 'Bot'})
+    bot = types.BotFullInfo.de_json(BOT_FULL_INFO.copy())
     assert bot.last_name is None
     assert bot.to_dict() is None
     assert warning.call_count == 2

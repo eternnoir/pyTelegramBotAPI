@@ -689,6 +689,9 @@ class BotFullInfo(JsonDeserializable):
     :param username: Optional. Bot's username
     :type username: :obj:`str`
 
+    :param active_usernames: Optional. If non-empty, the list of all active usernames of the bot
+    :type active_usernames: :obj:`list` of :obj:`str`
+
     :param can_join_groups: True, if the bot can be added to groups
     :type can_join_groups: :obj:`bool`
 
@@ -701,6 +704,12 @@ class BotFullInfo(JsonDeserializable):
     :param supports_inline_queries: True, if the bot supports inline queries
     :type supports_inline_queries: :obj:`bool`
 
+    :param inline_query_placeholder: Optional. Placeholder for inline queries, which is shown in the input field after the bot's username; omitted if the default placeholder is used
+    :type inline_query_placeholder: :obj:`str`
+
+    :param needs_inline_query_location: True, if the bot requests the location of the user with every inline query
+    :type needs_inline_query_location: :obj:`bool`
+
     :param can_connect_to_business: True, if the bot can be connected to a user account to manage it
     :type can_connect_to_business: :obj:`bool`
 
@@ -712,6 +721,9 @@ class BotFullInfo(JsonDeserializable):
 
     :param allows_users_to_create_topics: True, if the bot allows users to create and delete topics in private chats
     :type allows_users_to_create_topics: :obj:`bool`
+
+    :param has_topic_sidebar: True, if topics in private chats with the bot are shown in a sidebar
+    :type has_topic_sidebar: :obj:`bool`
 
     :param can_manage_bots: True, if other bots can be created to be controlled by the bot
     :type can_manage_bots: :obj:`bool`
@@ -732,32 +744,41 @@ class BotFullInfo(JsonDeserializable):
         return cls(**obj)
 
     def __init__(
-        self, id: int, is_bot: bool, first_name: str, username: Optional[str] = None,
-        can_join_groups: Optional[bool] = None,
-        can_read_all_group_messages: Optional[bool] = None,
-        supports_guest_queries: Optional[bool] = None,
-        supports_inline_queries: Optional[bool] = None,
-        can_connect_to_business: Optional[bool] = None,
-        has_main_web_app: Optional[bool] = None,
-        has_topics_enabled: Optional[bool] = None,
-        allows_users_to_create_topics: Optional[bool] = None,
-        can_manage_bots: Optional[bool] = None,
-        supports_join_request_queries: Optional[bool] = None,
+        self, id: int, is_bot: bool, first_name: str,
+        can_join_groups: bool,
+        can_read_all_group_messages: bool,
+        supports_guest_queries: bool,
+        supports_inline_queries: bool,
+        can_connect_to_business: bool,
+        has_main_web_app: bool,
+        has_topics_enabled: bool,
+        allows_users_to_create_topics: bool,
+        has_topic_sidebar: bool,
+        can_manage_bots: bool,
+        supports_join_request_queries: bool,
+        needs_inline_query_location: bool,
+        username: Optional[str] = None,
+        active_usernames: Optional[List[str]] = None,
+        inline_query_placeholder: Optional[str] = None,
         **kwargs):
         self.id: int = id
         self.is_bot: bool = is_bot
         self.first_name: str = first_name
         self.username: Optional[str] = username
-        self.can_join_groups: Optional[bool] = can_join_groups
-        self.can_read_all_group_messages: Optional[bool] = can_read_all_group_messages
-        self.supports_guest_queries: Optional[bool] = supports_guest_queries
-        self.supports_inline_queries: Optional[bool] = supports_inline_queries
-        self.can_connect_to_business: Optional[bool] = can_connect_to_business
-        self.has_main_web_app: Optional[bool] = has_main_web_app
-        self.has_topics_enabled: Optional[bool] = has_topics_enabled
-        self.allows_users_to_create_topics: Optional[bool] = allows_users_to_create_topics
-        self.can_manage_bots: Optional[bool] = can_manage_bots
-        self.supports_join_request_queries: Optional[bool] = supports_join_request_queries
+        self.can_join_groups: bool = can_join_groups
+        self.can_read_all_group_messages: bool = can_read_all_group_messages
+        self.supports_guest_queries: bool = supports_guest_queries
+        self.supports_inline_queries: bool = supports_inline_queries
+        self.can_connect_to_business: bool = can_connect_to_business
+        self.has_main_web_app: bool = has_main_web_app
+        self.has_topics_enabled: bool = has_topics_enabled
+        self.allows_users_to_create_topics: bool = allows_users_to_create_topics
+        self.has_topic_sidebar: bool = has_topic_sidebar
+        self.can_manage_bots: bool = can_manage_bots
+        self.supports_join_request_queries: bool = supports_join_request_queries
+        self.active_usernames: Optional[List[str]] = active_usernames
+        self.inline_query_placeholder: Optional[str] = inline_query_placeholder
+        self.needs_inline_query_location: bool = needs_inline_query_location
 
     def __getattr__(self, name):
         if name in self._deprecated_user_fields:
