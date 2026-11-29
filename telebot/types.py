@@ -145,7 +145,7 @@ class Update(JsonDeserializable):
     :param inline_query: Optional. New incoming inline query
     :type inline_query: :class:`telebot.types.InlineQuery`
 
-    :param chosen_inline_result: Optional. The result of an inline query that was chosen by a user and sent to their chat partner. Please see our documentation on the feedback collecting for details on how to enable these updates for your bot.
+    :param chosen_inline_result: Optional. The result of an inline query that was chosen by a user and sent to their chat partner. Please see our documentation on the feedback collecting for details on how to enable these updates for your bot. The updates can also be enabled using the parameter inline_feedback_share_denominator of the method setMySettings.
     :type chosen_inline_result: :class:`telebot.types.ChosenInlineResult`
 
     :param callback_query: Optional. New incoming callback query
@@ -3375,7 +3375,7 @@ class KeyboardButton(Dictionaryable, JsonSerializable):
     :param request_chat: Optional. If specified, pressing the button will open a list of suitable chats. Tapping on a chat will send its identifier to the bot in a “chat_shared” service message. Available in private chats only.
     :type request_chat: :class:`telebot.types.KeyboardButtonRequestChat`
 
-    :param request_managed_bot: Optional. If specified, pressing the button will ask the user to create and share a bot that will be managed by the current bot. Available for bots that enabled management of other bots in the @BotFather Mini App. Available in private chats only.
+    :param request_managed_bot: Optional. If specified, pressing the button will ask the user to create and share a bot that will be managed by the current bot. Available for bots that enabled management of other bots in the @BotFather Mini App or using the parameter can_manage_bots of the method setMySettings. Available in private chats only.
     :type request_managed_bot: :class:`telebot.types.KeyboardButtonRequestManagedBot`
 
     :return: Instance of the class
@@ -4875,7 +4875,7 @@ class InlineQuery(JsonDeserializable):
     :param chat_type: Optional. Type of the chat from which the inline query was sent. Can be either “sender” for a private chat with the inline query sender, “private”, “group”, “supergroup”, or “channel”. The chat type should be always known for requests sent from official clients and most third-party clients, unless the request was sent from a secret chat
     :type chat_type: :obj:`str`
 
-    :param location: Optional. Sender location, only for bots that request user location
+    :param location: Optional. Sender location, only for bots that enabled user location requests via @BotFather or using the parameter needs_inline_query_location of the method setMySettings
     :type location: :class:`telebot.types.Location`
 
     :return: Instance of the class
@@ -5408,6 +5408,9 @@ class ChosenInlineResult(JsonDeserializable):
     """
     Represents a result of an inline query that was chosen by the user and sent to their chat partner.
 
+    It is necessary to enable inline feedback via @BotFather or using the parameter
+    inline_feedback_share_denominator of the method setMySettings in order to receive these objects in updates.
+
     Telegram documentation: https://core.telegram.org/bots/api#choseninlineresult
 
     :param result_id: The unique identifier for the result that was chosen
@@ -5416,7 +5419,7 @@ class ChosenInlineResult(JsonDeserializable):
     :param from: The user that chose the result
     :type from: :class:`telebot.types.User`
 
-    :param location: Optional. Sender location, only for bots that require user location
+    :param location: Optional. Sender location, only for bots that enabled user location requests via @BotFather or using the parameter needs_inline_query_location of the method setMySettings
     :type location: :class:`telebot.types.Location`
 
     :param inline_message_id: Optional. Identifier of the sent inline message. Available only if there is an inline keyboard attached to the message. Will be also received in callback queries and can be used to edit the message.
@@ -18703,7 +18706,7 @@ class DisabledButton(Dictionaryable, JsonSerializable, JsonDeserializable):
 
 class EphemeralMessageParameters(Dictionaryable, JsonSerializable):
     """
-    Describes the parameters of an ephemeral message.
+    Describes the parameters of an ephemeral message to be sent.
 
     Telegram documentation: https://core.telegram.org/bots/api#ephemeralmessageparameters
 

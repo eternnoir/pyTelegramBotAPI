@@ -2992,14 +2992,13 @@ class TeleBot:
             More information on Sending Files ». Sending live photos by a URL is currently unsupported.
         :type live_photo: :obj:`str` or :class:`telebot.types.InputFile`
 
-        :param photo: The static photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data.
-            More information on Sending Files ». Sending live photos by a URL is currently unsupported.
+        :param photo: The static photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers (recommended) or upload a new photo using multipart/form-data. More information on Sending Files ». Sending live photos by a URL is currently unsupported.
         :type photo: :obj:`str` or :class:`telebot.types.InputFile`
 
-        :param caption: Video caption (may also be used when resending videos by file_id), 0-1024 characters after entities parsing
+        :param caption: Optional. Live photo caption (may also be used when resending live photos by file_id), 0-1024 characters after entities parsing
         :type caption: :obj:`str`
 
-        :param parse_mode: Mode for parsing entities in the video caption. See formatting options for more details.
+        :param parse_mode: Optional. Mode for parsing entities in the live photo caption. See formatting options for more details.
         :type parse_mode: :obj:`str`
 
         :param caption_entities: A JSON-serialized list of special entities that appear in the caption, which can be specified instead of parse_mode
@@ -3008,7 +3007,7 @@ class TeleBot:
         :param show_caption_above_media: Pass True, if the caption must be shown above the message media
         :type show_caption_above_media: :obj:`bool`
 
-        :param has_spoiler: Pass True if the video needs to be covered with a spoiler animation
+        :param has_spoiler: Optional. Pass True if the live photo needs to be covered with a spoiler animation
         :type has_spoiler: :obj:`bool`
 
         :param disable_notification: Sends the message silently. Users will receive a notification with no sound.
@@ -7729,7 +7728,7 @@ class TeleBot:
         :param reply_markup: A JSON-serialized object for an inline keyboard.
         :type reply_markup: :obj:`InlineKeyboardMarkup`
 
-        :param show_caption_above_media: Pass True, if the caption must be shown above the message media. Supported only for animation, photo and video messages.
+        :param show_caption_above_media: Optional. Pass True if the caption must be shown above the message media. Supported only for animation, live photo, paid media, photo, video and widget messages.
         :type show_caption_above_media: :obj:`bool`
 
         :param business_connection_id: Identifier of the business connection to use for the message
