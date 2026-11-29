@@ -1510,7 +1510,7 @@ class Message(JsonDeserializable):
     :param connected_website: Optional. The domain name of the website on which the user has logged in. More about Telegram Login »
     :type connected_website: :obj:`str`
 
-    :param write_access_allowed: Optional. Service message: the user allowed the bot to write messages after adding it to the attachment or side menu, launching a Web App from a link, or accepting an explicit request from a Web App sent by the method requestWriteAccess
+    :param write_access_allowed: Optional. Service message: the user allowed the bot to write messages after adding it to the attachment or side menu, launching a Web App from a link, or accepting an explicit request from a Web App sent by the method requestWriteAccess, or the user was invited to the private chat with the bot by the owner of the bot
     :type write_access_allowed: :class:`telebot.types.WriteAccessAllowed`
 
     :param passport_data: Optional. Telegram Passport data
@@ -9346,7 +9346,10 @@ class WriteAccessAllowed(JsonDeserializable):
     """
     This object represents a service message about a user allowing a bot to write
     messages after adding it to the attachment menu, launching a Web App from a link,
-    or accepting an explicit request from a Web App sent by the method requestWriteAccess.
+    or accepting an explicit request from a Web App sent by the method requestWriteAccess,
+    or about a user being invited to the private chat with the bot by the owner of the bot.
+
+    The bot can send messages to the invited users.
 
     Telegram documentation: https://core.telegram.org/bots/api#writeaccessallowed
 
@@ -9358,21 +9361,28 @@ class WriteAccessAllowed(JsonDeserializable):
 
     :param from_attachment_menu: Optional. True, if the access was granted when the bot was added to the attachment or side menu
     :type from_attachment_menu: :obj:`bool`
+
+    :param inviter: Optional. The owner of the bot, if the access was granted when the owner invited the user to the private chat with the bot. Bot owners can invite up to 10 users at once by pressing the link ``https://t.me/botinvite/<bot_username>``.
+    :type inviter: :class:`telebot.types.User`
     """
     @classmethod
     def de_json(cls, json_string):
         if json_string is None: return None
         obj = cls.check_json(json_string)
+        if 'inviter' in obj:
+            obj['inviter'] = User.de_json(obj['inviter'])
         return cls(**obj)
 
 
     def __init__(
         self, from_request: Optional[bool] = None,
         web_app_name: Optional[str] = None,
-        from_attachment_menu: Optional[bool] = None, **kwargs) -> None:
+        from_attachment_menu: Optional[bool] = None,
+        inviter: Optional[User] = None, **kwargs) -> None:
         self.web_app_name: Optional[str] = web_app_name
         self.from_request: Optional[bool] = from_request
         self.from_attachment_menu: Optional[bool] = from_attachment_menu
+        self.inviter: Optional[User] = inviter
 
 
 class ChatShared(JsonDeserializable):

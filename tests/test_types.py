@@ -1272,6 +1272,20 @@ def test_json_voicechatstarted():
     assert isinstance(result, types.VoiceChatStarted)
 
 
+def test_write_access_allowed_inviter():
+    payload = {'message_id': 1, 'date': 1, 'chat': {'id': 2, 'type': 'private'}}
+    inviter = {'id': 42, 'is_bot': False, 'first_name': 'Owner'}
+    message = types.Message.de_json({**payload, 'write_access_allowed': {'inviter': inviter}})
+    assert message.content_type == 'write_access_allowed'
+    assert isinstance(message.write_access_allowed.inviter, types.User)
+    assert message.write_access_allowed.inviter.id == 42
+
+    message = types.Message.de_json({**payload, 'write_access_allowed': {'from_request': True}})
+    assert message.content_type == 'write_access_allowed'
+    assert message.write_access_allowed.inviter is None
+    assert message.write_access_allowed.from_request is True
+
+
 def test_json_writeaccessallowed():
     json_str = r'{"from_request": true, "web_app_name": "TestApp", "from_attachment_menu": false}'
     result = types.WriteAccessAllowed.de_json(json_str)
