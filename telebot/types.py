@@ -8889,16 +8889,10 @@ class MenuButton(JsonDeserializable, JsonSerializable, Dictionaryable):
         return types[obj['type']](**obj)
 
     def to_json(self):
-        """
-        :meta private:
-        """
-        raise NotImplementedError
+        return json.dumps(self.to_dict())
 
     def to_dict(self):
-        """
-        :meta private:
-        """
-        raise NotImplementedError
+        return {'type': self.type}
 
 
 class MenuButtonCommands(MenuButton):
@@ -8916,12 +8910,6 @@ class MenuButtonCommands(MenuButton):
 
     def __init__(self, **kwargs):
         self.type: str = "commands"
-
-    def to_dict(self):
-        return {'type': self.type}
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
 
 class MenuButtonWebApp(MenuButton):
@@ -8951,9 +8939,6 @@ class MenuButtonWebApp(MenuButton):
     def to_dict(self):
         return {'type': self.type, 'text': self.text, 'web_app': self.web_app.to_dict()}
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
 
 class MenuButtonDefault(MenuButton):
     """
@@ -8969,12 +8954,6 @@ class MenuButtonDefault(MenuButton):
     """
     def __init__(self, **kwargs):
         self.type: str = "default"
-
-    def to_dict(self):
-        return {'type': self.type}
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
 
 class ChatAdministratorRights(JsonDeserializable, JsonSerializable, Dictionaryable):
@@ -13815,6 +13794,9 @@ class InputStoryContent(JsonSerializable, ABC):
     def __init__(self, type: str, **kwargs):
         self.type: str = type
 
+    def to_json(self):
+        return json.dumps(self.to_dict())
+
 
 class InputStoryContentPhoto(InputStoryContent):
     """
@@ -13836,9 +13818,6 @@ class InputStoryContentPhoto(InputStoryContent):
         self.photo: InputFile = photo
         self._photo_name = service_utils.generate_random_token()
         self._photo_dic = "attach://{}".format(self._photo_name)
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
@@ -13886,9 +13865,6 @@ class InputStoryContentVideo(InputStoryContent):
         self.duration: Optional[float] = duration
         self.cover_frame_timestamp: Optional[float] = cover_frame_timestamp
         self.is_animation: Optional[bool] = is_animation
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
@@ -14038,6 +14014,9 @@ class StoryAreaType(JsonSerializable, ABC):
     def __init__(self, type: str, **kwargs):
         self.type: str = type
 
+    def to_json(self):
+        return json.dumps(self.to_dict())
+
 
 class StoryAreaTypeLocation(StoryAreaType):
     """
@@ -14066,9 +14045,6 @@ class StoryAreaTypeLocation(StoryAreaType):
         self.latitude: float = latitude
         self.longitude: float = longitude
         self.address: Optional[LocationAddress] = address
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
@@ -14109,9 +14085,6 @@ class StoryAreaTypeSuggestedReaction(StoryAreaType):
         self.is_dark: Optional[bool] = is_dark
         self.is_flipped: Optional[bool] = is_flipped
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         data = {
             'type': self.type,
@@ -14142,9 +14115,6 @@ class StoryAreaTypeLink(StoryAreaType):
     def __init__(self, url: str, **kwargs):
         super().__init__(type="link")
         self.url: str = url
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
@@ -14181,9 +14151,6 @@ class StoryAreaTypeWeather(StoryAreaType):
         self.emoji: str = emoji
         self.background_color: int = background_color
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         data = {
             'type': self.type,
@@ -14212,9 +14179,6 @@ class StoryAreaTypeUniqueGift(StoryAreaType):
     def __init__(self, name: str, **kwargs):
         super().__init__(type="unique_gift")
         self.name: str = name
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
@@ -14432,6 +14396,9 @@ class InputProfilePhoto(JsonSerializable, ABC):
     :rtype: :class:`InputProfilePhoto`
     """
 
+    def to_json(self):
+        return json.dumps(self.to_dict())
+
 
 class InputProfilePhotoStatic(InputProfilePhoto):
     """
@@ -14454,9 +14421,6 @@ class InputProfilePhotoStatic(InputProfilePhoto):
         self.photo: InputFile = photo
         self._photo_name = service_utils.generate_random_token()
         self._photo_dic = "attach://{}".format(self._photo_name)
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
@@ -14494,9 +14458,6 @@ class InputProfilePhotoAnimated(InputProfilePhoto):
         self._animation_name = service_utils.generate_random_token()
         self._animation_dic = "attach://{}".format(self._animation_name)
         self.main_frame_timestamp: Optional[float] = main_frame_timestamp
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
