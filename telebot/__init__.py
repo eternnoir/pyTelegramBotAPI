@@ -252,6 +252,8 @@ class TeleBot:
         self.guest_message_handlers = []
         self.subscription_handlers = []
         self.stopped_message_generation_handlers = []
+        self.widget_query_handlers = []
+        self.shared_widget_query_handlers = []
 
         self.custom_filters = {}
         self.state_handlers = []
@@ -287,6 +289,8 @@ class TeleBot:
                 'guest_message': [],
                 'subscription': [],
                 'stopped_message_generation': [],
+                'widget_query': [],
+                'shared_widget_query': [],
             }
             self.default_middleware_handlers = []
         if apihelper.ENABLE_MIDDLEWARE and use_class_middlewares:
@@ -301,6 +305,7 @@ class TeleBot:
         if self.threaded:
             self.worker_pool = util.ThreadPool(self, num_threads=num_threads)
 
+
     @property
     def user(self) -> types.User:
         """
@@ -313,6 +318,7 @@ class TeleBot:
         if not self._user:
             self._user = self.get_me()
         return self._user
+
 
     def enable_save_next_step_handlers(self, delay: Optional[int]=120, filename: Optional[str]="./.handler-saves/step.save"):
         """
@@ -670,6 +676,7 @@ class TeleBot:
             long_polling_timeout=long_polling_timeout)
         return [types.Update.de_json(ju) for ju in json_updates]
 
+
     def __skip_updates(self):
         """
         Get and discard all pending updates before first poll of the bot.
@@ -679,6 +686,7 @@ class TeleBot:
         :return:
         """
         self.get_updates(offset=-1)
+
 
     def __retrieve_updates(self, timeout=20, long_polling_timeout=20, allowed_updates=None):
         """
@@ -697,6 +705,7 @@ class TeleBot:
                                    allowed_updates=allowed_updates,
                                    timeout=timeout, long_polling_timeout=long_polling_timeout)
         self.process_new_updates(updates)
+
 
     def process_new_updates(self, updates: List[types.Update]):
         """
@@ -738,6 +747,8 @@ class TeleBot:
         new_guest_messages = None
         new_subscriptions = None
         new_stopped_message_generations = None
+        new_widget_queries = None
+        new_shared_widget_queries = None
 
         for update in updates:
             if apihelper.ENABLE_MIDDLEWARE and not self.use_class_middlewares:
@@ -834,6 +845,12 @@ class TeleBot:
             if update.stopped_message_generation:
                 if new_stopped_message_generations is None: new_stopped_message_generations = []
                 new_stopped_message_generations.append(update.stopped_message_generation)
+            if update.widget_query:
+                if new_widget_queries is None: new_widget_queries = []
+                new_widget_queries.append(update.widget_query)
+            if update.shared_widget_query:
+                if new_shared_widget_queries is None: new_shared_widget_queries = []
+                new_shared_widget_queries.append(update.shared_widget_query)
 
         if new_messages:
             self.process_new_messages(new_messages)
@@ -865,6 +882,10 @@ class TeleBot:
             self.process_new_subscription(new_subscriptions)
         if new_stopped_message_generations:
             self.process_new_stopped_message_generation(new_stopped_message_generations)
+        if new_widget_queries:
+            self.process_new_widget_query(new_widget_queries)
+        if new_shared_widget_queries:
+            self.process_new_shared_widget_query(new_shared_widget_queries)
         if new_chat_join_request:
             self.process_new_chat_join_request(new_chat_join_request)
         if new_message_reactions:
@@ -890,6 +911,7 @@ class TeleBot:
         if new_guest_messages:
             self.process_new_guest_message(new_guest_messages)
 
+
     def process_new_messages(self, new_messages):
         """
         :meta private:
@@ -899,11 +921,13 @@ class TeleBot:
         self.__notify_update(new_messages)
         self._notify_command_handlers(self.message_handlers, new_messages, 'message')
 
+
     def process_new_edited_messages(self, new_edited_message):
         """
         :meta private:
         """
         self._notify_command_handlers(self.edited_message_handlers, new_edited_message, 'edited_message')
+
 
     def process_new_channel_posts(self, new_channel_post):
         """
@@ -911,11 +935,13 @@ class TeleBot:
         """
         self._notify_command_handlers(self.channel_post_handlers, new_channel_post, 'channel_post')
 
+
     def process_new_edited_channel_posts(self, new_edited_channel_post):
         """
         :meta private:
         """
         self._notify_command_handlers(self.edited_channel_post_handlers, new_edited_channel_post, 'edited_channel_post')
+
 
     def process_new_message_reaction(self, new_message_reactions):
         """
@@ -923,11 +949,13 @@ class TeleBot:
         """
         self._notify_command_handlers(self.message_reaction_handlers, new_message_reactions, 'message_reaction')
 
+
     def process_new_message_reaction_count(self, new_message_reaction_counts):
         """
         :meta private:
         """
         self._notify_command_handlers(self.message_reaction_count_handlers, new_message_reaction_counts, 'message_reaction_count')
+
 
     def process_new_inline_query(self, new_inline_queries):
         """
@@ -935,11 +963,13 @@ class TeleBot:
         """
         self._notify_command_handlers(self.inline_handlers, new_inline_queries, 'inline_query')
 
+
     def process_new_chosen_inline_query(self, new_chosen_inline_queries):
         """
         :meta private:
         """
         self._notify_command_handlers(self.chosen_inline_handlers, new_chosen_inline_queries, 'chosen_inline_query')
+
 
     def process_new_callback_query(self, new_callback_queries):
         """
@@ -947,11 +977,13 @@ class TeleBot:
         """
         self._notify_command_handlers(self.callback_query_handlers, new_callback_queries, 'callback_query')
 
+
     def process_new_shipping_query(self, new_shipping_queries):
         """
         :meta private:
         """
         self._notify_command_handlers(self.shipping_query_handlers, new_shipping_queries, 'shipping_query')
+
 
     def process_new_pre_checkout_query(self, new_pre_checkout_queries):
         """
@@ -959,11 +991,13 @@ class TeleBot:
         """
         self._notify_command_handlers(self.pre_checkout_query_handlers, new_pre_checkout_queries, 'pre_checkout_query')
 
+
     def process_new_poll(self, new_polls):
         """
         :meta private:
         """
         self._notify_command_handlers(self.poll_handlers, new_polls, 'poll')
+
 
     def process_new_poll_answer(self, new_poll_answers):
         """
@@ -971,11 +1005,13 @@ class TeleBot:
         """
         self._notify_command_handlers(self.poll_answer_handlers, new_poll_answers, 'poll_answer')
 
+
     def process_new_my_chat_member(self, new_my_chat_members):
         """
         :meta private:
         """
         self._notify_command_handlers(self.my_chat_member_handlers, new_my_chat_members, 'my_chat_member')
+
 
     def process_new_chat_member(self, new_chat_members):
         """
@@ -983,11 +1019,13 @@ class TeleBot:
         """
         self._notify_command_handlers(self.chat_member_handlers, new_chat_members, 'chat_member')
 
+
     def process_new_chat_join_request(self, new_chat_join_request):
         """
         :meta private:
         """
         self._notify_command_handlers(self.chat_join_request_handlers, new_chat_join_request, 'chat_join_request')
+
 
     def process_new_chat_boost(self, new_chat_boosts):
         """
@@ -995,11 +1033,13 @@ class TeleBot:
         """
         self._notify_command_handlers(self.chat_boost_handlers, new_chat_boosts, 'chat_boost')
 
+
     def process_new_removed_chat_boost(self, new_removed_chat_boosts):
         """
         :meta private:
         """
         self._notify_command_handlers(self.removed_chat_boost_handlers, new_removed_chat_boosts, 'removed_chat_boost')
+
 
     def process_new_business_connection(self, new_business_connections):
         """
@@ -1007,11 +1047,13 @@ class TeleBot:
         """
         self._notify_command_handlers(self.business_connection_handlers, new_business_connections, 'business_connection')
 
+
     def process_new_business_message(self, new_business_messages):
         """
         :meta private:
         """
         self._notify_command_handlers(self.business_message_handlers, new_business_messages, 'business_message')
+
 
     def process_new_edited_business_message(self, new_edited_business_messages):
         """
@@ -1019,11 +1061,13 @@ class TeleBot:
         """
         self._notify_command_handlers(self.edited_business_message_handlers, new_edited_business_messages, 'edited_business_message')
 
+
     def process_new_deleted_business_messages(self, new_deleted_business_messages):
         """
         :meta private:
         """
         self._notify_command_handlers(self.deleted_business_messages_handlers, new_deleted_business_messages, 'deleted_business_messages')
+
 
     def process_new_purchased_paid_media(self, new_purchased_paid_media):
         """
@@ -1031,23 +1075,27 @@ class TeleBot:
         """
         self._notify_command_handlers(self.purchased_paid_media_handlers, new_purchased_paid_media, 'purchased_paid_media')
 
+
     def process_new_managed_bot(self, new_managed_bots):
         """
         :meta private:
         """
         self._notify_command_handlers(self.managed_bot_handlers, new_managed_bots, 'managed_bot')
-    
+
+
     def process_new_guest_message(self, new_guest_messages):
         """
         :meta private:
         """
         self._notify_command_handlers(self.guest_message_handlers, new_guest_messages, 'guest_message')
 
+
     def process_new_subscription(self, new_subscriptions):
         """
         :meta private:
         """
         self._notify_command_handlers(self.subscription_handlers, new_subscriptions, 'subscription')
+
 
     def process_new_stopped_message_generation(self, new_stopped_message_generations):
         """
@@ -1058,6 +1106,21 @@ class TeleBot:
             new_stopped_message_generations,
             'stopped_message_generation',
         )
+
+
+    def process_new_widget_query(self, new_widget_queries):
+        """
+        :meta private:
+        """
+        self._notify_command_handlers(self.widget_query_handlers, new_widget_queries, 'widget_query')
+
+
+    def process_new_shared_widget_query(self, new_shared_widget_queries):
+        """
+        :meta private:
+        """
+        self._notify_command_handlers(self.shared_widget_query_handlers, new_shared_widget_queries, 'shared_widget_query')
+
 
     def process_middlewares(self, update):
         """
@@ -1091,6 +1154,7 @@ class TeleBot:
         for listener in self.update_listener:
             self._exec_task(listener, new_messages)
 
+
     def _setup_change_detector(self, path_to_watch: str):
         try:
             # noinspection PyPackageRequirements
@@ -1112,12 +1176,14 @@ class TeleBot:
         self.event_observer.schedule(self.event_handler, path, recursive=True)
         self.event_observer.start()
 
+
     def __hide_token(self, message: str) -> str:
         if self.token in message:
             code = self.token.split(':')[1]
             return message.replace(code, "*" * len(code))
         else:
             return message
+
 
     def infinity_polling(self, timeout: Optional[int]=20, skip_pending: Optional[bool]=False, long_polling_timeout: Optional[int]=20,
                          logger_level: Optional[int]=logging.ERROR, allowed_updates: Optional[List[str]]=None,
@@ -1261,12 +1327,14 @@ class TeleBot:
             self.__non_threaded_polling(non_stop=non_stop, interval=interval, timeout=timeout, long_polling_timeout=long_polling_timeout,
                                         logger_level=logger_level, allowed_updates=allowed_updates)
 
+
     def _handle_exception(self, exception: Exception) -> bool:
         if self.exception_handler is None:
             return False
 
         handled = self.exception_handler.handle(exception)
         return handled
+
 
     def __threaded_polling(self, non_stop = False, interval = 0, timeout = None, long_polling_timeout = None,
                            logger_level=logging.ERROR, allowed_updates=None):
@@ -1520,6 +1588,7 @@ class TeleBot:
         """
         return apihelper.close(self.token)
 
+
     def set_message_reaction(self, chat_id: Union[int, str], message_id: int, reaction: Optional[List[types.ReactionType]]=None, is_big: Optional[bool]=None) -> bool:
         """
         Use this method to change the chosen reactions on a message.
@@ -1572,6 +1641,7 @@ class TeleBot:
             apihelper.get_user_profile_photos(self.token, user_id, offset=offset, limit=limit)
         )
 
+
     def get_user_profile_audios(self, user_id: int, offset: Optional[int]=None,
             limit: Optional[int]=None) -> types.UserProfileAudios:
         """
@@ -1594,6 +1664,7 @@ class TeleBot:
         return types.UserProfileAudios.de_json(
             apihelper.get_user_profile_audios(self.token, user_id, offset=offset, limit=limit)
         )
+
 
     def set_user_emoji_status(self, user_id: int, emoji_status_custom_emoji_id: Optional[str]=None, emoji_status_expiration_date: Optional[int]=None) -> bool:
         """
@@ -1705,7 +1776,8 @@ class TeleBot:
         :rtype: :obj:`int`
         """
         return apihelper.get_chat_member_count(self.token, chat_id)
-    
+
+
     def get_user_personal_chat_messages(self, user_id: int, limit: int) -> List[types.Message]:
         """
         Use this method to get the last messages from the personal chat (i.e., the chat currently added to their profile) of a given user. On success, an array of Message objects is returned.
@@ -1783,7 +1855,7 @@ class TeleBot:
 
 
     def send_message(
-            self, chat_id: Union[int, str], text: str,
+            self, chat_id: Union[int, str, None], text: str,
             parse_mode: Optional[str]=None,
             entities: Optional[List[types.MessageEntity]]=None,
             disable_web_page_preview: Optional[bool]=None,    # deprecated, for backward compatibility
@@ -1813,8 +1885,8 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendmessage
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param text: Text of the message to be sent
         :type text: :obj:`str`
@@ -1931,12 +2003,12 @@ class TeleBot:
 
         return types.Message.de_json(
             apihelper.send_message(
-                self.token, chat_id, text,
+                self.token, text,
                 reply_markup=reply_markup, parse_mode=parse_mode, disable_notification=disable_notification,
                 timeout=timeout, entities=entities, protect_content=protect_content, message_thread_id=message_thread_id,
                 reply_parameters=reply_parameters, link_preview_options=link_preview_options, business_connection_id=business_connection_id,
                 message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast, direct_messages_topic_id=direct_messages_topic_id,
-                suggested_post_parameters=suggested_post_parameters, ephemeral_message_parameters=ephemeral_message_parameters
+                suggested_post_parameters=suggested_post_parameters, chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters
             )
         )
 
@@ -2030,10 +2102,11 @@ class TeleBot:
             suggested_post_parameters: Optional[types.SuggestedPostParameters]=None,
             message_effect_id: Optional[str]=None) -> types.MessageId:
         """
-        Use this method to copy messages of any kind.
-        Service messages, paid media messages, giveaway messages, giveaway winners messages, and invoice messages can't be copied.
-        A quiz poll can be copied only if the value of the field correct_option_id is known to the bot. The method is analogous to the method
-        forwardMessage, but the copied message doesn't have a link to the original message. Returns the MessageId of the sent message on success.
+        Use this method to copy messages of any kind. Service messages, paid media messages, giveaway messages,
+        giveaway winners messages, invoice messages, and widget messages can't be copied. A quiz poll can be
+        copied only if the value of the field correct_option_ids is known to the bot. The method is analogous to
+        the method forwardMessage, but the copied message doesn't have a link to the original message. Returns
+        the MessageId of the sent message on success.
 
         Telegram documentation: https://core.telegram.org/bots/api#copymessage
 
@@ -2162,6 +2235,7 @@ class TeleBot:
         return apihelper.approve_suggested_post(self.token, chat_id, message_id,
             send_date=send_date)
 
+
     def decline_suggested_post(self, chat_id: int, message_id: int, comment: Optional[str]=None) -> bool:
         """
         Use this method to decline a suggested post in a direct messages chat. The bot must have
@@ -2183,6 +2257,7 @@ class TeleBot:
         """
         return apihelper.decline_suggested_post(self.token, chat_id, message_id,
             comment=comment)
+
 
     def delete_message(self, chat_id: Union[int, str], message_id: int,
             timeout: Optional[int]=None) -> bool:
@@ -2230,7 +2305,8 @@ class TeleBot:
         :return: Returns True on success.
         """
         return apihelper.delete_messages(self.token, chat_id, message_ids)
-    
+
+
     def delete_message_reaction(self, chat_id: Union[int, str], message_id: int, user_id: Optional[int]=None, actor_chat_id: Optional[int]=None) -> bool:
         """
         Use this method to remove a reaction from a message in a group or a supergroup chat.
@@ -2254,7 +2330,8 @@ class TeleBot:
         :rtype: :obj:`bool`
         """
         return apihelper.delete_message_reaction(self.token, chat_id, message_id, user_id=user_id, actor_chat_id=actor_chat_id)
-    
+
+
     def delete_all_message_reactions(self, chat_id: Union[int, str], user_id: Optional[int]=None, actor_chat_id: Optional[int]=None) -> bool:
         """
         Use this method to remove up to 10000 recent reactions in a group or a supergroup chat added by a given user or chat.
@@ -2275,7 +2352,6 @@ class TeleBot:
         :rtype: :obj:`bool`
         """
         return apihelper.delete_all_message_reactions(self.token, chat_id, user_id=user_id, actor_chat_id=actor_chat_id)
-
 
 
     def forward_messages(self, chat_id: Union[str, int], from_chat_id: Union[str, int], message_ids: List[int],
@@ -2329,11 +2405,12 @@ class TeleBot:
                         protect_content: Optional[bool] = None, remove_caption: Optional[bool] = None,
                         direct_messages_topic_id: Optional[int] = None) -> List[types.MessageId]:
         """
-        Use this method to copy messages of any kind.
-        If some of the specified messages can't be found or copied, they are skipped. Service messages, paid media messages, giveaway messages, giveaway winners messages,
-        and invoice messages can't be copied. A quiz poll can be copied only if the value of the field correct_option_id is known to the bot. The method is analogous
-        to the method forwardMessages, but the copied messages don't have a link to the original message. Album grouping is kept for copied messages. On success, an array
-        of MessageId of the sent messages is returned.
+        Use this method to copy messages of any kind. If some of the specified messages can't be found or
+        copied, they are skipped. Service messages, paid media messages, giveaway messages, giveaway winners
+        messages, invoice messages, and widget messages can't be copied. A quiz poll can be copied only if the
+        value of the field correct_option_ids is known to the bot. The method is analogous to the method
+        forwardMessages, but the copied messages don't have a link to the original message. Album grouping is
+        kept for copied messages. On success, an Array of MessageId of the sent messages is returned.
 
         Telegram documentation: https://core.telegram.org/bots/api#copymessages
 
@@ -2374,6 +2451,175 @@ class TeleBot:
             message_thread_id=message_thread_id, protect_content=protect_content, remove_caption=remove_caption, 
             direct_messages_topic_id=direct_messages_topic_id)
         return [types.MessageId.de_json(message_id) for message_id in result]
+
+
+    def send_widget(
+            self, chat_id: Union[int, str], html: str,
+            message_thread_id: Optional[int]=None, width: Optional[int]=None,
+            height: Optional[int]=None, public_data: Optional[str]=None,
+            chat_data: Optional[str]=None, caption: Optional[str]=None,
+            parse_mode: Optional[str]=None, caption_entities: Optional[List[types.MessageEntity]]=None,
+            show_caption_above_media: Optional[bool]=None, allow_queries: Optional[bool]=None,
+            is_shared: Optional[bool]=None, disable_notification: Optional[bool]=None,
+            protect_content: Optional[bool]=None, allow_paid_broadcast: Optional[bool]=None,
+            message_effect_id: Optional[str]=None, reply_parameters: Optional[types.ReplyParameters]=None,
+            reply_markup: Optional[REPLY_MARKUP_TYPES]=None) -> types.Message:
+        """
+        Use this method to send a message with an HTML widget. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent Message is returned.
+
+        Telegram documentation: https://core.telegram.org/bots/api#sendwidget
+
+        :param chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
+        :type chat_id: :obj:`int` or :obj:`str`
+
+        :param html: HTML code of the widget, 1-32768 bytes. The code must not exceed 4096 bytes when compressed by zlib with the maximum compression level.
+        :type html: :obj:`str`
+
+        :param message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
+        :type message_thread_id: :obj:`int`
+
+        :param width: Optional. Width of the widget in logical pixels; omit if the widget must occupy the whole width of the message bubble. The width is clamped by the app to the range from 200 to the maximum width of the message bubble.
+        :type width: :obj:`int`
+
+        :param height: Optional. Height of the widget in logical pixels; omit if the height of the widget isn't fixed. The height is clamped by the app to the range 50-600.
+        :type height: :obj:`int`
+
+        :param public_data: Optional. Public data of the widget, 0-1024 bytes, which will be available wherever the widget is shown. If the widget is shared, then all messages with it will have the same public data.
+        :type public_data: :obj:`str`
+
+        :param chat_data: Optional. Data of the widget, which is specific to the message, 0-1024 bytes
+        :type chat_data: :obj:`str`
+
+        :param caption: Optional. Widget caption, 0-1024 characters after entities parsing
+        :type caption: :obj:`str`
+
+        :param parse_mode: Optional. Mode for parsing entities in the widget caption. See formatting options for more details.
+        :type parse_mode: :obj:`str`
+
+        :param caption_entities: Optional. A JSON-serialized list of special entities that appear in the caption, which can be specified instead of parse_mode
+        :type caption_entities: :obj:`list` of :class:`telebot.types.MessageEntity`
+
+        :param show_caption_above_media: Optional. Pass True if the caption must be shown above the widget
+        :type show_caption_above_media: :obj:`bool`
+
+        :param allow_queries: Optional. Pass True to allow the widget to send queries to the bot
+        :type allow_queries: :obj:`bool`
+
+        :param is_shared: Optional. Pass True to create a shared widget, which can be sent again using the method sendSharedWidget
+        :type is_shared: :obj:`bool`
+
+        :param disable_notification: Optional. Sends the message silently. Users will receive a notification with no sound.
+        :type disable_notification: :obj:`bool`
+
+        :param protect_content: Optional. Protects the contents of the sent message from forwarding and saving
+        :type protect_content: :obj:`bool`
+
+        :param allow_paid_broadcast: Optional. Pass True to allow up to 1000 messages per second, ignoring broadcasting limits for a fee of 0.1 Telegram Stars per message. The relevant Stars will be withdrawn from the bot's balance.
+        :type allow_paid_broadcast: :obj:`bool`
+
+        :param message_effect_id: Optional. Unique identifier of the message effect to be added to the message; for private chats only
+        :type message_effect_id: :obj:`str`
+
+        :param reply_parameters: Optional. Description of the message to reply to
+        :type reply_parameters: :class:`telebot.types.ReplyParameters`
+
+        :param reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        :type reply_markup: :class:`telebot.types.InlineKeyboardMarkup` or :class:`telebot.types.ReplyKeyboardMarkup` or :class:`telebot.types.ReplyKeyboardRemove` or :class:`telebot.types.ForceReply`
+
+        :return: On success, the sent Message is returned.
+        :rtype: :class:`telebot.types.Message`
+        """
+        parse_mode = self.parse_mode if (parse_mode is None) else parse_mode
+        disable_notification = self.disable_notification if (disable_notification is None) else disable_notification
+        protect_content = self.protect_content if (protect_content is None) else protect_content
+
+        if reply_parameters and (reply_parameters.allow_sending_without_reply is None):
+            reply_parameters.allow_sending_without_reply = self.allow_sending_without_reply
+
+        return types.Message.de_json(
+            apihelper.send_widget(
+                self.token, chat_id, html, message_thread_id=message_thread_id, width=width, height=height,
+                public_data=public_data, chat_data=chat_data, caption=caption, parse_mode=parse_mode,
+                caption_entities=caption_entities, show_caption_above_media=show_caption_above_media,
+                allow_queries=allow_queries, is_shared=is_shared, disable_notification=disable_notification,
+                protect_content=protect_content, allow_paid_broadcast=allow_paid_broadcast,
+                message_effect_id=message_effect_id, reply_parameters=reply_parameters, reply_markup=reply_markup))
+
+
+    def send_shared_widget(
+            self, chat_id: Union[int, str], widget_id: str,
+            message_thread_id: Optional[int]=None, chat_data: Optional[str]=None,
+            caption: Optional[str]=None, parse_mode: Optional[str]=None,
+            caption_entities: Optional[List[types.MessageEntity]]=None,
+            show_caption_above_media: Optional[bool]=None, disable_notification: Optional[bool]=None,
+            protect_content: Optional[bool]=None, allow_paid_broadcast: Optional[bool]=None,
+            message_effect_id: Optional[str]=None, reply_parameters: Optional[types.ReplyParameters]=None,
+            reply_markup: Optional[REPLY_MARKUP_TYPES]=None) -> types.Message:
+        """
+        Use this method to send again a shared widget created by the bot. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent Message is returned.
+
+        Telegram documentation: https://core.telegram.org/bots/api#sendsharedwidget
+
+        :param chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
+        :type chat_id: :obj:`int` or :obj:`str`
+
+        :param widget_id: Unique identifier of the shared widget
+        :type widget_id: :obj:`str`
+
+        :param message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
+        :type message_thread_id: :obj:`int`
+
+        :param chat_data: Optional. Data of the widget, which is specific to the message, 0-1024 bytes
+        :type chat_data: :obj:`str`
+
+        :param caption: Optional. Widget caption, 0-1024 characters after entities parsing
+        :type caption: :obj:`str`
+
+        :param parse_mode: Optional. Mode for parsing entities in the widget caption. See formatting options for more details.
+        :type parse_mode: :obj:`str`
+
+        :param caption_entities: Optional. A JSON-serialized list of special entities that appear in the caption, which can be specified instead of parse_mode
+        :type caption_entities: :obj:`list` of :class:`telebot.types.MessageEntity`
+
+        :param show_caption_above_media: Optional. Pass True if the caption must be shown above the widget
+        :type show_caption_above_media: :obj:`bool`
+
+        :param disable_notification: Optional. Sends the message silently. Users will receive a notification with no sound.
+        :type disable_notification: :obj:`bool`
+
+        :param protect_content: Optional. Protects the contents of the sent message from forwarding and saving
+        :type protect_content: :obj:`bool`
+
+        :param allow_paid_broadcast: Optional. Pass True to allow up to 1000 messages per second, ignoring broadcasting limits for a fee of 0.1 Telegram Stars per message. The relevant Stars will be withdrawn from the bot's balance.
+        :type allow_paid_broadcast: :obj:`bool`
+
+        :param message_effect_id: Optional. Unique identifier of the message effect to be added to the message; for private chats only
+        :type message_effect_id: :obj:`str`
+
+        :param reply_parameters: Optional. Description of the message to reply to
+        :type reply_parameters: :class:`telebot.types.ReplyParameters`
+
+        :param reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        :type reply_markup: :class:`telebot.types.InlineKeyboardMarkup` or :class:`telebot.types.ReplyKeyboardMarkup` or :class:`telebot.types.ReplyKeyboardRemove` or :class:`telebot.types.ForceReply`
+
+        :return: On success, the sent Message is returned.
+        :rtype: :class:`telebot.types.Message`
+        """
+        parse_mode = self.parse_mode if (parse_mode is None) else parse_mode
+        disable_notification = self.disable_notification if (disable_notification is None) else disable_notification
+        protect_content = self.protect_content if (protect_content is None) else protect_content
+
+        if reply_parameters and (reply_parameters.allow_sending_without_reply is None):
+            reply_parameters.allow_sending_without_reply = self.allow_sending_without_reply
+
+        return types.Message.de_json(
+            apihelper.send_shared_widget(
+                self.token, chat_id, widget_id, message_thread_id=message_thread_id, chat_data=chat_data,
+                caption=caption, parse_mode=parse_mode, caption_entities=caption_entities,
+                show_caption_above_media=show_caption_above_media, disable_notification=disable_notification,
+                protect_content=protect_content, allow_paid_broadcast=allow_paid_broadcast,
+                message_effect_id=message_effect_id, reply_parameters=reply_parameters, reply_markup=reply_markup))
+
 
     def send_checklist(
             self, business_connection_id: str, chat_id: Union[int, str],
@@ -2428,6 +2674,7 @@ class TeleBot:
                 protect_content=protect_content, message_effect_id=message_effect_id,
                 reply_parameters=reply_parameters, reply_markup=reply_markup))
 
+
     def edit_message_checklist(
             self, business_connection_id: str, chat_id: Union[int, str],
             message_id: int, checklist: types.InputChecklist,
@@ -2459,6 +2706,7 @@ class TeleBot:
         return types.Message.de_json(
             apihelper.edit_message_checklist(
                 self.token, business_connection_id, chat_id, message_id, checklist, reply_markup=reply_markup))
+
 
     def send_dice(
             self, chat_id: Union[int, str],
@@ -2567,9 +2815,8 @@ class TeleBot:
         )
 
 
-
     def send_photo(
-            self, chat_id: Union[int, str], photo: Union[Any, str],
+            self, chat_id: Union[int, str, None], photo: Union[Any, str],
             caption: Optional[str]=None, parse_mode: Optional[str]=None,
             caption_entities: Optional[List[types.MessageEntity]]=None,
             disable_notification: Optional[bool]=None,
@@ -2595,8 +2842,8 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendphoto
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param photo: Photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers (recommended),
             pass an HTTP URL as a String for Telegram to get a photo from the Internet, or upload a new photo using multipart/form-data.
@@ -2702,19 +2949,20 @@ class TeleBot:
 
         return types.Message.de_json(
             apihelper.send_photo(
-                self.token, chat_id, photo, caption=caption, reply_markup=reply_markup,
+                self.token, photo, caption=caption, reply_markup=reply_markup,
                 parse_mode=parse_mode, disable_notification=disable_notification, timeout=timeout,
                 caption_entities=caption_entities, protect_content=protect_content,
                 message_thread_id=message_thread_id, has_spoiler=has_spoiler, reply_parameters=reply_parameters,
                 business_connection_id=business_connection_id, message_effect_id=message_effect_id,
                 show_caption_above_media=show_caption_above_media, allow_paid_broadcast=allow_paid_broadcast,
                 direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters,
-                ephemeral_message_parameters=ephemeral_message_parameters
+                chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters
             )
         )
-    
+
+
     def send_live_photo(
-            self, chat_id: Union[int, str], live_photo: Union[Any, str], photo: Union[Any, str],
+            self, chat_id: Union[int, str, None], live_photo: Union[Any, str], photo: Union[Any, str],
             message_thread_id: Optional[int]=None, direct_messages_topic_id: Optional[int]=None,
             business_connection_id: Optional[str]=None,
             caption: Optional[str]=None, parse_mode: Optional[str]=None,
@@ -2738,8 +2986,8 @@ class TeleBot:
         :param business_connection_id: Unique identifier of the business connection on behalf of which the message will be sent
         :type business_connection_id: :obj:`str`
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param live_photo: Live photo video to send. The video must be no longer than 10 seconds and must not exceed 10 MB in size.
             Pass a file_id as String to send a video that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data.
@@ -2802,20 +3050,20 @@ class TeleBot:
 
         return types.Message.de_json(
             apihelper.send_live_photo(
-                self.token, chat_id, live_photo, photo, message_thread_id=message_thread_id,
+                self.token, live_photo, photo, message_thread_id=message_thread_id,
                 direct_messages_topic_id=direct_messages_topic_id,
                 business_connection_id=business_connection_id, caption=caption, parse_mode=parse_mode,
                 caption_entities=caption_entities, show_caption_above_media=show_caption_above_media,
                 has_spoiler=has_spoiler, disable_notification=disable_notification, protect_content=protect_content,
                 allow_paid_broadcast=allow_paid_broadcast, message_effect_id=message_effect_id,
                 suggested_post_parameters=suggested_post_parameters, reply_parameters=reply_parameters,
-                reply_markup=reply_markup, ephemeral_message_parameters=ephemeral_message_parameters
+                reply_markup=reply_markup, chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters
             )
         )
 
 
     def send_audio(
-            self, chat_id: Union[int, str], audio: Union[Any, str],
+            self, chat_id: Union[int, str, None], audio: Union[Any, str],
             caption: Optional[str]=None, duration: Optional[int]=None,
             performer: Optional[str]=None, title: Optional[str]=None,
             reply_to_message_id: Optional[int]=None,          # deprecated, for backward compatibility
@@ -2847,8 +3095,8 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendaudio
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param audio: Audio file to send. Pass a file_id as String to send an audio file that exists on the Telegram servers (recommended),
             pass an HTTP URL as a String for Telegram to get an audio file from the Internet, or upload a new one using multipart/form-data.
@@ -2969,18 +3217,19 @@ class TeleBot:
 
         return types.Message.de_json(
             apihelper.send_audio(
-                self.token, chat_id, audio, caption=caption, duration=duration, performer=performer, title=title,
+                self.token, audio, caption=caption, duration=duration, performer=performer, title=title,
                 reply_markup=reply_markup, parse_mode=parse_mode, disable_notification=disable_notification,
                 timeout=timeout, thumbnail=thumbnail, caption_entities=caption_entities, protect_content=protect_content,
                 message_thread_id=message_thread_id, reply_parameters=reply_parameters, business_connection_id=business_connection_id,
                 message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast,
                 direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters,
-                ephemeral_message_parameters=ephemeral_message_parameters
+                chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters
             )
         )
 
+
     def send_voice(
-            self, chat_id: Union[int, str], voice: Union[Any, str],
+            self, chat_id: Union[int, str, None], voice: Union[Any, str],
             caption: Optional[str]=None, duration: Optional[int]=None,
             reply_to_message_id: Optional[int]=None,          # deprecated, for backward compatibility
             reply_markup: Optional[REPLY_MARKUP_TYPES]=None,
@@ -3005,8 +3254,8 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendvoice
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param voice: Audio file to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended),
             pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data.
@@ -3107,18 +3356,18 @@ class TeleBot:
 
         return types.Message.de_json(
             apihelper.send_voice(
-                self.token, chat_id, voice, caption=caption, duration=duration, reply_markup=reply_markup,
+                self.token, voice, caption=caption, duration=duration, reply_markup=reply_markup,
                 parse_mode=parse_mode, disable_notification=disable_notification, timeout=timeout,
                 caption_entities=caption_entities, protect_content=protect_content,
                 message_thread_id=message_thread_id, reply_parameters=reply_parameters, business_connection_id=business_connection_id,
                 message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast, direct_messages_topic_id=direct_messages_topic_id,
-                suggested_post_parameters=suggested_post_parameters, ephemeral_message_parameters=ephemeral_message_parameters
+                suggested_post_parameters=suggested_post_parameters, chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters
             )
         )
 
 
     def send_document(
-            self, chat_id: Union[int, str], document: Union[Any, str],
+            self, chat_id: Union[int, str, None], document: Union[Any, str],
             reply_to_message_id: Optional[int]=None,          # deprecated, for backward compatibility
             caption: Optional[str]=None,
             reply_markup: Optional[REPLY_MARKUP_TYPES]=None,
@@ -3147,8 +3396,8 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#senddocument
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param document: (document) File to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL as a
             String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data
@@ -3274,19 +3523,19 @@ class TeleBot:
 
         return types.Message.de_json(
             apihelper.send_data(
-                self.token, chat_id, document, 'document',
+                self.token, document, 'document',
                 reply_markup=reply_markup, parse_mode=parse_mode, disable_notification=disable_notification,
                 timeout=timeout, caption=caption, thumbnail=thumbnail, caption_entities=caption_entities,
                 disable_content_type_detection=disable_content_type_detection, visible_file_name=visible_file_name,
                 protect_content=protect_content, message_thread_id=message_thread_id, reply_parameters=reply_parameters,
                 business_connection_id=business_connection_id, message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast,
                 direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters,
-                ephemeral_message_parameters=ephemeral_message_parameters)
+                chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters)
         )
 
 
     def send_sticker(
-            self, chat_id: Union[int, str],
+            self, chat_id: Union[int, str, None],
             sticker: Union[Any, str],
             reply_to_message_id: Optional[int]=None,          # deprecated, for backward compatibility
             reply_markup: Optional[REPLY_MARKUP_TYPES]=None,
@@ -3312,8 +3561,8 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendsticker
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param sticker: Sticker to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL
             as a String for Telegram to get a .webp file from the Internet, or upload a new one using multipart/form-data.
@@ -3412,19 +3661,19 @@ class TeleBot:
 
         return types.Message.de_json(
             apihelper.send_data(
-                self.token, chat_id, sticker, 'sticker',
+                self.token, sticker, 'sticker',
                 reply_markup=reply_markup, disable_notification=disable_notification, timeout=timeout,
                 protect_content=protect_content, message_thread_id=message_thread_id, emoji=emoji,
                 reply_parameters=reply_parameters, business_connection_id=business_connection_id,
                 message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast,
                 direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters,
-                ephemeral_message_parameters=ephemeral_message_parameters
+                chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters
                 )
         )
 
 
     def send_video(
-            self, chat_id: Union[int, str], video: Union[Any, str],
+            self, chat_id: Union[int, str, None], video: Union[Any, str],
             duration: Optional[int]=None,
             width: Optional[int]=None,
             height: Optional[int]=None,
@@ -3460,8 +3709,8 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendvideo
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param video: Video to send. You can either pass a file_id as String to resend a video that is already on the Telegram servers, or upload a new video file using multipart/form-data.
         :type video: :obj:`str` or :class:`telebot.types.InputFile`
@@ -3604,7 +3853,7 @@ class TeleBot:
 
         return types.Message.de_json(
             apihelper.send_video(
-                self.token, chat_id, video,
+                self.token, video,
                 duration=duration, caption=caption, reply_markup=reply_markup, parse_mode=parse_mode,
                 supports_streaming=supports_streaming, disable_notification=disable_notification, timeout=timeout,
                 thumbnail=thumbnail, height=height, width=width, caption_entities=caption_entities,
@@ -3612,12 +3861,12 @@ class TeleBot:
                 reply_parameters=reply_parameters, business_connection_id=business_connection_id, message_effect_id=message_effect_id,
                 show_caption_above_media=show_caption_above_media, allow_paid_broadcast=allow_paid_broadcast,
                 cover=cover, start_timestamp=start_timestamp, direct_messages_topic_id=direct_messages_topic_id,
-                suggested_post_parameters=suggested_post_parameters, ephemeral_message_parameters=ephemeral_message_parameters)
+                suggested_post_parameters=suggested_post_parameters, chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters)
         )
 
 
     def send_animation(
-            self, chat_id: Union[int, str], animation: Union[Any, str],
+            self, chat_id: Union[int, str, None], animation: Union[Any, str],
             duration: Optional[int]=None,
             width: Optional[int]=None,
             height: Optional[int]=None,
@@ -3650,8 +3899,8 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendanimation
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param animation: Animation to send. Pass a file_id as String to send an animation that exists on the Telegram servers (recommended),
             pass an HTTP URL as a String for Telegram to get an animation from the Internet, or upload a new animation using multipart/form-data.
@@ -3778,19 +4027,19 @@ class TeleBot:
 
         return types.Message.de_json(
             apihelper.send_animation(
-                self.token, chat_id, animation, duration=duration, caption=caption, reply_markup=reply_markup,
+                self.token, animation, duration=duration, caption=caption, reply_markup=reply_markup,
                 parse_mode=parse_mode, disable_notification=disable_notification, timeout=timeout,
                 thumbnail=thumbnail, caption_entities=caption_entities, protect_content=protect_content,
                 width=width, height=height, message_thread_id=message_thread_id, reply_parameters=reply_parameters,
                 has_spoiler=has_spoiler, business_connection_id=business_connection_id, message_effect_id=message_effect_id,
                 show_caption_above_media=show_caption_above_media, allow_paid_broadcast=allow_paid_broadcast,
                 direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters,
-                ephemeral_message_parameters=ephemeral_message_parameters)
+                chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters)
             )
 
 
     def send_video_note(
-            self, chat_id: Union[int, str], data: Union[Any, str],
+            self, chat_id: Union[int, str, None], data: Union[Any, str],
             duration: Optional[int]=None,
             length: Optional[int]=None,
             reply_to_message_id: Optional[int]=None,          # deprecated, for backward compatibility
@@ -3817,8 +4066,8 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendvideonote
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param data: Video note to send. Pass a file_id as String to send a video note that exists on the Telegram servers (recommended)
             or upload a new video using multipart/form-data. Sending video notes by a URL is currently unsupported
@@ -3926,13 +4175,14 @@ class TeleBot:
 
         return types.Message.de_json(
             apihelper.send_video_note(
-                self.token, chat_id, data, duration=duration, length=length, reply_markup=reply_markup,
+                self.token, data, duration=duration, length=length, reply_markup=reply_markup,
                 disable_notification=disable_notification, timeout=timeout, thumbnail=thumbnail,
                 protect_content=protect_content, message_thread_id=message_thread_id, reply_parameters=reply_parameters,
                 business_connection_id=business_connection_id, message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast,
                 direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters,
-                ephemeral_message_parameters=ephemeral_message_parameters)
+                chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters)
         )
+
 
     def send_paid_media(
             self, chat_id: Union[int, str], star_count: int, media: List[types.InputPaidMedia],
@@ -4118,7 +4368,7 @@ class TeleBot:
 
 
     def send_location(
-            self, chat_id: Union[int, str],
+            self, chat_id: Union[int, str, None],
             latitude: float, longitude: float,
             live_period: Optional[int]=None,
             reply_to_message_id: Optional[int]=None,          # deprecated, for backward compatibility
@@ -4145,8 +4395,8 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendlocation
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param latitude: Latitude of the location
         :type latitude: :obj:`float`
@@ -4249,12 +4499,12 @@ class TeleBot:
 
         return types.Message.de_json(
             apihelper.send_location(
-                self.token, chat_id, latitude, longitude, live_period=live_period, reply_markup=reply_markup,
+                self.token, latitude, longitude, live_period=live_period, reply_markup=reply_markup,
                 disable_notification=disable_notification, timeout=timeout, horizontal_accuracy=horizontal_accuracy,
                 heading=heading, proximity_alert_radius=proximity_alert_radius, protect_content=protect_content,
                 message_thread_id=message_thread_id, reply_parameters=reply_parameters, business_connection_id=business_connection_id,
                 message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast, direct_messages_topic_id=direct_messages_topic_id,
-                suggested_post_parameters=suggested_post_parameters, ephemeral_message_parameters=ephemeral_message_parameters)
+                suggested_post_parameters=suggested_post_parameters, chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters)
             )
 
 
@@ -4369,7 +4619,7 @@ class TeleBot:
 
 
     def send_venue(
-            self, chat_id: Union[int, str],
+            self, chat_id: Union[int, str, None],
             latitude: Optional[float], longitude: Optional[float],
             title: str, address: str,
             foursquare_id: Optional[str]=None,
@@ -4397,8 +4647,8 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendvenue
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param latitude: Latitude of the venue
         :type latitude: :obj:`float`
@@ -4508,17 +4758,17 @@ class TeleBot:
 
         return types.Message.de_json(
             apihelper.send_venue(
-                self.token, chat_id, latitude, longitude, title, address, foursquare_id=foursquare_id,
+                self.token, latitude, longitude, title, address, foursquare_id=foursquare_id,
                 foursquare_type=foursquare_type, disable_notification=disable_notification, reply_markup=reply_markup,
                 timeout=timeout, google_place_id=google_place_id, google_place_type=google_place_type,
                 protect_content=protect_content, message_thread_id=message_thread_id, reply_parameters=reply_parameters, business_connection_id=business_connection_id,
                 message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast, direct_messages_topic_id=direct_messages_topic_id,
-                suggested_post_parameters=suggested_post_parameters, ephemeral_message_parameters=ephemeral_message_parameters)
+                suggested_post_parameters=suggested_post_parameters, chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters)
             )
 
 
     def send_contact(
-            self, chat_id: Union[int, str], phone_number: str,
+            self, chat_id: Union[int, str, None], phone_number: str,
             first_name: str, last_name: Optional[str]=None,
             vcard: Optional[str]=None,
             disable_notification: Optional[bool]=None,
@@ -4541,8 +4791,8 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendcontact
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param phone_number: Contact's phone number
         :type phone_number: :obj:`str`
@@ -4639,11 +4889,11 @@ class TeleBot:
 
         return types.Message.de_json(
             apihelper.send_contact(
-                self.token, chat_id, phone_number, first_name, last_name=last_name, vcard=vcard,
+                self.token, phone_number, first_name, last_name=last_name, vcard=vcard,
                 disable_notification=disable_notification, reply_markup=reply_markup, timeout=timeout,
                 protect_content=protect_content, message_thread_id=message_thread_id, reply_parameters=reply_parameters,
                 business_connection_id=business_connection_id, message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast,
-                direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters, ephemeral_message_parameters=ephemeral_message_parameters)
+                direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters, chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters)
             )
     
 
@@ -4694,7 +4944,7 @@ class TeleBot:
 
 
     def send_rich_message(
-            self, chat_id: Union[int, str],
+            self, chat_id: Union[int, str, None],
             rich_message: types.InputRichMessage,
             business_connection_id: Optional[str]=None,
             message_thread_id: Optional[int]=None,
@@ -4713,8 +4963,8 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendrichmessage
 
-        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param rich_message: The message to be sent
         :type rich_message: :class:`telebot.types.InputRichMessage`
@@ -4761,10 +5011,10 @@ class TeleBot:
 
         return types.Message.de_json(
             apihelper.send_rich_message(
-                self.token, chat_id, rich_message, disable_notification=disable_notification, protect_content=protect_content,
+                self.token, rich_message, disable_notification=disable_notification, protect_content=protect_content,
                 allow_paid_broadcast=allow_paid_broadcast, message_effect_id=message_effect_id, suggested_post_parameters=suggested_post_parameters, reply_parameters=reply_parameters,
                 reply_markup=reply_markup, business_connection_id=business_connection_id, message_thread_id=message_thread_id, direct_messages_topic_id=direct_messages_topic_id,
-                ephemeral_message_parameters=ephemeral_message_parameters)
+                chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters)
             )
 
 
@@ -5331,6 +5581,7 @@ class TeleBot:
             apihelper.edit_chat_invite_link(self.token, chat_id, invite_link, name, expire_date, member_limit, creates_join_request)
         )
 
+
     def create_chat_subscription_invite_link(
             self, chat_id: Union[int, str], subscription_period: int, subscription_price: int,
             name: Optional[str]=None) -> types.ChatInviteLink:
@@ -5363,6 +5614,7 @@ class TeleBot:
             apihelper.create_chat_subscription_invite_link(self.token, chat_id, subscription_period, subscription_price, name=name)
         )
 
+
     def edit_chat_subscription_invite_link(
             self, chat_id: Union[int, str], invite_link: str, name: Optional[str]=None) -> types.ChatInviteLink:
         """
@@ -5387,6 +5639,7 @@ class TeleBot:
         return types.ChatInviteLink.de_json(
             apihelper.edit_chat_subscription_invite_link(self.token, chat_id, invite_link, name=name)
         )
+
 
     def revoke_chat_invite_link(
             self, chat_id: Union[int, str], invite_link: str) -> types.ChatInviteLink:
@@ -5470,6 +5723,7 @@ class TeleBot:
         """
         return apihelper.decline_chat_join_request(self.token, chat_id, user_id)
 
+
     def answer_chat_join_request_query(self, chat_join_request_query_id: str, result: str) -> bool:
         """
         Use this method to process a received chat join request query. Returns True on success.
@@ -5487,6 +5741,7 @@ class TeleBot:
         :rtype: :obj:`bool`
         """
         return apihelper.answer_chat_join_request_query(self.token, chat_join_request_query_id, result)
+
 
     def send_chat_join_request_web_app(self, chat_join_request_query_id: str, web_app_url: str) -> bool:
         """
@@ -5506,6 +5761,7 @@ class TeleBot:
         :rtype: :obj:`bool`
         """
         return apihelper.send_chat_join_request_web_app(self.token, chat_join_request_query_id, web_app_url)
+
 
     def set_chat_photo(self, chat_id: Union[int, str], photo: Any) -> bool:
         """
@@ -5681,6 +5937,7 @@ class TeleBot:
         return types.BotShortDescription.de_json(
             apihelper.get_my_short_description(self.token, language_code=language_code))
 
+
     def set_my_profile_photo(self, photo: types.InputProfilePhoto) -> bool:
         """
         Use this method to change the profile photo of the bot. Returns True on success.
@@ -5694,6 +5951,7 @@ class TeleBot:
         :rtype: :obj:`bool`
         """
         return apihelper.set_my_profile_photo(self.token, photo)
+
 
     def remove_my_profile_photo(self) -> bool:
         """
@@ -5808,6 +6066,7 @@ class TeleBot:
             apihelper.get_business_connection(self.token, business_connection_id)
         )
 
+
     def get_managed_bot_token(self, user_id: int) -> str:
         """
         Use this method to get the token of a managed bot. Returns the token as String on success.
@@ -5822,6 +6081,7 @@ class TeleBot:
         """
         return apihelper.get_managed_bot_token(self.token, user_id)
 
+
     def replace_managed_bot_token(self, user_id: int) -> str:
         """
         Use this method to revoke the current token of a managed bot and generate a new one. Returns the new token as String on success.
@@ -5835,6 +6095,7 @@ class TeleBot:
         :rtype: :obj:`str`
         """
         return apihelper.replace_managed_bot_token(self.token, user_id)
+
 
     def get_managed_bot_access_settings(self, user_id: int) -> types.BotAccessSettings:
         """
@@ -5851,6 +6112,7 @@ class TeleBot:
         return types.BotAccessSettings.de_json(
             apihelper.get_managed_bot_access_settings(self.token, user_id)
         )
+
 
     def set_managed_bot_access_settings(self, user_id: int, is_access_restricted: bool, added_user_ids: Optional[List[int]]=None) -> bool:
         """
@@ -5871,6 +6133,7 @@ class TeleBot:
         :rtype: :obj:`bool`
         """
         return apihelper.set_managed_bot_access_settings(self.token, user_id, is_access_restricted, added_user_ids=added_user_ids)
+
 
     def set_my_commands(self, commands: List[types.BotCommand],
             scope: Optional[types.BotCommandScope]=None,
@@ -6038,6 +6301,61 @@ class TeleBot:
         :rtype: :obj:`bool`
         """
         return apihelper.unpin_all_chat_messages(self.token, chat_id)
+
+
+    def edit_message_widget_data(
+            self, chat_id: Optional[Union[int, str]]=None, message_id: Optional[int]=None,
+            inline_message_id: Optional[str]=None, public_data: Optional[str]=None,
+            chat_data: Optional[str]=None) -> bool:
+        """
+        Use this method to edit data of a widget in a message sent by the bot or via the bot (for inline bots).
+        Public data of a shared widget can be changed at most once per second. On success, True is returned.
+
+        Telegram documentation: https://core.telegram.org/bots/api#editmessagewidgetdata
+
+        :param chat_id: Optional. Required if inline_message_id is not specified. Unique identifier for the target chat or username of the target supergroup in the format @username.
+        :type chat_id: :obj:`int` or :obj:`str`
+
+        :param message_id: Optional. Required if inline_message_id is not specified. Identifier of the message with the widget.
+        :type message_id: :obj:`int`
+
+        :param inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline message.
+        :type inline_message_id: :obj:`str`
+
+        :param public_data: Optional. New public data of the widget, 0-1024 bytes; pass an empty string to remove the public data. If omitted, then the public data isn't changed.
+        :type public_data: :obj:`str`
+
+        :param chat_data: Optional. New data of the widget, which is specific to the message, 0-1024 bytes; pass an empty string to remove the data. If omitted, then the data isn't changed.
+        :type chat_data: :obj:`str`
+
+        :return: On success, True is returned.
+        :rtype: :obj:`bool`
+        """
+        return apihelper.edit_message_widget_data(
+            self.token, chat_id=chat_id, message_id=message_id, inline_message_id=inline_message_id,
+            public_data=public_data, chat_data=chat_data)
+
+
+    def edit_shared_widget_data(self, widget_id: str, public_data: str, cache_time: Optional[int]=None) -> bool:
+        """
+        Use this method to edit public data of a shared widget created by the bot.
+        A shared widget can be edited at most once per second. On success, True is returned.
+
+        Telegram documentation: https://core.telegram.org/bots/api#editsharedwidgetdata
+
+        :param widget_id: Unique identifier of the shared widget
+        :type widget_id: :obj:`str`
+
+        :param public_data: New public data of the widget, 0-1024 bytes; pass an empty string to remove the public data
+        :type public_data: :obj:`str`
+
+        :param cache_time: Optional. The maximum amount of time in seconds that the public data of the widget may be cached client-side; 5-3600. If omitted, then the current value is kept, which is 30 by default.
+        :type cache_time: :obj:`int`
+
+        :return: On success, True is returned.
+        :rtype: :obj:`bool`
+        """
+        return apihelper.edit_shared_widget_data(self.token, widget_id, public_data, cache_time=cache_time)
 
 
     def edit_message_text(
@@ -6588,6 +6906,7 @@ class TeleBot:
                 direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters)
         )
 
+
     def create_invoice_link(self,
             title: str, description: str, payload:str, provider_token: Union[str, None],
             currency: str, prices: List[types.LabeledPrice],
@@ -6703,6 +7022,7 @@ class TeleBot:
             need_shipping_address=need_shipping_address, send_phone_number_to_provider=send_phone_number_to_provider,
             send_email_to_provider=send_email_to_provider, is_flexible=is_flexible ,subscription_period=subscription_period,
             business_connection_id=business_connection_id)
+
 
     # noinspection PyShadowingBuiltins
     def send_poll(
@@ -6966,7 +7286,8 @@ class TeleBot:
         return types.Poll.de_json(
             apihelper.stop_poll(self.token, chat_id, message_id, reply_markup=reply_markup, business_connection_id=business_connection_id)
         )
-    
+
+
     def delete_ephemeral_message(
             self, chat_id: Union[int, str], receiver_user_id: int, ephemeral_message_id: int) -> bool:
         """
@@ -7038,6 +7359,7 @@ class TeleBot:
             self.token, chat_id, receiver_user_id, ephemeral_message_id, text,
             parse_mode=parse_mode, entities=entities, rich_message=rich_message,
             link_preview_options=link_preview_options, reply_markup=reply_markup)
+
 
     def edit_ephemeral_message_media(
             self, chat_id: Union[int, str], receiver_user_id: int, ephemeral_message_id: int, media: types.InputMedia,
@@ -7205,6 +7527,7 @@ class TeleBot:
         return apihelper.answer_pre_checkout_query(
             self.token, pre_checkout_query_id, ok, error_message=error_message)
 
+
     def get_my_star_balance(self) -> types.StarAmount:
         """
         Returns the bot's current Telegram Stars balance. On success, returns a StarAmount object.
@@ -7254,6 +7577,7 @@ class TeleBot:
         """
         return apihelper.refund_star_payment(self.token, user_id, telegram_payment_charge_id)
 
+
     def edit_user_star_subscription(self, user_id: int, telegram_payment_charge_id: str, is_canceled: bool) -> bool:
         """
         Allows the bot to cancel or re-enable extension of a subscription paid in Telegram Stars. Returns True on success.
@@ -7273,6 +7597,7 @@ class TeleBot:
         :rtype: :obj:`bool`
         """
         return apihelper.edit_user_star_subscription(self.token, user_id, telegram_payment_charge_id, is_canceled)
+
 
     def edit_message_caption(
             self, caption: str, chat_id: Optional[Union[int, str]]=None,
@@ -7479,6 +7804,26 @@ class TeleBot:
             self.token, callback_query_id, text=text, show_alert=show_alert, url=url, cache_time=cache_time)
     
 
+    def answer_widget_query(self, widget_query_id: str, data: Optional[str]=None) -> bool:
+        """
+        Use this method to send an answer to a query from a widget. The query must be answered within 15 seconds.
+        The answer is received only by the widget that sent the query and doesn't change data of the widget;
+        use editMessageWidgetData or editSharedWidgetData to change it. On success, True is returned.
+
+        Telegram documentation: https://core.telegram.org/bots/api#answerwidgetquery
+
+        :param widget_query_id: Unique identifier for the query to be answered
+        :type widget_query_id: :obj:`str`
+
+        :param data: Optional. Data to be returned to the widget, 0-1024 bytes
+        :type data: :obj:`str`
+
+        :return: On success, True is returned.
+        :rtype: :obj:`bool`
+        """
+        return apihelper.answer_widget_query(self.token, widget_query_id, data=data)
+
+
     def answer_guest_query(self, guest_query_id: str, result: types.InlineQueryResult) -> types.SentGuestMessage:
         """
         Use this method to reply to a received guest message. On success, a SentGuestMessage object is returned.
@@ -7517,6 +7862,7 @@ class TeleBot:
         return types.UserChatBoosts.de_json(
             apihelper.get_user_chat_boosts(self.token, chat_id, user_id)
         )
+
 
     # noinspection PyShadowingBuiltins
     def set_sticker_set_thumbnail(self, name: str, user_id: int, thumbnail: Union[Any, str]=None, format: Optional[str]=None) -> bool:
@@ -7592,6 +7938,7 @@ class TeleBot:
         return types.StickerSet.de_json(
             apihelper.get_sticker_set(self.token, name)
         )
+
 
     def get_custom_emoji_stickers(self, custom_emoji_ids: List[str]) -> List[types.Sticker]:
         """
@@ -7690,6 +8037,7 @@ class TeleBot:
         """
         return apihelper.delete_sticker_set(self.token, name)
 
+
     def send_gift(self, user_id: Optional[Union[str, int]] = None, gift_id: str=None, text: Optional[str]=None, text_parse_mode: Optional[str]=None,
                   text_entities: Optional[List[types.MessageEntity]]=None, pay_for_upgrade: Optional[bool]=None,
                   chat_id: Optional[Union[str, int]] = None) -> bool:
@@ -7732,7 +8080,10 @@ class TeleBot:
         return apihelper.send_gift(self.token, gift_id, text=text, text_parse_mode=text_parse_mode, text_entities=text_entities,
                                       pay_for_upgrade=pay_for_upgrade, chat_id=chat_id, user_id=user_id)
 
-    def verify_user(self, user_id: int, custom_description: Optional[str]=None) -> bool:
+
+    def verify_user(self, user_id: int, custom_description: Optional[str]=None,
+                    custom_description_parse_mode: Optional[str]=None,
+                    custom_description_entities: Optional[List[types.MessageEntity]]=None) -> bool:
         """
         Verifies a user on behalf of the organization which is represented by the bot. Returns True on success.
 
@@ -7741,15 +8092,28 @@ class TeleBot:
         :param user_id: Unique identifier of the target user
         :type user_id: :obj:`int`
 
-        :param custom_description: Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
+        :param custom_description: Optional. Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
         :type custom_description: :obj:`str`
+
+        :param custom_description_parse_mode: Optional. Mode for parsing entities in the custom description. See formatting options for more details. Only “text_link” entities are supported.
+        :type custom_description_parse_mode: :obj:`str`
+
+        :param custom_description_entities: Optional. A JSON-serialized list of special entities that appear in the custom description, which can be specified instead of custom_description_parse_mode. Only “text_link” entities are supported.
+        :type custom_description_entities: :obj:`list` of :class:`telebot.types.MessageEntity`
 
         :return: Returns True on success.
         :rtype: :obj:`bool`
         """
-        return apihelper.verify_user(self.token, user_id, custom_description=custom_description)
+        return apihelper.verify_user(
+            self.token, user_id, custom_description=custom_description,
+            custom_description_parse_mode=custom_description_parse_mode,
+            custom_description_entities=custom_description_entities,
+        )
 
-    def verify_chat(self, chat_id: Union[int, str], custom_description: Optional[str]=None) -> bool:
+
+    def verify_chat(self, chat_id: Union[int, str], custom_description: Optional[str]=None,
+                    custom_description_parse_mode: Optional[str]=None,
+                    custom_description_entities: Optional[List[types.MessageEntity]]=None) -> bool:
         """
         Verifies a chat on behalf of the organization which is represented by the bot. Returns True on success.
 
@@ -7758,13 +8122,24 @@ class TeleBot:
         :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
         :type chat_id: :obj:`int` | :obj:`str`
 
-        :param custom_description: Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
+        :param custom_description: Optional. Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
         :type custom_description: :obj:`str`
+
+        :param custom_description_parse_mode: Optional. Mode for parsing entities in the custom description. See formatting options for more details. Only “text_link” entities are supported.
+        :type custom_description_parse_mode: :obj:`str`
+
+        :param custom_description_entities: Optional. A JSON-serialized list of special entities that appear in the custom description, which can be specified instead of custom_description_parse_mode. Only “text_link” entities are supported.
+        :type custom_description_entities: :obj:`list` of :class:`telebot.types.MessageEntity`
 
         :return: Returns True on success.
         :rtype: :obj:`bool`
         """
-        return apihelper.verify_chat(self.token, chat_id, custom_description=custom_description)
+        return apihelper.verify_chat(
+            self.token, chat_id, custom_description=custom_description,
+            custom_description_parse_mode=custom_description_parse_mode,
+            custom_description_entities=custom_description_entities,
+        )
+
 
     def remove_user_verification(self, user_id: int) -> bool:
         """
@@ -7781,6 +8156,7 @@ class TeleBot:
 
         return apihelper.remove_user_verification(self.token, user_id)
 
+
     def remove_chat_verification(self, chat_id: int) -> bool:
         """
         Removes verification from a chat that is currently verified on behalf of the organization represented by the bot. Returns True on success.
@@ -7794,6 +8170,7 @@ class TeleBot:
         :rtype: :obj:`bool`
         """
         return apihelper.remove_chat_verification(self.token, chat_id)
+
 
     def read_business_message(self, business_connection_id: str, chat_id: Union[int, str], message_id: int) -> bool:
         """
@@ -7815,6 +8192,7 @@ class TeleBot:
         """
         return apihelper.read_business_message(self.token, business_connection_id, chat_id, message_id)
 
+
     def delete_business_messages(self, business_connection_id: str, message_ids: List[int]) -> bool:
         """
         Delete messages on behalf of a business account. Requires the can_delete_outgoing_messages business bot right to delete messages sent by the bot itself, or the can_delete_all_messages business bot right to delete any message. Returns True on success.
@@ -7831,6 +8209,7 @@ class TeleBot:
         :rtype: :obj:`bool`
         """
         return apihelper.delete_business_messages(self.token, business_connection_id, message_ids)
+
 
     def set_business_account_name(self, business_connection_id: str, first_name: str, last_name: Optional[str]=None) -> bool:
         """
@@ -7852,6 +8231,7 @@ class TeleBot:
         """
         return apihelper.set_business_account_name(self.token, business_connection_id, first_name, last_name=last_name)
 
+
     def set_business_account_username(self, business_connection_id: str, username: Optional[str]=None) -> bool:
         """
         Changes the username of a managed business account. Requires the can_change_username business bot right. Returns True on success.
@@ -7870,6 +8250,7 @@ class TeleBot:
         """
         return apihelper.set_business_account_username(self.token, business_connection_id, username=username)
 
+
     def set_business_account_bio(self, business_connection_id: str, bio: Optional[str]=None) -> bool:
         """
         Changes the bio of a managed business account. Requires the can_change_bio business bot right. Returns True on success.
@@ -7886,6 +8267,7 @@ class TeleBot:
         :rtype: :obj:`bool`
         """
         return apihelper.set_business_account_bio(self.token, business_connection_id, bio=bio)
+
 
     def set_business_account_gift_settings(
             self, business_connection_id: str, show_gift_button: bool, accepted_gift_types: types.AcceptedGiftTypes) -> bool:
@@ -7925,6 +8307,7 @@ class TeleBot:
             apihelper.get_business_account_star_balance(self.token, business_connection_id)
         )
 
+
     def transfer_business_account_stars(self, business_connection_id: str, star_count: int) -> bool:
         """
         Transfers Telegram Stars from the business account balance to the bot's balance. Requires the can_transfer_stars business bot right. Returns True on success.
@@ -7941,6 +8324,7 @@ class TeleBot:
         :rtype: :obj:`bool`
         """
         return apihelper.transfer_business_account_stars(self.token, business_connection_id, star_count)
+
 
     def get_business_account_gifts(
             self, business_connection_id: str,
@@ -8026,6 +8410,7 @@ class TeleBot:
             )
         )
 
+
     def get_user_gifts(
             self, user_id: int,
             exclude_unlimited: Optional[bool]=None,
@@ -8084,6 +8469,7 @@ class TeleBot:
                 limit=limit
             )
         )
+
 
     def get_chat_gifts(
             self, chat_id: Union[int, str],
@@ -8155,6 +8541,24 @@ class TeleBot:
         )
 
 
+    def delete_business_account_gift(self, business_connection_id: str, owned_gift_id: str) -> bool:
+        """
+        Deletes a regular gift owned by a managed business account without receiving Telegram Stars for it. Requires the can_convert_gifts_to_stars business bot right. The gift can be deleted only if it isn't limited (the field total_count of the Gift is omitted) and wasn't refunded. Returns True on success.
+
+        Telegram documentation: https://core.telegram.org/bots/api#deletebusinessaccountgift
+
+        :param business_connection_id: Unique identifier of the business connection
+        :type business_connection_id: :obj:`str`
+
+        :param owned_gift_id: Unique identifier of the regular gift that should be deleted
+        :type owned_gift_id: :obj:`str`
+
+        :return: Returns True on success.
+        :rtype: :obj:`bool`
+        """
+        return apihelper.delete_business_account_gift(self.token, business_connection_id, owned_gift_id)
+
+
     def convert_gift_to_stars(self, business_connection_id: str, owned_gift_id: str) -> bool:
         """
         Converts a given regular gift to Telegram Stars. Requires the can_convert_gifts_to_stars business bot right. Returns True on success.
@@ -8171,6 +8575,7 @@ class TeleBot:
         :rtype: :obj:`bool`
         """
         return apihelper.convert_gift_to_stars(self.token, business_connection_id, owned_gift_id)
+
 
     def upgrade_gift(
             self, business_connection_id: str, owned_gift_id: str,
@@ -8204,6 +8609,7 @@ class TeleBot:
             star_count=star_count
         )
 
+
     def transfer_gift(
             self, business_connection_id: str, owned_gift_id: str,
             new_owner_chat_id: int,
@@ -8235,6 +8641,7 @@ class TeleBot:
             new_owner_chat_id,
             star_count=star_count
         )
+
 
     def post_story(
             self, business_connection_id: str, content: types.InputStoryContent,
@@ -8292,6 +8699,7 @@ class TeleBot:
             )
         )
 
+
     def repost_story(
             self, business_connection_id: str,
             from_chat_id: int, from_story_id: int,
@@ -8335,6 +8743,7 @@ class TeleBot:
                 protect_content=protect_content
             )
         )
+
 
     def edit_story(
             self, business_connection_id: str, story_id: int,
@@ -8383,6 +8792,7 @@ class TeleBot:
             )
     )
 
+
     def delete_story(self, business_connection_id: str, story_id: int) -> bool:
         """
         Deletes a story previously posted by the bot on behalf of a managed business account. Requires the can_manage_stories business bot right. Returns True on success.
@@ -8399,6 +8809,7 @@ class TeleBot:
         :rtype: :obj:`bool`
         """
         return apihelper.delete_story(self.token, business_connection_id, story_id)
+
 
     def gift_premium_subscription(
             self, user_id: int, month_count: int, star_count: int,
@@ -8435,6 +8846,7 @@ class TeleBot:
             text=text, text_parse_mode=text_parse_mode,
             text_entities=text_entities
         )
+
 
     def set_business_account_profile_photo(
             self, business_connection_id: str, photo: types.InputProfilePhoto,
@@ -8478,6 +8890,38 @@ class TeleBot:
         """
         return apihelper.remove_business_account_profile_photo(self.token, business_connection_id, is_public=is_public)
 
+
+    def get_chat_share_theme_backdrops(self) -> types.ChatShareThemeBackdrops:
+        """
+        Use this method to get the list of backdrops, which can be used as the background of a theme of the screen for sharing a link to a user or a chat. Requires no parameters. Returns a ChatShareThemeBackdrops object.
+
+        Telegram documentation: https://core.telegram.org/bots/api#getchatsharethemebackdrops
+
+        :return: On success, a ChatShareThemeBackdrops object is returned.
+        :rtype: :class:`telebot.types.ChatShareThemeBackdrops`
+        """
+        return types.ChatShareThemeBackdrops.de_json(
+            apihelper.get_chat_share_theme_backdrops(self.token)
+        )
+
+
+    def get_unique_gift(self, name: str) -> types.UniqueGift:
+        """
+        Use this method to get information about a unique gift by its name. Returns a UniqueGift object on success.
+
+        Telegram documentation: https://core.telegram.org/bots/api#getuniquegift
+
+        :param name: Unique name of the gift
+        :type name: :obj:`str`
+
+        :return: On success, a UniqueGift object is returned.
+        :rtype: :class:`telebot.types.UniqueGift`
+        """
+        return types.UniqueGift.de_json(
+            apihelper.get_unique_gift(self.token, name)
+        )
+
+
     def get_available_gifts(self) -> types.Gifts:
         """
         Returns the list of gifts that can be sent by the bot to users. Requires no parameters. Returns a Gifts object.
@@ -8490,6 +8934,7 @@ class TeleBot:
         return types.Gifts.de_json(
             apihelper.get_available_gifts(self.token)
         )
+
 
     def replace_sticker_in_set(self, user_id: int, name: str, old_sticker: str, sticker: types.InputSticker) -> bool:
         """
@@ -8764,6 +9209,8 @@ class TeleBot:
         """
         Use this method to create a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot
         must be an administrator in the chat for this to work and must have the can_manage_topics administrator right.
+        In the case of a private chat, a link to the topic can be created in the format
+        ``https://t.me/<bot_username>/<message_thread_id>``; the link opens the topic only for the user.
         Returns information about the created topic as a ForumTopic object.
 
         Telegram documentation: https://core.telegram.org/bots/api#createforumtopic
@@ -9009,6 +9456,7 @@ class TeleBot:
         """
         return apihelper.answer_web_app_query(self.token, web_app_query_id, result)
 
+
     def save_prepared_inline_message(
             self, user_id: int, result: types.InlineQueryResult, allow_user_chats: Optional[bool]=None,
             allow_bot_chats: Optional[bool]=None, allow_group_chats: Optional[bool]=None,
@@ -9045,7 +9493,8 @@ class TeleBot:
                 self.token, user_id, result, allow_user_chats=allow_user_chats, allow_bot_chats=allow_bot_chats,
                 allow_group_chats=allow_group_chats, allow_channel_chats=allow_channel_chats)
         )
-    
+
+
     def save_prepared_keyboard_button(self, user_id: int, button: types.KeyboardButton) -> types.PreparedKeyboardButton:
         """
         Use this method to store a keyboard button that can be used by a user within a Mini App. Returns a PreparedKeyboardButton object.
@@ -9064,6 +9513,7 @@ class TeleBot:
         return types.PreparedKeyboardButton.de_json(
             apihelper.save_prepared_keyboard_button(self.token, user_id, button)
         )
+
 
     def register_for_reply(self, message: types.Message, callback: Callable, *args, **kwargs) -> None:
         """
@@ -10497,6 +10947,7 @@ class TeleBot:
         handler_dict = self._build_handler_dict(callback, func=func, pass_bot=pass_bot, **kwargs)
         self.add_pre_checkout_query_handler(handler_dict)
 
+
     def purchased_paid_media_handler(self, func=None, **kwargs):
         """
         Handles new incoming purchased paid media.
@@ -10515,6 +10966,7 @@ class TeleBot:
 
         return decorator
 
+
     def add_purchased_paid_media_handler(self, handler_dict):
         """
         Adds a purchased paid media handler
@@ -10526,6 +10978,7 @@ class TeleBot:
         :return:
         """
         self.purchased_paid_media_handlers.append(handler_dict)
+
 
     def register_purchased_paid_media_handler(self, callback: Callable, func: Callable, pass_bot: Optional[bool]=False, **kwargs):
         """
@@ -10546,6 +10999,7 @@ class TeleBot:
         """
         handler_dict = self._build_handler_dict(callback, func=func, pass_bot=pass_bot, **kwargs)
         self.add_purchased_paid_media_handler(handler_dict)
+
 
     def poll_handler(self, func, **kwargs):
         """
@@ -11283,6 +11737,7 @@ class TeleBot:
         handler_dict = self._build_handler_dict(callback, func=func, pass_bot=pass_bot, **kwargs)
         self.add_deleted_business_messages_handler(handler_dict)
 
+
     def managed_bot_handler(self, func=None, **kwargs):
         """
         Handles new incoming updates about managed bot. As a parameter to the decorator function, it passes :class:`telebot.types.ManagedBotUpdated` object.
@@ -11299,7 +11754,8 @@ class TeleBot:
             return handler
         
         return decorator
-    
+
+
     def add_managed_bot_handler(self, handler_dict):
         """
         Adds a managed_bot handler.
@@ -11310,6 +11766,7 @@ class TeleBot:
         :return:
         """
         self.managed_bot_handlers.append(handler_dict)
+
 
     def register_managed_bot_handler(self, callback: Callable, func: Optional[Callable]=None, pass_bot: Optional[bool]=False, **kwargs):
         """
@@ -11330,6 +11787,7 @@ class TeleBot:
         handler_dict = self._build_handler_dict(callback, func=func, pass_bot=pass_bot, **kwargs)
         self.add_managed_bot_handler(handler_dict)
 
+
     def guest_message_handler(self, func=None, **kwargs):
         """
         New guest message. Use :field:`telebot.types.Message.guest_query_id` from the received message and the method :meth:`answer_guest_query` to send a response.
@@ -11346,7 +11804,8 @@ class TeleBot:
             return handler
         
         return decorator
-    
+
+
     def add_guest_message_handler(self, handler_dict):
         """
         Adds a guest_message handler.
@@ -11358,6 +11817,7 @@ class TeleBot:
         :return:
         """
         self.guest_message_handlers.append(handler_dict)
+
 
     def register_guest_message_handler(self, callback: Callable, func: Optional[Callable]=None, pass_bot: Optional[bool]=False, **kwargs):
         """
@@ -11378,6 +11838,7 @@ class TeleBot:
         handler_dict = self._build_handler_dict(callback, func=func, pass_bot=pass_bot, **kwargs)
         self.add_guest_message_handler(handler_dict)
 
+
     def subscription_handler(self, func=None, **kwargs):
         """
         User payment subscription has changed.
@@ -11395,6 +11856,7 @@ class TeleBot:
 
         return decorator
 
+
     def add_subscription_handler(self, handler_dict):
         """
         Adds a subscription handler.
@@ -11406,6 +11868,7 @@ class TeleBot:
         :return:
         """
         self.subscription_handlers.append(handler_dict)
+
 
     def register_subscription_handler(self, callback: Callable, func: Optional[Callable]=None, pass_bot: Optional[bool]=False, **kwargs):
         """
@@ -11426,6 +11889,7 @@ class TeleBot:
         handler_dict = self._build_handler_dict(callback, func=func, pass_bot=pass_bot, **kwargs)
         self.add_subscription_handler(handler_dict)
 
+
     def stopped_message_generation_handler(self, func=None, **kwargs):
         """
         Handles updates about a user stopping message generation.
@@ -11443,6 +11907,7 @@ class TeleBot:
 
         return decorator
 
+
     def add_stopped_message_generation_handler(self, handler_dict):
         """
         Adds a stopped_message_generation handler.
@@ -11454,6 +11919,7 @@ class TeleBot:
         :return:
         """
         self.stopped_message_generation_handlers.append(handler_dict)
+
 
     def register_stopped_message_generation_handler(
             self, callback: Callable, func: Optional[Callable]=None,
@@ -11475,6 +11941,94 @@ class TeleBot:
         """
         handler_dict = self._build_handler_dict(callback, func=func, pass_bot=pass_bot, **kwargs)
         self.add_stopped_message_generation_handler(handler_dict)
+
+
+    def widget_query_handler(self, func=None, **kwargs):
+        """
+        Handles incoming widget queries.
+
+        :param func: Function executed as a filter
+        :type func: :obj:`function`
+        :param kwargs: Optional keyword arguments (custom filters)
+        :return: A decorator that registers the handler.
+        """
+        def decorator(handler):
+            handler_dict = self._build_handler_dict(handler, func=func, **kwargs)
+            self.add_widget_query_handler(handler_dict)
+            return handler
+
+        return decorator
+
+
+    def add_widget_query_handler(self, handler_dict):
+        """
+        Adds a widget query handler.
+
+        :meta private:
+        """
+        self.widget_query_handlers.append(handler_dict)
+
+
+    def register_widget_query_handler(self, callback: Callable, func: Optional[Callable]=None,
+                                      pass_bot: Optional[bool]=False, **kwargs):
+        """
+        Registers a widget query handler.
+
+        :param callback: Function to be called
+        :type callback: :obj:`function`
+        :param func: Function executed as a filter
+        :type func: :obj:`function`
+        :param pass_bot: True if the bot instance should be passed to the handler
+        :type pass_bot: :obj:`bool`
+        :param kwargs: Optional keyword arguments (custom filters)
+        :return: None
+        """
+        handler_dict = self._build_handler_dict(callback, func=func, pass_bot=pass_bot, **kwargs)
+        self.add_widget_query_handler(handler_dict)
+
+
+    def shared_widget_query_handler(self, func=None, **kwargs):
+        """
+        Handles incoming shared widget queries.
+
+        :param func: Function executed as a filter
+        :type func: :obj:`function`
+        :param kwargs: Optional keyword arguments (custom filters)
+        :return: A decorator that registers the handler.
+        """
+        def decorator(handler):
+            handler_dict = self._build_handler_dict(handler, func=func, **kwargs)
+            self.add_shared_widget_query_handler(handler_dict)
+            return handler
+
+        return decorator
+
+
+    def add_shared_widget_query_handler(self, handler_dict):
+        """
+        Adds a shared widget query handler.
+
+        :meta private:
+        """
+        self.shared_widget_query_handlers.append(handler_dict)
+
+
+    def register_shared_widget_query_handler(self, callback: Callable, func: Optional[Callable]=None,
+                                             pass_bot: Optional[bool]=False, **kwargs):
+        """
+        Registers a shared widget query handler.
+
+        :param callback: Function to be called
+        :type callback: :obj:`function`
+        :param func: Function executed as a filter
+        :type func: :obj:`function`
+        :param pass_bot: True if the bot instance should be passed to the handler
+        :type pass_bot: :obj:`bool`
+        :param kwargs: Optional keyword arguments (custom filters)
+        :return: None
+        """
+        handler_dict = self._build_handler_dict(callback, func=func, pass_bot=pass_bot, **kwargs)
+        self.add_shared_widget_query_handler(handler_dict)
 
 
     def add_custom_filter(self, custom_filter: Union[SimpleCustomFilter, AdvancedCustomFilter]):
@@ -11696,11 +12250,6 @@ class TeleBot:
                 logger.warning(
                     "Both 'ephemeral_message_parameters' and deprecated 'receiver_user_id' or "
                     "'callback_query_id' are set: using 'ephemeral_message_parameters'."
-                )
-            elif receiver_user_id is None:
-                logger.warning(
-                    "The deprecated 'callback_query_id' cannot be converted without "
-                    "'receiver_user_id'; no ephemeral message parameters will be sent."
                 )
             else:
                 ephemeral_message_parameters = types.EphemeralMessageParameters(

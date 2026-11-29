@@ -189,6 +189,8 @@ class AsyncTeleBot:
         self.guest_message_handlers = []
         self.subscription_handlers = []
         self.stopped_message_generation_handlers = []
+        self.widget_query_handlers = []
+        self.shared_widget_query_handlers = []
 
         self.custom_filters = {}
         self.state_handlers = []
@@ -206,7 +208,6 @@ class AsyncTeleBot:
             util.validate_token(self.token)
 
         self.bot_id: Union[int, None] = util.extract_bot_id(self.token) # subject to change, unspecified
-
 
     @property
     def user(self):
@@ -656,6 +657,8 @@ class AsyncTeleBot:
         new_guest_messages = None
         new_subscriptions = None
         new_stopped_message_generations = None
+        new_widget_queries = None
+        new_shared_widget_queries = None
 
 
         for update in updates:
@@ -741,6 +744,12 @@ class AsyncTeleBot:
             if update.stopped_message_generation:
                 if new_stopped_message_generations is None: new_stopped_message_generations = []
                 new_stopped_message_generations.append(update.stopped_message_generation)
+            if update.widget_query:
+                if new_widget_queries is None: new_widget_queries = []
+                new_widget_queries.append(update.widget_query)
+            if update.shared_widget_query:
+                if new_shared_widget_queries is None: new_shared_widget_queries = []
+                new_shared_widget_queries.append(update.shared_widget_query)
 
 
         if new_messages:
@@ -797,6 +806,10 @@ class AsyncTeleBot:
             await self.process_new_subscriptions(new_subscriptions)
         if new_stopped_message_generations:
             await self.process_new_stopped_message_generation(new_stopped_message_generations)
+        if new_widget_queries:
+            await self.process_new_widget_query(new_widget_queries)
+        if new_shared_widget_queries:
+            await self.process_new_shared_widget_query(new_shared_widget_queries)
 
     async def process_new_messages(self, new_messages):
         """
@@ -965,6 +978,18 @@ class AsyncTeleBot:
             'stopped_message_generation',
         )
 
+    async def process_new_widget_query(self, new_widget_queries):
+        """
+        :meta private:
+        """
+        await self._process_updates(self.widget_query_handlers, new_widget_queries, 'widget_query')
+
+    async def process_new_shared_widget_query(self, new_shared_widget_queries):
+        """
+        :meta private:
+        """
+        await self._process_updates(self.shared_widget_query_handlers, new_shared_widget_queries, 'shared_widget_query')
+
     async def _get_middlewares(self, update_type):
         """
         :meta private:
@@ -1120,7 +1145,6 @@ class AsyncTeleBot:
         """
         if not isinstance(commands, list) or not all(isinstance(item, str) for item in commands):
             logger.error(f"{method_name}: Commands filter should be list of strings (commands), unknown type supplied to the 'commands' filter list. Not able to use the supplied type.")
-
 
     @staticmethod
     def check_regexp_input(regexp, method_name):
@@ -1382,7 +1406,6 @@ class AsyncTeleBot:
                                                 pass_bot=pass_bot,
                                                 **kwargs)
         self.add_edited_message_handler(handler_dict)
-
 
     def channel_post_handler(self, commands=None, regexp=None, func=None, content_types=None, **kwargs):
         """
@@ -1686,7 +1709,6 @@ class AsyncTeleBot:
         """
         handler_dict = self._build_handler_dict(callback, func=func, pass_bot=pass_bot, **kwargs)
         self.add_message_reaction_count_handler(handler_dict)
-
 
     def inline_handler(self, func=None, **kwargs):
         """
@@ -2262,7 +2284,6 @@ class AsyncTeleBot:
         handler_dict = self._build_handler_dict(callback, func=func, pass_bot=pass_bot, **kwargs)
         self.add_chat_join_request_handler(handler_dict)
 
-
     def chat_boost_handler(self, func=None, **kwargs):
         """
         Handles new incoming chat boost state.
@@ -2360,7 +2381,6 @@ class AsyncTeleBot:
         """
         handler_dict = self._build_handler_dict(callback, func=func, pass_bot=pass_bot, **kwargs)
         self.add_removed_chat_boost_handler(handler_dict)
-
 
     def business_connection_handler(self, func=None, **kwargs):
         """
@@ -2543,9 +2563,6 @@ class AsyncTeleBot:
                                                 pass_bot=pass_bot,**kwargs)
         self.add_business_message_handler(handler_dict)
 
-
-
-
     def edited_business_message_handler(self, commands=None, regexp=None, func=None, content_types=None, **kwargs):
         """
         Handles new version of a message(business accounts) that is known to the bot and was edited.
@@ -2596,7 +2613,6 @@ class AsyncTeleBot:
 
         return decorator
 
-
     def add_edited_business_message_handler(self, handler_dict):
         """
         Adds the edit message handler
@@ -2608,7 +2624,6 @@ class AsyncTeleBot:
         :return:
         """
         self.edited_business_message_handlers.append(handler_dict)
-
 
     def register_edited_business_message_handler(self, callback: Callable, content_types: Optional[List[str]]=None,
         commands: Optional[List[str]]=None, regexp: Optional[str]=None, func: Optional[Callable]=None,
@@ -2660,7 +2675,6 @@ class AsyncTeleBot:
                                                 pass_bot=pass_bot,
                                                 **kwargs)
         self.add_edited_business_message_handler(handler_dict)
-
 
     def deleted_business_messages_handler(self, func=None, **kwargs):
         """
@@ -2727,7 +2741,7 @@ class AsyncTeleBot:
             return handler
         
         return decorator
-    
+
     def add_managed_bot_handler(self, handler_dict):
         """
         Adds a managed_bot handler.
@@ -2774,7 +2788,7 @@ class AsyncTeleBot:
             return handler
         
         return decorator
-    
+
     def add_guest_message_handler(self, handler_dict):
         """
         Adds a guest_message handler.
@@ -2822,7 +2836,7 @@ class AsyncTeleBot:
             return handler
         
         return decorator
-    
+
     def add_subscription_handler(self, handler_dict):
         """
         Adds a subscription handler.
@@ -2904,6 +2918,87 @@ class AsyncTeleBot:
         handler_dict = self._build_handler_dict(callback, func=func, pass_bot=pass_bot, **kwargs)
         self.add_stopped_message_generation_handler(handler_dict)
 
+    def widget_query_handler(self, func=None, **kwargs):
+        """
+        Handles incoming widget queries.
+
+        :param func: Function executed as a filter
+        :type func: :obj:`function`
+        :param kwargs: Optional keyword arguments (custom filters)
+        :return: A decorator that registers the handler.
+        """
+        def decorator(handler):
+            handler_dict = self._build_handler_dict(handler, func=func, **kwargs)
+            self.add_widget_query_handler(handler_dict)
+            return handler
+
+        return decorator
+
+    def add_widget_query_handler(self, handler_dict):
+        """
+        Adds a widget query handler.
+
+        :meta private:
+        """
+        self.widget_query_handlers.append(handler_dict)
+
+    def register_widget_query_handler(self, callback: Callable, func: Optional[Callable]=None,
+                                      pass_bot: Optional[bool]=False, **kwargs):
+        """
+        Registers a widget query handler.
+
+        :param callback: Function to be called
+        :type callback: :obj:`function`
+        :param func: Function executed as a filter
+        :type func: :obj:`function`
+        :param pass_bot: True if the bot instance should be passed to the handler
+        :type pass_bot: :obj:`bool`
+        :param kwargs: Optional keyword arguments (custom filters)
+        :return: None
+        """
+        handler_dict = self._build_handler_dict(callback, func=func, pass_bot=pass_bot, **kwargs)
+        self.add_widget_query_handler(handler_dict)
+
+    def shared_widget_query_handler(self, func=None, **kwargs):
+        """
+        Handles incoming shared widget queries.
+
+        :param func: Function executed as a filter
+        :type func: :obj:`function`
+        :param kwargs: Optional keyword arguments (custom filters)
+        :return: A decorator that registers the handler.
+        """
+        def decorator(handler):
+            handler_dict = self._build_handler_dict(handler, func=func, **kwargs)
+            self.add_shared_widget_query_handler(handler_dict)
+            return handler
+
+        return decorator
+
+    def add_shared_widget_query_handler(self, handler_dict):
+        """
+        Adds a shared widget query handler.
+
+        :meta private:
+        """
+        self.shared_widget_query_handlers.append(handler_dict)
+
+    def register_shared_widget_query_handler(self, callback: Callable, func: Optional[Callable]=None,
+                                             pass_bot: Optional[bool]=False, **kwargs):
+        """
+        Registers a shared widget query handler.
+
+        :param callback: Function to be called
+        :type callback: :obj:`function`
+        :param func: Function executed as a filter
+        :type func: :obj:`function`
+        :param pass_bot: True if the bot instance should be passed to the handler
+        :type pass_bot: :obj:`bool`
+        :param kwargs: Optional keyword arguments (custom filters)
+        :return: None
+        """
+        handler_dict = self._build_handler_dict(callback, func=func, pass_bot=pass_bot, **kwargs)
+        self.add_shared_widget_query_handler(handler_dict)
 
     @staticmethod
     def _build_handler_dict(handler, pass_bot=False, **filters):
@@ -3082,7 +3177,6 @@ class AsyncTeleBot:
         return await asyncio_helper.set_webhook(self.token, url, certificate, max_connections, allowed_updates, ip_address,
                                      drop_pending_updates, timeout, secret_token)
 
-
     async def run_webhooks(self,
                     listen: Optional[str]="127.0.0.1",
                     port: Optional[int]=443,
@@ -3156,8 +3250,6 @@ class AsyncTeleBot:
             raise ImportError("Please install uvicorn and fastapi in order to use `run_webhooks` method.")
         self.webhook_listener = AsyncWebhookListener(bot=self, secret_token=secret_token, host=listen, port=port, ssl_context=ssl_context, url_path='/'+url_path)
         await self.webhook_listener.run_app()
-
-
 
     async def delete_webhook(self, drop_pending_updates: Optional[bool]=None, timeout: Optional[int]=None) -> bool:
         """
@@ -3377,7 +3469,7 @@ class AsyncTeleBot:
         """
         result = await asyncio_helper.get_chat_member_count(self.token, chat_id)
         return result
-    
+
     async def get_user_personal_chat_messages(self, user_id: int, limit: int) -> List[types.Message]:
         """
         Use this method to get the last messages from the personal chat (i.e., the chat currently added to their profile) of a given user. On success, an array of Message objects is returned.
@@ -3521,7 +3613,7 @@ class AsyncTeleBot:
         return types.ChatMember.de_json(result)
 
     async def send_message(
-            self, chat_id: Union[int, str], text: str,
+            self, chat_id: Union[int, str, None], text: str,
             parse_mode: Optional[str]=None,
             entities: Optional[List[types.MessageEntity]]=None,
             disable_web_page_preview: Optional[bool]=None,
@@ -3551,8 +3643,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendmessage
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param text: Text of the message to be sent
         :type text: :obj:`str`
@@ -3678,8 +3770,8 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_message(
-                self.token, chat_id, text,
-                reply_markup, parse_mode, disable_notification, timeout,
+                self.token, text,
+                chat_id, reply_markup, parse_mode, disable_notification, timeout,
                 entities, protect_content, message_thread_id, reply_parameters, link_preview_options, business_connection_id,
                 message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast,
                 direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters,
@@ -3774,11 +3866,11 @@ class AsyncTeleBot:
             suggested_post_parameters: Optional[types.SuggestedPostParameters]=None,
             message_effect_id: Optional[str]=None) -> types.MessageId:
         """
-        Use this method to copy messages of any kind.
-        If some of the specified messages can't be found or copied, they are skipped. Service messages, paid media messages, giveaway messages, giveaway winners messages,
-        and invoice messages can't be copied. A quiz poll can be copied only if the value of the field correct_option_id is known to the bot. The method is analogous
-        to the method forwardMessages, but the copied messages don't have a link to the original message. Album grouping is kept for copied messages. On success, an array
-        of MessageId of the sent messages is returned.
+        Use this method to copy messages of any kind. Service messages, paid media messages, giveaway messages,
+        giveaway winners messages, invoice messages, and widget messages can't be copied. A quiz poll can be
+        copied only if the value of the field correct_option_ids is known to the bot. The method is analogous to
+        the method forwardMessage, but the copied message doesn't have a link to the original message. Returns
+        the MessageId of the sent message on success.
 
         Telegram documentation: https://core.telegram.org/bots/api#copymessage
 
@@ -3886,7 +3978,7 @@ class AsyncTeleBot:
                                                     message_effect_id=message_effect_id
                                                 )
         )
-    
+
     async def approve_suggested_post(self, chat_id: int, message_id: int, send_date: Optional[int]=None) -> bool:
         """
         Use this method to approve a suggested post in a direct messages chat. The bot must have the 'can_post_messages' administrator right in the corresponding channel chat. Returns True on success.
@@ -3977,7 +4069,7 @@ class AsyncTeleBot:
 
         """
         return await asyncio_helper.delete_messages(self.token, chat_id, message_ids)
-    
+
     async def delete_message_reaction(self, chat_id: Union[int, str], message_id: int, user_id: Optional[int]=None, actor_chat_id: Optional[int]=None) -> bool:
         """
         Use this method to remove a reaction from a message in a group or a supergroup chat.
@@ -4001,7 +4093,7 @@ class AsyncTeleBot:
         :rtype: :obj:`bool`
         """
         return await asyncio_helper.delete_message_reaction(self.token, chat_id, message_id, user_id, actor_chat_id)
-    
+
     async def delete_all_message_reactions(self, chat_id: Union[int, str], user_id: Optional[int]=None, actor_chat_id: Optional[int]=None) -> bool:
         """
         Use this method to remove up to 10000 recent reactions in a group or a supergroup chat added by a given user or chat.
@@ -4070,10 +4162,12 @@ class AsyncTeleBot:
                         protect_content: Optional[bool] = None, remove_caption: Optional[bool] = None,
                         direct_messages_topic_id: Optional[int] = None) -> List[types.MessageId]:
         """
-        Use this method to copy messages of any kind.
-        Service messages, paid media messages, giveaway messages, giveaway winners messages, and invoice messages can't be copied.
-        A quiz poll can be copied only if the value of the field correct_option_id is known to the bot. The method is analogous to the method
-        forwardMessage, but the copied message doesn't have a link to the original message. Returns the MessageId of the sent message on success.
+        Use this method to copy messages of any kind. If some of the specified messages can't be found or
+        copied, they are skipped. Service messages, paid media messages, giveaway messages, giveaway winners
+        messages, invoice messages, and widget messages can't be copied. A quiz poll can be copied only if the
+        value of the field correct_option_ids is known to the bot. The method is analogous to the method
+        forwardMessages, but the copied messages don't have a link to the original message. Album grouping is
+        kept for copied messages. On success, an Array of MessageId of the sent messages is returned.
 
         Telegram documentation: https://core.telegram.org/bots/api#copymessages
 
@@ -4110,6 +4204,172 @@ class AsyncTeleBot:
         result = await asyncio_helper.copy_messages(self.token, chat_id, from_chat_id, message_ids, disable_notification, message_thread_id,
                                         protect_content, remove_caption, direct_messages_topic_id)
         return [types.MessageId.de_json(message_id) for message_id in result]
+
+    async def send_widget(
+            self, chat_id: Union[int, str], html: str,
+            message_thread_id: Optional[int]=None, width: Optional[int]=None,
+            height: Optional[int]=None, public_data: Optional[str]=None,
+            chat_data: Optional[str]=None, caption: Optional[str]=None,
+            parse_mode: Optional[str]=None, caption_entities: Optional[List[types.MessageEntity]]=None,
+            show_caption_above_media: Optional[bool]=None, allow_queries: Optional[bool]=None,
+            is_shared: Optional[bool]=None, disable_notification: Optional[bool]=None,
+            protect_content: Optional[bool]=None, allow_paid_broadcast: Optional[bool]=None,
+            message_effect_id: Optional[str]=None, reply_parameters: Optional[types.ReplyParameters]=None,
+            reply_markup: Optional[REPLY_MARKUP_TYPES]=None) -> types.Message:
+        """
+        Use this method to send a message with an HTML widget. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent Message is returned.
+
+        Telegram documentation: https://core.telegram.org/bots/api#sendwidget
+
+        :param chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
+        :type chat_id: :obj:`int` or :obj:`str`
+
+        :param html: HTML code of the widget, 1-32768 bytes. The code must not exceed 4096 bytes when compressed by zlib with the maximum compression level.
+        :type html: :obj:`str`
+
+        :param message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
+        :type message_thread_id: :obj:`int`
+
+        :param width: Optional. Width of the widget in logical pixels; omit if the widget must occupy the whole width of the message bubble. The width is clamped by the app to the range from 200 to the maximum width of the message bubble.
+        :type width: :obj:`int`
+
+        :param height: Optional. Height of the widget in logical pixels; omit if the height of the widget isn't fixed. The height is clamped by the app to the range 50-600.
+        :type height: :obj:`int`
+
+        :param public_data: Optional. Public data of the widget, 0-1024 bytes, which will be available wherever the widget is shown. If the widget is shared, then all messages with it will have the same public data.
+        :type public_data: :obj:`str`
+
+        :param chat_data: Optional. Data of the widget, which is specific to the message, 0-1024 bytes
+        :type chat_data: :obj:`str`
+
+        :param caption: Optional. Widget caption, 0-1024 characters after entities parsing
+        :type caption: :obj:`str`
+
+        :param parse_mode: Optional. Mode for parsing entities in the widget caption. See formatting options for more details.
+        :type parse_mode: :obj:`str`
+
+        :param caption_entities: Optional. A JSON-serialized list of special entities that appear in the caption, which can be specified instead of parse_mode
+        :type caption_entities: :obj:`list` of :class:`telebot.types.MessageEntity`
+
+        :param show_caption_above_media: Optional. Pass True if the caption must be shown above the widget
+        :type show_caption_above_media: :obj:`bool`
+
+        :param allow_queries: Optional. Pass True to allow the widget to send queries to the bot
+        :type allow_queries: :obj:`bool`
+
+        :param is_shared: Optional. Pass True to create a shared widget, which can be sent again using the method sendSharedWidget
+        :type is_shared: :obj:`bool`
+
+        :param disable_notification: Optional. Sends the message silently. Users will receive a notification with no sound.
+        :type disable_notification: :obj:`bool`
+
+        :param protect_content: Optional. Protects the contents of the sent message from forwarding and saving
+        :type protect_content: :obj:`bool`
+
+        :param allow_paid_broadcast: Optional. Pass True to allow up to 1000 messages per second, ignoring broadcasting limits for a fee of 0.1 Telegram Stars per message. The relevant Stars will be withdrawn from the bot's balance.
+        :type allow_paid_broadcast: :obj:`bool`
+
+        :param message_effect_id: Optional. Unique identifier of the message effect to be added to the message; for private chats only
+        :type message_effect_id: :obj:`str`
+
+        :param reply_parameters: Optional. Description of the message to reply to
+        :type reply_parameters: :class:`telebot.types.ReplyParameters`
+
+        :param reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        :type reply_markup: :class:`telebot.types.InlineKeyboardMarkup` or :class:`telebot.types.ReplyKeyboardMarkup` or :class:`telebot.types.ReplyKeyboardRemove` or :class:`telebot.types.ForceReply`
+
+        :return: On success, the sent Message is returned.
+        :rtype: :class:`telebot.types.Message`
+        """
+        parse_mode = self.parse_mode if (parse_mode is None) else parse_mode
+        disable_notification = self.disable_notification if (disable_notification is None) else disable_notification
+        protect_content = self.protect_content if (protect_content is None) else protect_content
+
+        if reply_parameters and (reply_parameters.allow_sending_without_reply is None):
+            reply_parameters.allow_sending_without_reply = self.allow_sending_without_reply
+
+        return types.Message.de_json(
+            await asyncio_helper.send_widget(
+                self.token, chat_id, html, message_thread_id=message_thread_id, width=width, height=height,
+                public_data=public_data, chat_data=chat_data, caption=caption, parse_mode=parse_mode,
+                caption_entities=caption_entities, show_caption_above_media=show_caption_above_media,
+                allow_queries=allow_queries, is_shared=is_shared, disable_notification=disable_notification,
+                protect_content=protect_content, allow_paid_broadcast=allow_paid_broadcast,
+                message_effect_id=message_effect_id, reply_parameters=reply_parameters, reply_markup=reply_markup))
+
+    async def send_shared_widget(
+            self, chat_id: Union[int, str], widget_id: str,
+            message_thread_id: Optional[int]=None, chat_data: Optional[str]=None,
+            caption: Optional[str]=None, parse_mode: Optional[str]=None,
+            caption_entities: Optional[List[types.MessageEntity]]=None,
+            show_caption_above_media: Optional[bool]=None, disable_notification: Optional[bool]=None,
+            protect_content: Optional[bool]=None, allow_paid_broadcast: Optional[bool]=None,
+            message_effect_id: Optional[str]=None, reply_parameters: Optional[types.ReplyParameters]=None,
+            reply_markup: Optional[REPLY_MARKUP_TYPES]=None) -> types.Message:
+        """
+        Use this method to send again a shared widget created by the bot. Currently, in the production environment, widgets can be sent only to private chats, and sent widgets automatically have protected content and therefore can't be forwarded. On success, the sent Message is returned.
+
+        Telegram documentation: https://core.telegram.org/bots/api#sendsharedwidget
+
+        :param chat_id: Unique identifier for the target chat or username of the target supergroup in the format @username
+        :type chat_id: :obj:`int` or :obj:`str`
+
+        :param widget_id: Unique identifier of the shared widget
+        :type widget_id: :obj:`str`
+
+        :param message_thread_id: Optional. Unique identifier for the target message thread (topic) of a forum; for forum supergroups and private chats of bots with forum topic mode enabled only
+        :type message_thread_id: :obj:`int`
+
+        :param chat_data: Optional. Data of the widget, which is specific to the message, 0-1024 bytes
+        :type chat_data: :obj:`str`
+
+        :param caption: Optional. Widget caption, 0-1024 characters after entities parsing
+        :type caption: :obj:`str`
+
+        :param parse_mode: Optional. Mode for parsing entities in the widget caption. See formatting options for more details.
+        :type parse_mode: :obj:`str`
+
+        :param caption_entities: Optional. A JSON-serialized list of special entities that appear in the caption, which can be specified instead of parse_mode
+        :type caption_entities: :obj:`list` of :class:`telebot.types.MessageEntity`
+
+        :param show_caption_above_media: Optional. Pass True if the caption must be shown above the widget
+        :type show_caption_above_media: :obj:`bool`
+
+        :param disable_notification: Optional. Sends the message silently. Users will receive a notification with no sound.
+        :type disable_notification: :obj:`bool`
+
+        :param protect_content: Optional. Protects the contents of the sent message from forwarding and saving
+        :type protect_content: :obj:`bool`
+
+        :param allow_paid_broadcast: Optional. Pass True to allow up to 1000 messages per second, ignoring broadcasting limits for a fee of 0.1 Telegram Stars per message. The relevant Stars will be withdrawn from the bot's balance.
+        :type allow_paid_broadcast: :obj:`bool`
+
+        :param message_effect_id: Optional. Unique identifier of the message effect to be added to the message; for private chats only
+        :type message_effect_id: :obj:`str`
+
+        :param reply_parameters: Optional. Description of the message to reply to
+        :type reply_parameters: :class:`telebot.types.ReplyParameters`
+
+        :param reply_markup: Optional. Additional interface options. A JSON-serialized object for an inline keyboard, custom reply keyboard, instructions to remove a reply keyboard or to force a reply from the user.
+        :type reply_markup: :class:`telebot.types.InlineKeyboardMarkup` or :class:`telebot.types.ReplyKeyboardMarkup` or :class:`telebot.types.ReplyKeyboardRemove` or :class:`telebot.types.ForceReply`
+
+        :return: On success, the sent Message is returned.
+        :rtype: :class:`telebot.types.Message`
+        """
+        parse_mode = self.parse_mode if (parse_mode is None) else parse_mode
+        disable_notification = self.disable_notification if (disable_notification is None) else disable_notification
+        protect_content = self.protect_content if (protect_content is None) else protect_content
+
+        if reply_parameters and (reply_parameters.allow_sending_without_reply is None):
+            reply_parameters.allow_sending_without_reply = self.allow_sending_without_reply
+
+        return types.Message.de_json(
+            await asyncio_helper.send_shared_widget(
+                self.token, chat_id, widget_id, message_thread_id=message_thread_id, chat_data=chat_data,
+                caption=caption, parse_mode=parse_mode, caption_entities=caption_entities,
+                show_caption_above_media=show_caption_above_media, disable_notification=disable_notification,
+                protect_content=protect_content, allow_paid_broadcast=allow_paid_broadcast,
+                message_effect_id=message_effect_id, reply_parameters=reply_parameters, reply_markup=reply_markup))
 
     async def send_checklist(
             self, business_connection_id: str, chat_id: Union[int, str],
@@ -4304,7 +4564,7 @@ class AsyncTeleBot:
         )
 
     async def send_photo(
-            self, chat_id: Union[int, str], photo: Union[Any, str],
+            self, chat_id: Union[int, str, None], photo: Union[Any, str],
             caption: Optional[str]=None, parse_mode: Optional[str]=None,
             caption_entities: Optional[List[types.MessageEntity]]=None,
             disable_notification: Optional[bool]=None,
@@ -4330,8 +4590,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendphoto
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param photo: Photo to send. Pass a file_id as String to send a photo that exists on the Telegram servers (recommended),
             pass an HTTP URL as a String for Telegram to get a photo from the Internet, or upload a new photo using multipart/form-data.
@@ -4441,7 +4701,7 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_photo(
-                self.token, chat_id, photo, caption, reply_markup,
+                self.token, photo, chat_id, caption, reply_markup,
                 parse_mode, disable_notification, timeout, caption_entities,
                 protect_content, message_thread_id, has_spoiler, reply_parameters, business_connection_id, message_effect_id=message_effect_id,
                 show_caption_above_media=show_caption_above_media, allow_paid_broadcast=allow_paid_broadcast,
@@ -4451,7 +4711,7 @@ class AsyncTeleBot:
         )
 
     async def send_live_photo(
-            self, chat_id: Union[int, str], live_photo: Union[Any, str], photo: Union[Any, str],
+            self, chat_id: Union[int, str, None], live_photo: Union[Any, str], photo: Union[Any, str],
             message_thread_id: Optional[int] = None, direct_messages_topic_id: Optional[int]=None,
             business_connection_id: Optional[str]=None,
             caption: Optional[str]=None, parse_mode: Optional[str]=None,
@@ -4476,8 +4736,8 @@ class AsyncTeleBot:
         :param business_connection_id: Unique identifier of the business connection on behalf of which the message will be sent
         :type business_connection_id: :obj:`str`
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param live_photo: Live photo video to send. The video must be no longer than 10 seconds and must not exceed 10 MB in size.
             Pass a file_id as String to send a video that exists on the Telegram servers (recommended) or upload a new video using multipart/form-data.
@@ -4542,19 +4802,19 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_live_photo(
-                self.token, chat_id, live_photo, photo, message_thread_id=message_thread_id,
+                self.token, live_photo, photo, message_thread_id=message_thread_id,
                 direct_messages_topic_id=direct_messages_topic_id,
                 business_connection_id=business_connection_id, caption=caption, parse_mode=parse_mode,
                 caption_entities=caption_entities, show_caption_above_media=show_caption_above_media,
                 has_spoiler=has_spoiler, disable_notification=disable_notification, protect_content=protect_content,
                 allow_paid_broadcast=allow_paid_broadcast, message_effect_id=message_effect_id,
                 suggested_post_parameters=suggested_post_parameters, reply_parameters=reply_parameters,
-                reply_markup=reply_markup, ephemeral_message_parameters=ephemeral_message_parameters
+                reply_markup=reply_markup, chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters
             )
         )
 
     async def send_audio(
-            self, chat_id: Union[int, str], audio: Union[Any, str],
+            self, chat_id: Union[int, str, None], audio: Union[Any, str],
             caption: Optional[str]=None, duration: Optional[int]=None,
             performer: Optional[str]=None, title: Optional[str]=None,
             reply_to_message_id: Optional[int]=None,
@@ -4586,8 +4846,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendaudio
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param audio: Audio file to send. Pass a file_id as String to send an audio file that exists on the Telegram servers (recommended),
             pass an HTTP URL as a String for Telegram to get an audio file from the Internet, or upload a new one using multipart/form-data.
@@ -4712,7 +4972,7 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_audio(
-                self.token, chat_id, audio, caption, duration, performer, title,
+                self.token, audio, chat_id, caption, duration, performer, title,
                 reply_markup, parse_mode, disable_notification, timeout, thumbnail,
                 caption_entities, protect_content, message_thread_id, reply_parameters, business_connection_id, message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast,
                 direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters,
@@ -4721,7 +4981,7 @@ class AsyncTeleBot:
         )
 
     async def send_voice(
-            self, chat_id: Union[int, str], voice: Union[Any, str],
+            self, chat_id: Union[int, str, None], voice: Union[Any, str],
             caption: Optional[str]=None, duration: Optional[int]=None,
             reply_to_message_id: Optional[int]=None,
             reply_markup: Optional[REPLY_MARKUP_TYPES]=None,
@@ -4746,8 +5006,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendvoice
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param voice: Audio file to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended),
             pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data.
@@ -4853,7 +5113,7 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_voice(
-                self.token, chat_id, voice, caption, duration, reply_markup,
+                self.token, voice, chat_id, caption, duration, reply_markup,
                 parse_mode, disable_notification, timeout, caption_entities,
                 protect_content, message_thread_id, reply_parameters, business_connection_id, message_effect_id=message_effect_id,
                 allow_paid_broadcast=allow_paid_broadcast, direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters,
@@ -4862,7 +5122,7 @@ class AsyncTeleBot:
         )
 
     async def send_document(
-            self, chat_id: Union[int, str], document: Union[Any, str],
+            self, chat_id: Union[int, str, None], document: Union[Any, str],
             reply_to_message_id: Optional[int]=None,
             caption: Optional[str]=None,
             reply_markup: Optional[REPLY_MARKUP_TYPES]=None,
@@ -4892,8 +5152,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#senddocument
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param document: (document) File to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL as a
             String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data
@@ -5024,19 +5284,19 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_data(
-                self.token, chat_id, document, 'document',
+                self.token, document, 'document',
                 reply_markup = reply_markup, parse_mode = parse_mode,
                 disable_notification = disable_notification, timeout = timeout, caption = caption, thumbnail= thumbnail,
                 caption_entities = caption_entities,
                 disable_content_type_detection = disable_content_type_detection, visible_file_name = visible_file_name, protect_content = protect_content,
                 message_thread_id = message_thread_id, reply_parameters=reply_parameters, business_connection_id=business_connection_id, message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast,
                 direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters,
-                ephemeral_message_parameters=ephemeral_message_parameters
+                chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters
             )
         )
 
     async def send_sticker(
-            self, chat_id: Union[int, str], sticker: Union[Any, str],
+            self, chat_id: Union[int, str, None], sticker: Union[Any, str],
             reply_to_message_id: Optional[int]=None,
             reply_markup: Optional[REPLY_MARKUP_TYPES]=None,
             disable_notification: Optional[bool]=None,
@@ -5061,8 +5321,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendsticker
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param sticker: Sticker to send. Pass a file_id as String to send a file that exists on the Telegram servers (recommended), pass an HTTP URL
             as a String for Telegram to get a .webp file from the Internet, or upload a new one using multipart/form-data.
@@ -5166,17 +5426,17 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_data(
-                self.token, chat_id, sticker, 'sticker',
+                self.token, sticker, 'sticker',
                 reply_markup=reply_markup,
                 disable_notification=disable_notification, timeout=timeout,
                 protect_content=protect_content,
                 message_thread_id=message_thread_id, emoji=emoji, reply_parameters=reply_parameters, business_connection_id=business_connection_id, message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast,
-                suggested_post_parameters=suggested_post_parameters, direct_messages_topic_id=direct_messages_topic_id,ephemeral_message_parameters=ephemeral_message_parameters
+                suggested_post_parameters=suggested_post_parameters, direct_messages_topic_id=direct_messages_topic_id,chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters
             )
         )
 
     async def send_video(
-            self, chat_id: Union[int, str], video: Union[Any, str],
+            self, chat_id: Union[int, str, None], video: Union[Any, str],
             duration: Optional[int]=None,
             width: Optional[int]=None,
             height: Optional[int]=None,
@@ -5212,8 +5472,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendvideo
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param video: Video to send. You can either pass a file_id as String to resend a video that is already on the Telegram servers, or upload a new video file using multipart/form-data.
         :type video: :obj:`str` or :class:`telebot.types.InputFile`
@@ -5358,7 +5618,7 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_video(
-                self.token, chat_id, video, duration, caption, reply_markup,
+                self.token, video, chat_id, duration, caption, reply_markup,
                 parse_mode, supports_streaming, disable_notification, timeout, thumbnail, width, height,
                 caption_entities, protect_content, message_thread_id, has_spoiler, reply_parameters, business_connection_id, message_effect_id=message_effect_id,
                 show_caption_above_media=show_caption_above_media, allow_paid_broadcast=allow_paid_broadcast, cover=cover, start_timestamp=start_timestamp,
@@ -5366,7 +5626,7 @@ class AsyncTeleBot:
                 ephemeral_message_parameters=ephemeral_message_parameters))
 
     async def send_animation(
-            self, chat_id: Union[int, str], animation: Union[Any, str],
+            self, chat_id: Union[int, str, None], animation: Union[Any, str],
             duration: Optional[int]=None,
             width: Optional[int]=None,
             height: Optional[int]=None,
@@ -5399,8 +5659,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendanimation
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param animation: Animation to send. Pass a file_id as String to send an animation that exists on the Telegram servers (recommended),
             pass an HTTP URL as a String for Telegram to get an animation from the Internet, or upload a new animation using multipart/form-data.
@@ -5531,7 +5791,7 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_animation(
-                self.token, chat_id, animation, duration, caption,
+                self.token, animation, chat_id, duration, caption,
                 reply_markup, parse_mode, disable_notification, timeout, thumbnail,
                 caption_entities, width, height, protect_content, message_thread_id, has_spoiler, reply_parameters, business_connection_id,
                 message_effect_id=message_effect_id, show_caption_above_media=show_caption_above_media, allow_paid_broadcast=allow_paid_broadcast,
@@ -5541,7 +5801,7 @@ class AsyncTeleBot:
         )
 
     async def send_video_note(
-            self, chat_id: Union[int, str], data: Union[Any, str],
+            self, chat_id: Union[int, str, None], data: Union[Any, str],
             duration: Optional[int]=None,
             length: Optional[int]=None,
             reply_to_message_id: Optional[int]=None,
@@ -5568,8 +5828,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendvideonote
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param data: Video note to send. Pass a file_id as String to send a video note that exists on the Telegram servers (recommended)
             or upload a new video using multipart/form-data. Sending video notes by a URL is currently unsupported
@@ -5681,7 +5941,7 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_video_note(
-                self.token, chat_id, data, duration, length, reply_markup,
+                self.token, data, chat_id, duration, length, reply_markup,
                 disable_notification, timeout, thumbnail, protect_content, message_thread_id, reply_parameters, business_connection_id, message_effect_id=message_effect_id,
                 allow_paid_broadcast=allow_paid_broadcast, direct_messages_topic_id=direct_messages_topic_id,
                 suggested_post_parameters=suggested_post_parameters,ephemeral_message_parameters=ephemeral_message_parameters
@@ -5870,7 +6130,7 @@ class AsyncTeleBot:
         return [types.Message.de_json(msg) for msg in result]
 
     async def send_location(
-            self, chat_id: Union[int, str],
+            self, chat_id: Union[int, str, None],
             latitude: float, longitude: float,
             live_period: Optional[int]=None,
             reply_to_message_id: Optional[int]=None,
@@ -5897,8 +6157,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendlocation
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param latitude: Latitude of the location
         :type latitude: :obj:`float`
@@ -6005,7 +6265,7 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_location(
-                self.token, chat_id, latitude, longitude, live_period, 
+                self.token, latitude, longitude, chat_id, live_period,
                 reply_markup, disable_notification, timeout, 
                 horizontal_accuracy, heading, proximity_alert_radius, 
                 protect_content, message_thread_id, reply_parameters, business_connection_id, message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast,
@@ -6120,7 +6380,7 @@ class AsyncTeleBot:
                 self.token, chat_id, message_id, inline_message_id, reply_markup, timeout, business_connection_id))
 
     async def send_venue(
-            self, chat_id: Union[int, str],
+            self, chat_id: Union[int, str, None],
             latitude: float, longitude: float,
             title: str, address: str,
             foursquare_id: Optional[str]=None,
@@ -6148,8 +6408,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendvenue
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param latitude: Latitude of the venue
         :type latitude: :obj:`float`
@@ -6264,7 +6524,7 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_venue(
-                self.token, chat_id, latitude, longitude, title, address, foursquare_id, foursquare_type,
+                self.token, latitude, longitude, title, address, chat_id, foursquare_id, foursquare_type,
                 disable_notification, reply_markup, timeout,
                 google_place_id, google_place_type, protect_content, message_thread_id, reply_parameters, business_connection_id, message_effect_id=message_effect_id,
                 allow_paid_broadcast=allow_paid_broadcast, direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters,
@@ -6273,7 +6533,7 @@ class AsyncTeleBot:
         )
 
     async def send_contact(
-            self, chat_id: Union[int, str], phone_number: str,
+            self, chat_id: Union[int, str, None], phone_number: str,
             first_name: str, last_name: Optional[str]=None,
             vcard: Optional[str]=None,
             disable_notification: Optional[bool]=None,
@@ -6297,8 +6557,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendcontact
 
-        :param chat_id: Unique identifier for the target chat or username of the target channel
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param phone_number: Contact's phone number
         :type phone_number: :obj:`str`
@@ -6400,7 +6660,7 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_contact(
-                self.token, chat_id, phone_number, first_name, last_name, vcard,
+                self.token, phone_number, first_name, chat_id, last_name, vcard,
                 disable_notification, reply_markup, timeout,
                 protect_content, message_thread_id, reply_parameters, business_connection_id,
                 message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast,
@@ -6408,9 +6668,9 @@ class AsyncTeleBot:
                 ephemeral_message_parameters=ephemeral_message_parameters
             )
         )
-    
+
     async def send_rich_message(
-            self, chat_id: Union[int, str],
+            self, chat_id: Union[int, str, None],
             rich_message: types.InputRichMessage,
             business_connection_id: Optional[str]=None,
             message_thread_id: Optional[int]=None,
@@ -6429,8 +6689,8 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#sendrichmessage
 
-        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup or channel in the format @username
-        :type chat_id: :obj:`int` or :obj:`str`
+        :param chat_id: Unique identifier for the target chat or username of the target bot, supergroup, or channel in the format @username; required unless the message is sent as an ephemeral reply to a callback query. Pass None for an ephemeral reply to a callback query when no receiver_user_id is specified.
+        :type chat_id: :obj:`int` or :obj:`str` or :obj:`None`
 
         :param rich_message: The message to be sent
         :type rich_message: :class:`telebot.types.InputRichMessage`
@@ -6484,10 +6744,10 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_rich_message(
-                self.token, chat_id, rich_message, business_connection_id=business_connection_id, message_thread_id=message_thread_id, direct_messages_topic_id=direct_messages_topic_id,
+                self.token, rich_message, business_connection_id=business_connection_id, message_thread_id=message_thread_id, direct_messages_topic_id=direct_messages_topic_id,
                 disable_notification=disable_notification, protect_content=protect_content, allow_paid_broadcast=allow_paid_broadcast, message_effect_id=message_effect_id, suggested_post_parameters=suggested_post_parameters,
                 reply_parameters=reply_parameters, reply_markup=reply_markup,
-                ephemeral_message_parameters=ephemeral_message_parameters)
+                chat_id=chat_id, ephemeral_message_parameters=ephemeral_message_parameters)
         )
 
     async def send_rich_message_draft(
@@ -6527,7 +6787,7 @@ class AsyncTeleBot:
         return await asyncio_helper.send_rich_message_draft(
             self.token, chat_id, draft_id, rich_message, message_thread_id=message_thread_id,
             can_stop=can_stop, keep_on_stop=keep_on_stop)
-        
+
     async def send_message_draft(
             self, chat_id: int,
             draft_id: int,
@@ -6909,7 +7169,6 @@ class AsyncTeleBot:
         """
         return await asyncio_helper.set_chat_administrator_custom_title(self.token, chat_id, user_id, custom_title)
 
-
     async def set_chat_member_tag(
             self, chat_id: Union[int, str], user_id: int, tag: Optional[str]=None) -> bool:
         """
@@ -6932,7 +7191,6 @@ class AsyncTeleBot:
         :rtype: :obj:`bool`
         """
         return await asyncio_helper.set_chat_member_tag(self.token, chat_id, user_id, tag=tag)
-
 
     async def ban_chat_sender_chat(self, chat_id: Union[int, str], sender_chat_id: Union[int, str]) -> bool:
         """
@@ -7175,7 +7433,6 @@ class AsyncTeleBot:
         :rtype: :obj:`str`
         """
         return await asyncio_helper.export_chat_invite_link(self.token, chat_id)
-
 
     async def approve_chat_join_request(self, chat_id: Union[str, int], user_id: Union[int, str]) -> bool:
         """
@@ -7458,7 +7715,6 @@ class AsyncTeleBot:
         """
         return await asyncio_helper.set_chat_menu_button(self.token, chat_id, menu_button)
 
-
     async def get_chat_menu_button(self, chat_id: Union[int, str]=None) -> types.MenuButton:
         """
         Use this method to get the current value of the bot's menu button
@@ -7475,7 +7731,6 @@ class AsyncTeleBot:
         :rtype: :class:`telebot.types.MenuButton`
         """
         return types.MenuButton.de_json(await asyncio_helper.get_chat_menu_button(self.token, chat_id))
-
 
     async def set_my_default_administrator_rights(self, rights: types.ChatAdministratorRights=None,
                                     for_channels: bool=None) -> bool:
@@ -7501,7 +7756,6 @@ class AsyncTeleBot:
         """
 
         return await asyncio_helper.set_my_default_administrator_rights(self.token, rights, for_channels)
-
 
     async def get_my_default_administrator_rights(self, for_channels: bool=None) -> types.ChatAdministratorRights:
         """
@@ -7763,6 +8017,59 @@ class AsyncTeleBot:
         :rtype: :obj:`bool`
         """
         return await asyncio_helper.unpin_all_chat_messages(self.token, chat_id)
+
+    async def edit_message_widget_data(
+            self, chat_id: Optional[Union[int, str]]=None, message_id: Optional[int]=None,
+            inline_message_id: Optional[str]=None, public_data: Optional[str]=None,
+            chat_data: Optional[str]=None) -> bool:
+        """
+        Use this method to edit data of a widget in a message sent by the bot or via the bot (for inline bots).
+        Public data of a shared widget can be changed at most once per second. On success, True is returned.
+
+        Telegram documentation: https://core.telegram.org/bots/api#editmessagewidgetdata
+
+        :param chat_id: Optional. Required if inline_message_id is not specified. Unique identifier for the target chat or username of the target supergroup in the format @username.
+        :type chat_id: :obj:`int` or :obj:`str`
+
+        :param message_id: Optional. Required if inline_message_id is not specified. Identifier of the message with the widget.
+        :type message_id: :obj:`int`
+
+        :param inline_message_id: Optional. Required if chat_id and message_id are not specified. Identifier of the inline message.
+        :type inline_message_id: :obj:`str`
+
+        :param public_data: Optional. New public data of the widget, 0-1024 bytes; pass an empty string to remove the public data. If omitted, then the public data isn't changed.
+        :type public_data: :obj:`str`
+
+        :param chat_data: Optional. New data of the widget, which is specific to the message, 0-1024 bytes; pass an empty string to remove the data. If omitted, then the data isn't changed.
+        :type chat_data: :obj:`str`
+
+        :return: On success, True is returned.
+        :rtype: :obj:`bool`
+        """
+        return await asyncio_helper.edit_message_widget_data(
+            self.token, chat_id=chat_id, message_id=message_id, inline_message_id=inline_message_id,
+            public_data=public_data, chat_data=chat_data)
+
+    async def edit_shared_widget_data(self, widget_id: str, public_data: str, cache_time: Optional[int]=None) -> bool:
+        """
+        Use this method to edit public data of a shared widget created by the bot.
+        A shared widget can be edited at most once per second. On success, True is returned.
+
+        Telegram documentation: https://core.telegram.org/bots/api#editsharedwidgetdata
+
+        :param widget_id: Unique identifier of the shared widget
+        :type widget_id: :obj:`str`
+
+        :param public_data: New public data of the widget, 0-1024 bytes; pass an empty string to remove the public data
+        :type public_data: :obj:`str`
+
+        :param cache_time: Optional. The maximum amount of time in seconds that the public data of the widget may be cached client-side; 5-3600. If omitted, then the current value is kept, which is 30 by default.
+        :type cache_time: :obj:`int`
+
+        :return: On success, True is returned.
+        :rtype: :obj:`bool`
+        """
+        return await asyncio_helper.edit_shared_widget_data(self.token, widget_id, public_data, cache_time=cache_time)
 
     async def edit_message_text(
             self, text: Optional[str]=None,
@@ -8291,7 +8598,6 @@ class AsyncTeleBot:
         )
         return types.Message.de_json(result)
 
-
     async def create_invoice_link(self,
             title: str, description: str, payload:str, provider_token: Union[str, None],
             currency: str, prices: List[types.LabeledPrice],
@@ -8405,7 +8711,6 @@ class AsyncTeleBot:
             need_email, need_shipping_address, send_phone_number_to_provider,
             send_email_to_provider, is_flexible, subscription_period=subscription_period, business_connection_id=business_connection_id)
         return result
-
 
     # noinspection PyShadowingBuiltins
     async def send_poll(
@@ -8641,6 +8946,7 @@ class AsyncTeleBot:
                 members_only=members_only, country_codes=country_codes, media=media, explanation_media=explanation_media
             )
         )
+
     async def stop_poll(
             self, chat_id: Union[int, str], message_id: int,
             reply_markup: Optional[types.InlineKeyboardMarkup]=None,
@@ -8666,7 +8972,7 @@ class AsyncTeleBot:
         :rtype: :obj:`types.Poll`
         """
         return types.Poll.de_json(await asyncio_helper.stop_poll(self.token, chat_id, message_id, reply_markup, business_connection_id))
-    
+
     async def edit_ephemeral_message_text(
             self, chat_id: Union[int, str], receiver_user_id: int, ephemeral_message_id: int, text: Optional[str]=None,
             parse_mode: Optional[str]=None, entities: Optional[List[types.MessageEntity]]=None,
@@ -8746,7 +9052,6 @@ class AsyncTeleBot:
             self.token, chat_id, receiver_user_id, ephemeral_message_id, media,
             reply_markup=reply_markup)
 
-
     async def edit_ephemeral_message_caption(
             self, chat_id: Union[int, str], receiver_user_id: int, ephemeral_message_id: int, caption: Optional[str]=None,
             parse_mode: Optional[str]=None,
@@ -8793,7 +9098,6 @@ class AsyncTeleBot:
             parse_mode=parse_mode, caption_entities=caption_entities, show_caption_above_media=show_caption_above_media,
             reply_markup=reply_markup)
 
-    
     async def edit_ephemeral_message_reply_markup(
             self, chat_id: Union[int, str], receiver_user_id: int, ephemeral_message_id: int,
             reply_markup: Optional[types.InlineKeyboardMarkup]=None) -> bool:
@@ -8899,7 +9203,6 @@ class AsyncTeleBot:
         :rtype: :obj:`bool`
         """
         return await asyncio_helper.answer_pre_checkout_query(self.token, pre_checkout_query_id, ok, error_message)
-
 
     async def get_my_star_balance(self) -> types.StarAmount:
         """
@@ -9160,6 +9463,24 @@ class AsyncTeleBot:
         """
         return await asyncio_helper.answer_callback_query(self.token, callback_query_id, text, show_alert, url, cache_time)
 
+    async def answer_widget_query(self, widget_query_id: str, data: Optional[str]=None) -> bool:
+        """
+        Use this method to send an answer to a query from a widget. The query must be answered within 15 seconds.
+        The answer is received only by the widget that sent the query and doesn't change data of the widget;
+        use editMessageWidgetData or editSharedWidgetData to change it. On success, True is returned.
+
+        Telegram documentation: https://core.telegram.org/bots/api#answerwidgetquery
+
+        :param widget_query_id: Unique identifier for the query to be answered
+        :type widget_query_id: :obj:`str`
+
+        :param data: Optional. Data to be returned to the widget, 0-1024 bytes
+        :type data: :obj:`str`
+
+        :return: On success, True is returned.
+        :rtype: :obj:`bool`
+        """
+        return await asyncio_helper.answer_widget_query(self.token, widget_query_id, data=data)
 
     async def answer_guest_query(self, guest_query_id: str, result: types.InlineQueryResult) -> types.SentGuestMessage:
         """
@@ -9196,7 +9517,6 @@ class AsyncTeleBot:
 
         result = await asyncio_helper.get_user_chat_boosts(self.token, chat_id, user_id)
         return types.UserChatBoosts.de_json(result)
-
 
     async def set_sticker_set_thumbnail(self, name: str, user_id: int, thumbnail: Union[Any, str]=None, format: Optional[str]=None) -> bool:
         """
@@ -9436,7 +9756,9 @@ class AsyncTeleBot:
         return await asyncio_helper.send_gift(self.token, gift_id, text, text_parse_mode, text_entities, pay_for_upgrade=pay_for_upgrade,
                                                 chat_id=chat_id, user_id=user_id)
 
-    async def verify_user(self, user_id: int, custom_description: Optional[str]=None) -> bool:
+    async def verify_user(self, user_id: int, custom_description: Optional[str]=None,
+                          custom_description_parse_mode: Optional[str]=None,
+                          custom_description_entities: Optional[List[types.MessageEntity]]=None) -> bool:
         """
         Verifies a user on behalf of the organization which is represented by the bot. Returns True on success.
 
@@ -9445,15 +9767,27 @@ class AsyncTeleBot:
         :param user_id: Unique identifier of the target user
         :type user_id: :obj:`int`
 
-        :param custom_description: Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
+        :param custom_description: Optional. Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
         :type custom_description: :obj:`str`
+
+        :param custom_description_parse_mode: Optional. Mode for parsing entities in the custom description. See formatting options for more details. Only “text_link” entities are supported.
+        :type custom_description_parse_mode: :obj:`str`
+
+        :param custom_description_entities: Optional. A JSON-serialized list of special entities that appear in the custom description, which can be specified instead of custom_description_parse_mode. Only “text_link” entities are supported.
+        :type custom_description_entities: :obj:`list` of :class:`telebot.types.MessageEntity`
 
         :return: Returns True on success.
         :rtype: :obj:`bool`
         """
-        return await asyncio_helper.verify_user(self.token, user_id, custom_description=custom_description)
+        return await asyncio_helper.verify_user(
+            self.token, user_id, custom_description=custom_description,
+            custom_description_parse_mode=custom_description_parse_mode,
+            custom_description_entities=custom_description_entities,
+        )
 
-    async def verify_chat(self, chat_id: Union[int, str], custom_description: Optional[str]=None) -> bool:
+    async def verify_chat(self, chat_id: Union[int, str], custom_description: Optional[str]=None,
+                          custom_description_parse_mode: Optional[str]=None,
+                          custom_description_entities: Optional[List[types.MessageEntity]]=None) -> bool:
         """
         Verifies a chat on behalf of the organization which is represented by the bot. Returns True on success.
 
@@ -9462,14 +9796,24 @@ class AsyncTeleBot:
         :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
         :type chat_id: :obj:`int` | :obj:`str`
 
-        :param custom_description: Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
+        :param custom_description: Optional. Custom description for the verification; 0-70 characters. Must be empty if the organization isn't allowed to provide a custom verification description.
         :type custom_description: :obj:`str`
+
+        :param custom_description_parse_mode: Optional. Mode for parsing entities in the custom description. See formatting options for more details. Only “text_link” entities are supported.
+        :type custom_description_parse_mode: :obj:`str`
+
+        :param custom_description_entities: Optional. A JSON-serialized list of special entities that appear in the custom description, which can be specified instead of custom_description_parse_mode. Only “text_link” entities are supported.
+        :type custom_description_entities: :obj:`list` of :class:`telebot.types.MessageEntity`
 
         :return: Returns True on success.
         :rtype: :obj:`bool`
         """
 
-        return await asyncio_helper.verify_chat(self.token, chat_id, custom_description=custom_description)
+        return await asyncio_helper.verify_chat(
+            self.token, chat_id, custom_description=custom_description,
+            custom_description_parse_mode=custom_description_parse_mode,
+            custom_description_entities=custom_description_entities,
+        )
 
     async def remove_user_verification(self, user_id: int) -> bool:
         """
@@ -9729,7 +10073,7 @@ class AsyncTeleBot:
                 exclude_from_blockchain=exclude_from_blockchain
             )
         )
-    
+
     async def get_user_gifts(
             self, user_id: int,
             exclude_unlimited: Optional[bool]=None,
@@ -9788,7 +10132,6 @@ class AsyncTeleBot:
                 limit=limit
             )
         )
-
 
     async def get_chat_gifts(
             self, chat_id: Union[int, str],
@@ -9858,6 +10201,23 @@ class AsyncTeleBot:
                 limit=limit
             )
         )
+
+    async def delete_business_account_gift(self, business_connection_id: str, owned_gift_id: str) -> bool:
+        """
+        Deletes a regular gift owned by a managed business account without receiving Telegram Stars for it. Requires the can_convert_gifts_to_stars business bot right. The gift can be deleted only if it isn't limited (the field total_count of the Gift is omitted) and wasn't refunded. Returns True on success.
+
+        Telegram documentation: https://core.telegram.org/bots/api#deletebusinessaccountgift
+
+        :param business_connection_id: Unique identifier of the business connection
+        :type business_connection_id: :obj:`str`
+
+        :param owned_gift_id: Unique identifier of the regular gift that should be deleted
+        :type owned_gift_id: :obj:`str`
+
+        :return: Returns True on success.
+        :rtype: :obj:`bool`
+        """
+        return await asyncio_helper.delete_business_account_gift(self.token, business_connection_id, owned_gift_id)
 
     async def convert_gift_to_stars(self, business_connection_id: str, owned_gift_id: str) -> bool:
         """
@@ -10126,7 +10486,6 @@ class AsyncTeleBot:
         """
         return await asyncio_helper.set_business_account_profile_photo(self.token, business_connection_id, photo, is_public=is_public)
 
-
     async def remove_business_account_profile_photo(
             self, business_connection_id: str,
             is_public: Optional[bool]=None) -> bool:
@@ -10182,6 +10541,35 @@ class AsyncTeleBot:
             text_entities=text_entities
         )
 
+    async def get_chat_share_theme_backdrops(self) -> types.ChatShareThemeBackdrops:
+        """
+        Use this method to get the list of backdrops, which can be used as the background of a theme of the screen for sharing a link to a user or a chat. Requires no parameters. Returns a ChatShareThemeBackdrops object.
+
+        Telegram documentation: https://core.telegram.org/bots/api#getchatsharethemebackdrops
+
+        :return: On success, a ChatShareThemeBackdrops object is returned.
+        :rtype: :class:`telebot.types.ChatShareThemeBackdrops`
+        """
+        return types.ChatShareThemeBackdrops.de_json(
+            await asyncio_helper.get_chat_share_theme_backdrops(self.token)
+        )
+
+    async def get_unique_gift(self, name: str) -> types.UniqueGift:
+        """
+        Use this method to get information about a unique gift by its name. Returns a UniqueGift object on success.
+
+        Telegram documentation: https://core.telegram.org/bots/api#getuniquegift
+
+        :param name: Unique name of the gift
+        :type name: :obj:`str`
+
+        :return: On success, a UniqueGift object is returned.
+        :rtype: :class:`telebot.types.UniqueGift`
+        """
+        return types.UniqueGift.de_json(
+            await asyncio_helper.get_unique_gift(self.token, name)
+        )
+
     async def get_available_gifts(self) -> types.Gifts:
         """
         Returns the list of gifts that can be sent by the bot to users. Requires no parameters. Returns a Gifts object.
@@ -10193,7 +10581,6 @@ class AsyncTeleBot:
         """
 
         return types.Gifts.de_json(await asyncio_helper.get_available_gifts(self.token))
-
 
     async def replace_sticker_in_set(self, user_id: int, name: str, old_sticker: str, sticker: types.InputSticker) -> bool:
         """
@@ -10236,7 +10623,6 @@ class AsyncTeleBot:
         """
 
         return await asyncio_helper.set_sticker_emoji_list(self.token, name, emoji_list)
-
 
     async def create_new_sticker_set(
             self, user_id: int, name: str, title: str,
@@ -10333,7 +10719,6 @@ class AsyncTeleBot:
         return await asyncio_helper.create_new_sticker_set(
             self.token, user_id, name, title, stickers, sticker_type, needs_repainting)
 
-
     async def add_sticker_to_set(
             self, user_id: int, name: str, emojis: Union[List[str], str]=None,
             png_sticker: Optional[Union[Any, str]]=None,
@@ -10397,7 +10782,6 @@ class AsyncTeleBot:
         return await asyncio_helper.add_sticker_to_set(
             self.token, user_id, name, sticker)
 
-
     async def set_sticker_position_in_set(self, sticker: str, position: int) -> bool:
         """
         Use this method to move a sticker in a set created by the bot to a specific position . Returns True on success.
@@ -10433,6 +10817,8 @@ class AsyncTeleBot:
         """
         Use this method to create a topic in a forum supergroup chat or a private chat with a user. In the case of a supergroup chat the bot
         must be an administrator in the chat for this to work and must have the can_manage_topics administrator right.
+        In the case of a private chat, a link to the topic can be created in the format
+        ``https://t.me/<bot_username>/<message_thread_id>``; the link opens the topic only for the user.
         Returns information about the created topic as a ForumTopic object.
 
         Telegram documentation: https://core.telegram.org/bots/api#createforumtopic
@@ -10645,7 +11031,6 @@ class AsyncTeleBot:
         """
         return await asyncio_helper.get_forum_topic_icon_stickers(self.token)
 
-
     async def set_state(self, user_id: int, state: Union[int, str, State], chat_id: Optional[int]=None,
                     business_connection_id: Optional[str]=None, message_thread_id: Optional[int]=None,
                     bot_id: Optional[int]=None) -> bool:
@@ -10694,7 +11079,6 @@ class AsyncTeleBot:
         return await self.current_states.set_state(chat_id, user_id, state,
             bot_id=bot_id, business_connection_id=business_connection_id, message_thread_id=message_thread_id)
 
-
     async def reset_data(self, user_id: int, chat_id: Optional[int]=None,
                      business_connection_id: Optional[str]=None,
                      message_thread_id: Optional[int]=None, bot_id: Optional[int]=None) -> bool:
@@ -10726,7 +11110,6 @@ class AsyncTeleBot:
         return await self.current_states.reset_data(chat_id, user_id,
             bot_id=bot_id, business_connection_id=business_connection_id, message_thread_id=message_thread_id)
 
-
     async def delete_state(self, user_id: int, chat_id: Optional[int]=None, business_connection_id: Optional[str]=None,
                      message_thread_id: Optional[int]=None, bot_id: Optional[int]=None) -> bool:
         """
@@ -10755,7 +11138,6 @@ class AsyncTeleBot:
             bot_id = self.bot_id
         return await self.current_states.delete_state(chat_id, user_id,
             bot_id=bot_id, business_connection_id=business_connection_id, message_thread_id=message_thread_id)
-
 
     def retrieve_data(self, user_id: int, chat_id: Optional[int]=None, business_connection_id: Optional[str]=None,
                       message_thread_id: Optional[int]=None, bot_id: Optional[int]=None) -> Optional[Dict[str, Any]]:
@@ -10786,7 +11168,6 @@ class AsyncTeleBot:
             bot_id = self.bot_id
         return self.current_states.get_interactive_data(chat_id, user_id,
             bot_id=bot_id, business_connection_id=business_connection_id, message_thread_id=message_thread_id)
-
 
     async def get_state(self, user_id: int, chat_id: Optional[int]=None,
                     business_connection_id: Optional[str]=None,
@@ -10824,7 +11205,6 @@ class AsyncTeleBot:
             bot_id = self.bot_id
         return await self.current_states.get_state(chat_id, user_id,
             bot_id=bot_id, business_connection_id=business_connection_id, message_thread_id=message_thread_id)
-
 
     async def add_data(self, user_id: int, chat_id: Optional[int]=None,
                     business_connection_id: Optional[str]=None,
@@ -10873,11 +11253,6 @@ class AsyncTeleBot:
                 logger.warning(
                     "Both 'ephemeral_message_parameters' and deprecated 'receiver_user_id' or "
                     "'callback_query_id' are set: using 'ephemeral_message_parameters'."
-                )
-            elif receiver_user_id is None:
-                logger.warning(
-                    "The deprecated 'callback_query_id' cannot be converted without "
-                    "'receiver_user_id'; no ephemeral message parameters will be sent."
                 )
             else:
                 ephemeral_message_parameters = types.EphemeralMessageParameters(

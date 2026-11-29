@@ -82,6 +82,47 @@ def test_api_103_new_service_objects():
     assert isinstance(message.community_chat_joined, types.CommunityChatJoined)
 
 
+def test_api_104_widget_message_and_external_reply():
+    message = types.Message.de_json({
+        'message_id': 1,
+        'date': 1,
+        'chat': {'id': 1, 'type': 'private'},
+        'widget': {'html': '<b>hello</b>', 'id': 'shared', 'width': 240,
+                   'height': 100, 'public_data': '', 'chat_data': 'private'},
+        'external_reply': {
+            'origin': {'type': 'hidden_user', 'date': 1, 'sender_user_name': 'User'},
+            'widget': {'html': '<i>reply</i>', 'future_field': 'ignored'},
+        },
+    })
+
+    assert message.content_type == 'widget'
+    assert isinstance(message.widget, types.Widget)
+    assert (message.widget.html, message.widget.id, message.widget.width, message.widget.height) == (
+        '<b>hello</b>', 'shared', 240, 100)
+    assert message.widget.public_data == ''
+    assert message.widget.chat_data == 'private'
+    assert isinstance(message.external_reply.widget, types.Widget)
+    assert message.external_reply.widget.html == '<i>reply</i>'
+    assert message.external_reply.widget.id is None
+
+
+def test_api_104_message_without_widget():
+    message = types.Message.de_json({
+        'message_id': 1,
+        'date': 1,
+        'chat': {'id': 1, 'type': 'private'},
+        'text': 'Hello',
+        'external_reply': {
+            'origin': {'type': 'hidden_user', 'date': 1, 'sender_user_name': 'User'},
+        },
+    })
+
+    assert message.content_type == 'text'
+    assert message.widget is None
+    assert message.external_reply.widget is None
+    assert types.Widget.de_json(None) is None
+
+
 def test_json_user():
     json_str = r'{"id": 123456789, "is_bot": false, "first_name": "John", "last_name": "Doe", "username": "@johndoe", "language_code": "en", "can_join_groups": true, "can_read_all_group_messages": false, "supports_inline_queries": true, "is_premium": true, "added_to_attachment_menu": false, "can_connect_to_business": true, "has_main_web_app": false, "has_topics_enabled": true, "allows_users_to_create_topics": true, "can_manage_bots": true, "supports_guest_queries": true, "supports_join_request_queries": true}'
     result = types.User.de_json(json_str)
@@ -433,6 +474,22 @@ def test_json_messageentity():
     assert result.date_time_format == 'YYYY-MM-DD'
 
 
+def test_json_messageentity_ton_address():
+    payload = {'type': 'ton_address', 'offset': 2, 'length': 48}
+    entity = types.MessageEntity.de_json(json.dumps(payload))
+    assert entity.type == 'ton_address'
+    assert entity.offset == 2
+    assert entity.length == 48
+
+
+def test_json_messageentity_bank_card_number():
+    payload = {'type': 'bank_card_number', 'offset': 3, 'length': 19}
+    entity = types.MessageEntity.de_json(json.dumps(payload))
+    assert entity.type == 'bank_card_number'
+    assert entity.offset == 3
+    assert entity.length == 19
+
+
 def test_json_messageentitycustomemoji():
     json_str = r'{"type": "custom_emoji", "offset": 0, "length": 10, "custom_emoji_id": "ce123"}'
     result = types.MessageEntity.de_json(json_str)
@@ -688,6 +745,16 @@ def test_json_richtextphonenumber():
     assert isinstance(result, types.RichTextPhoneNumber)
     assert result.text == '+123****7890'
     assert result.phone_number == '+123****7890'
+
+
+def test_json_richtexttonaddress():
+    payload = {'type': 'ton_address', 'text': {'type': 'bold', 'text': 'Wallet'}, 'address': 'EQ-address'}
+    result = types.RichText.de_json(json.dumps(payload))
+    assert isinstance(result, types.RichTextTonAddress)
+    assert isinstance(result.text, types.RichTextBold)
+    assert result.address == 'EQ-address'
+    assert result.to_dict() == payload
+    assert types.RichTextTonAddress.de_json(payload).to_dict() == payload
 
 
 def test_json_richtextbankcardnumber():
@@ -2559,6 +2626,49 @@ def test_json_suggestedpostrefunded():
     assert result.suggested_post_message.message_id == 1
 
 
+def test_keyboard_button_request_managed_bot_suggested_username():
+    assert types.KeyboardButtonRequestManagedBot(1).to_dict() == {'request_id': 1}
+    assert types.KeyboardButtonRequestManagedBot(1, suggested_username='examplebot').to_dict() == {
+        'request_id': 1, 'suggested_username': 'examplebot',
+    }
+    for suffix in ('agent', 'ai', 'app', 'game', 'gay'):
+        username = 'example_' + suffix
+        request = types.KeyboardButtonRequestManagedBot(1, suggested_username=username)
+        assert request.to_dict() == {'request_id': 1, 'suggested_username': username}
+
+
+def test_json_message_paid_messages_waived():
+    payload = {'message_id': 1, 'date': 0, 'chat': {'id': 2, 'type': 'private'}}
+    message = types.Message.de_json(json.dumps(payload))
+    assert message.paid_messages_waived is None
+
+    payload['paid_messages_waived'] = {}
+    message = types.Message.de_json(json.dumps(payload))
+    assert message.content_type == 'paid_messages_waived'
+    assert isinstance(message.paid_messages_waived, types.PaidMessagesWaived)
+
+
+def test_json_message_ton_wallet_transfer():
+    payload = {
+        'message_id': 1, 'date': 0, 'chat': {'id': 2, 'type': 'private'},
+        'ton_wallet_transfer': {
+            'transaction_id': '', 'peer_address': 'peer', 'amount': '-42',
+        },
+    }
+    message = types.Message.de_json(json.dumps(payload))
+    assert message.content_type == 'ton_wallet_transfer'
+    transfer = message.ton_wallet_transfer
+    assert isinstance(transfer, types.TonWalletTransfer)
+    assert transfer.transaction_id == ''
+    assert transfer.peer_address == 'peer'
+    assert transfer.amount == '-42'
+    assert transfer.comment is None
+
+    payload['ton_wallet_transfer']['comment'] = 'Payment'
+    message = types.Message.de_json(json.dumps(payload))
+    assert message.ton_wallet_transfer.comment == 'Payment'
+
+
 def test_json_textquote():
     json_str = r'{"text": "test", "position": 0, "entities": [{"type": "bold", "offset": 0, "length": 4}], "is_manual": true}'
     result = types.TextQuote.de_json(json_str)
@@ -2567,6 +2677,20 @@ def test_json_textquote():
     assert result.position == 0
     assert isinstance(result.entities, list)
     assert result.is_manual == True
+    assert result.rich_texts is None
+
+
+def test_json_textquote_from_rich_message():
+    json_str = r'{"text": "", "position": 9, "rich_texts": ["plain", {"type": "bold", "text": "bold"}, [{"type": "italic", "text": "italic"}]]}'
+    result = types.TextQuote.de_json(json_str)
+    assert result.text == ''
+    assert result.position == 9
+    plain, bold, nested = result.rich_texts
+    assert plain == 'plain'
+    assert isinstance(bold, types.RichTextBold)
+    assert bold.text == 'bold'
+    assert isinstance(nested[0], types.RichTextItalic)
+    assert nested[0].text == 'italic'
 
 
 def test_json_transactionpartner():
