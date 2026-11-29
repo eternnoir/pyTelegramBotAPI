@@ -2,6 +2,8 @@
 import json
 import sys
 
+import pytest
+
 sys.path.append('../')
 from telebot import types
 
@@ -63,16 +65,40 @@ def test_expandable_block_quotation_compatibility(monkeypatch):
         (types.InputRichBlockExpandableBlockQuotation, types.InputRichBlockParagraph),
     ):
         block = paragraph('Native')
+        assert quotation().blocks == []
         assert quotation(block).blocks == [block]
         assert not warnings
-        result = quotation(['Plain', block, bold], 'Author')
-        assert all(isinstance(item, paragraph) for item in result.blocks)
-        assert [item.text for item in result.blocks] == ['Plain', 'Native', bold]
-        assert result.blocks[1] is block
+        assert quotation([block, block]).blocks == [block, block]
+        legacy = ['Plain', [bold]]
+        result = quotation(legacy, 'Author')
+        assert len(result.blocks) == 1
+        assert isinstance(result.blocks[0], paragraph)
+        assert result.blocks[0].text is legacy
         assert result.credit == 'Author'
-        assert len(warnings) == 2
+        assert len(warnings) == 1
+        if isinstance(result, types.InputRichBlockExpandableBlockQuotation):
+            assert result.to_dict()['blocks'] == [
+                {'type': 'paragraph', 'text': ['Plain', [{'type': 'bold', 'text': 'Formatted'}]]},
+            ]
         warnings.clear()
+        assert quotation(text=legacy).blocks[0].text is legacy
+        assert len(warnings) == 1
+        warnings.clear()
+        for invalid in ([block, 'Text'], ['Text', 42], [[block]], [42]):
+            with pytest.raises(TypeError, match='blocks'):
+                quotation(invalid)
+        assert not warnings
         assert quotation('Legacy', 'Author').blocks[0].text == 'Legacy'
+        assert len(warnings) == 1
+        warnings.clear()
+
+        assert quotation(text='').blocks[0].text == ''
+        assert len(warnings) == 1
+        warnings.clear()
+        assert quotation(blocks=None, text=bold).blocks[0].text is bold
+        assert len(warnings) == 1
+        warnings.clear()
+        assert quotation(blocks=[], text='Ignored').blocks == []
         assert len(warnings) == 1
         warnings.clear()
 

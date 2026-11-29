@@ -18973,6 +18973,34 @@ class InputRichBlockButtons(InputRichBlock):
         return data
 
 
+def _normalize_expandable_quotation_blocks(blocks, text, block_type, paragraph_type):
+    if text is not None:
+        log_deprecation_warning('The parameter "text" is deprecated. Use "blocks" instead.')
+    using_deprecated_text = blocks is None and text is not None
+    if blocks is None:
+        blocks = text if using_deprecated_text else []
+    single_value = not isinstance(blocks, list)
+    if single_value:
+        blocks = [blocks]
+
+    if not using_deprecated_text and all(isinstance(block, block_type) for block in blocks):
+        return list(blocks)
+
+    def is_rich_text(value):
+        if isinstance(value, list):
+            return all(is_rich_text(item) for item in value)
+        return isinstance(value, (str, RichText))
+
+    if not is_rich_text(blocks):
+        raise TypeError(f'blocks must be a list of {block_type.__name__} objects or a legacy RichText value.')
+
+    if not using_deprecated_text:
+        log_deprecation_warning(
+            f'Passing text to an expandable block quotation is deprecated. Use List[{block_type.__name__}] instead.'
+        )
+    return [paragraph_type(blocks[0] if single_value else blocks)]
+
+
 class RichBlockExpandableBlockQuotation(RichBlock):
     """
     A block quotation, corresponding to the HTML tag <blockquote> with custom attribute "expandable".
@@ -18988,19 +19016,18 @@ class RichBlockExpandableBlockQuotation(RichBlock):
     :param credit: Optional. Credit of the block
     :type credit: :class:`telebot.types.RichText`
 
+    :param text: Deprecated. Use blocks instead.
+    :type text: :class:`telebot.types.RichText`
+
     :return: Instance of the class
     :rtype: :class:`telebot.types.RichBlockExpandableBlockQuotation`
     """
-    def __init__(self, blocks: List[RichBlock], credit: Optional[RichText] = None, **kwargs):
+    def __init__(self, blocks: Optional[List[RichBlock]] = None,
+                 credit: Optional[RichText] = None, *, text: Optional[RichText] = None, **kwargs):
         super().__init__(type='expandable_blockquote', **kwargs)
-        if not isinstance(blocks, list):
-            blocks = [blocks]
-        self.blocks: List[RichBlock] = []
-        for block in blocks:
-            if isinstance(block, (str, RichText)):
-                log_deprecation_warning('Passing text to an expandable block quotation is deprecated. Use List[RichBlock] instead.')
-                block = RichBlockParagraph(block)
-            self.blocks.append(block)
+        self.blocks: List[RichBlock] = _normalize_expandable_quotation_blocks(
+            blocks, text, RichBlock, RichBlockParagraph,
+        )
         self.credit: Optional[RichText] = credit
 
     @classmethod
@@ -19029,19 +19056,18 @@ class InputRichBlockExpandableBlockQuotation(InputRichBlock):
     :param credit: Optional. Credit of the block
     :type credit: :class:`telebot.types.RichText`
 
+    :param text: Deprecated. Use blocks instead.
+    :type text: :class:`telebot.types.RichText`
+
     :return: Instance of the class
     :rtype: :class:`telebot.types.InputRichBlockExpandableBlockQuotation`
     """
-    def __init__(self, blocks: List[InputRichBlock], credit: Optional[RichText] = None, **kwargs):
+    def __init__(self, blocks: Optional[List[InputRichBlock]] = None,
+                 credit: Optional[RichText] = None, *, text: Optional[RichText] = None, **kwargs):
         super().__init__(type='expandable_blockquote', **kwargs)
-        if not isinstance(blocks, list):
-            blocks = [blocks]
-        self.blocks: List[InputRichBlock] = []
-        for block in blocks:
-            if isinstance(block, (str, RichText)):
-                log_deprecation_warning('Passing text to an expandable block quotation is deprecated. Use List[InputRichBlock] instead.')
-                block = InputRichBlockParagraph(block)
-            self.blocks.append(block)
+        self.blocks: List[InputRichBlock] = _normalize_expandable_quotation_blocks(
+            blocks, text, InputRichBlock, InputRichBlockParagraph,
+        )
         self.credit: Optional[RichText] = credit
 
     def to_dict(self):

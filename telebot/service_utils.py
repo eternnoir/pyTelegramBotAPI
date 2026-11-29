@@ -81,4 +81,4 @@ def generate_random_token() -> str:
     :return: a random token
     :rtype: :obj:`str`
     """
-    return ''.join(random.sample(string.ascii_letters, 16))
+    return ''.join(random.SystemRandom().sample(string.ascii_letters, 16))

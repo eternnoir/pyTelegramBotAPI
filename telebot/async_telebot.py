@@ -3214,7 +3214,7 @@ class AsyncTeleBot:
 
         # generate secret token if not set
         if not secret_token:
-            secret_token = ''.join(random.choices(string.ascii_uppercase + string.digits, k=secret_token_length))
+            secret_token = ''.join(random.SystemRandom().choices(string.ascii_uppercase + string.digits, k=secret_token_length))
 
         if not url_path:
             url_path = self.token + '/'
