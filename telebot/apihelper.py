@@ -1770,6 +1770,59 @@ def set_chat_title(token, chat_id, title):
     return _make_request(token, method_url, params=payload, method='post')
 
 
+def set_my_settings(
+        token,
+        supports_inline_queries=None,
+        inline_query_placeholder=None,
+        needs_inline_query_location=None,
+        inline_feedback_share_denominator=None,
+        can_join_groups=None,
+        can_read_all_group_messages=None,
+        can_connect_to_business=None,
+        can_manage_bots=None,
+        supports_guest_queries=None,
+        supports_join_request_queries=None,
+        has_topics_enabled=None,
+        allows_users_to_create_topics=None,
+        has_topic_sidebar=None,
+        can_communicate_with_bots=None,
+        callback_query_mode=None,
+):
+    method_url = r'setMySettings'
+    payload = {}
+    if supports_inline_queries is not None:
+        payload['supports_inline_queries'] = supports_inline_queries
+    if inline_query_placeholder is not None:
+        payload['inline_query_placeholder'] = inline_query_placeholder
+    if needs_inline_query_location is not None:
+        payload['needs_inline_query_location'] = needs_inline_query_location
+    if inline_feedback_share_denominator is not None:
+        payload['inline_feedback_share_denominator'] = inline_feedback_share_denominator
+    if can_join_groups is not None:
+        payload['can_join_groups'] = can_join_groups
+    if can_read_all_group_messages is not None:
+        payload['can_read_all_group_messages'] = can_read_all_group_messages
+    if can_connect_to_business is not None:
+        payload['can_connect_to_business'] = can_connect_to_business
+    if can_manage_bots is not None:
+        payload['can_manage_bots'] = can_manage_bots
+    if supports_guest_queries is not None:
+        payload['supports_guest_queries'] = supports_guest_queries
+    if supports_join_request_queries is not None:
+        payload['supports_join_request_queries'] = supports_join_request_queries
+    if has_topics_enabled is not None:
+        payload['has_topics_enabled'] = has_topics_enabled
+    if allows_users_to_create_topics is not None:
+        payload['allows_users_to_create_topics'] = allows_users_to_create_topics
+    if has_topic_sidebar is not None:
+        payload['has_topic_sidebar'] = has_topic_sidebar
+    if can_communicate_with_bots is not None:
+        payload['can_communicate_with_bots'] = can_communicate_with_bots
+    if callback_query_mode is not None:
+        payload['callback_query_mode'] = callback_query_mode
+    return _make_request(token, method_url, params=payload, method='post')
+
+
 def set_my_description(token, description=None, language_code=None):
     method_url = r'setMyDescription'
     payload = {}
