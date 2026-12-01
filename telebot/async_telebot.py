@@ -8843,7 +8843,7 @@ class AsyncTeleBot:
             open_period: Optional[int]=None,
             close_date: Optional[Union[int, datetime]]=None,
             is_closed: Optional[bool]=None,
-            disable_notification: Optional[bool]=False,
+            disable_notification: Optional[bool]=None,
             reply_to_message_id: Optional[int]=None,
             reply_markup: Optional[REPLY_MARKUP_TYPES]=None,
             allow_sending_without_reply: Optional[bool]=None,

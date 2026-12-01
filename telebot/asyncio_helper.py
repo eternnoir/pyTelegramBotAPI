@@ -744,7 +744,7 @@ async def send_photo(
         files = {'photo': util.pil_image_to_file(photo)}
     else:
         files = {'photo': photo}
-    if caption:
+    if caption is not None:
         payload['caption'] = caption
     if reply_markup:
         payload['reply_markup'] = await _convert_markup(reply_markup)
@@ -804,7 +804,7 @@ async def send_live_photo(
         files['photo'] = util.pil_image_to_file(photo)
     else:
         files['photo'] = photo
-    if caption:
+    if caption is not None:
         payload['caption'] = caption
     if reply_markup:
         payload['reply_markup'] = await _convert_markup(reply_markup)
@@ -854,7 +854,7 @@ async def send_paid_media(
     if message_thread_id is not None:
         _payload['message_thread_id'] = message_thread_id
     # USE _payload for request payload
-    if caption:
+    if caption is not None:
         _payload['caption'] = caption
     if parse_mode:
         _payload['parse_mode'] = parse_mode
@@ -1150,7 +1150,7 @@ async def send_video(token, data, chat_id=None, duration=None, caption=None,  re
         payload['video'] = data
     if duration:
         payload['duration'] = duration
-    if caption:
+    if caption is not None:
         payload['caption'] = caption
     if reply_parameters is not None:
         payload['reply_parameters'] = json.dumps(reply_parameters.to_dict())
@@ -1228,7 +1228,7 @@ async def send_animation(
         payload['animation'] = data
     if duration:
         payload['duration'] = duration
-    if caption:
+    if caption is not None:
         payload['caption'] = caption
     if reply_parameters is not None:
         payload['reply_parameters'] = json.dumps(reply_parameters.to_dict())
@@ -1290,7 +1290,7 @@ async def send_voice(token, voice, chat_id=None, caption=None, duration=None,  r
         files = {'voice': voice}
     else:
         payload['voice'] = voice
-    if caption:
+    if caption is not None:
         payload['caption'] = caption
     if duration:
         payload['duration'] = duration
@@ -1392,13 +1392,13 @@ async def send_audio(token, audio, chat_id=None, caption=None, duration=None, pe
         files = {'audio': audio}
     else:
         payload['audio'] = audio
-    if caption:
+    if caption is not None:
         payload['caption'] = caption
     if duration:
         payload['duration'] = duration
-    if performer:
+    if performer is not None:
         payload['performer'] = performer
-    if title:
+    if title is not None:
         payload['title'] = title
     if reply_parameters is not None:
         payload['reply_parameters'] = json.dumps(reply_parameters.to_dict())
@@ -1466,7 +1466,7 @@ async def send_data(token, data, data_type, chat_id=None,  reply_markup=None, pa
         payload['disable_notification'] = disable_notification
     if timeout:
         payload['timeout'] = timeout
-    if caption:
+    if caption is not None:
         payload['caption'] = caption
     if thumbnail:
         if not util.is_string(thumbnail):
@@ -1645,7 +1645,7 @@ async def create_chat_invite_link(token, chat_id, name=None, expire_date=None, m
             payload['expire_date'] = int(expire_date.timestamp())
         else:
             payload['expire_date'] = expire_date
-    if member_limit is not None:
+    if member_limit:
         payload['member_limit'] = member_limit
     if creates_join_request is not None:
         payload['creates_join_request'] = creates_join_request
@@ -1668,7 +1668,7 @@ async def edit_chat_invite_link(token, chat_id, invite_link, name=None, expire_d
         else:
             payload['expire_date'] = expire_date
 
-    if member_limit is not None:
+    if member_limit:
         payload['member_limit'] = member_limit
     if name is not None:
         payload['name'] = name
@@ -1843,7 +1843,7 @@ async def set_my_description(token, description=None, language_code=None):
 async def get_my_description(token, language_code=None):
     method_url = r'getMyDescription'
     payload = {}
-    if language_code:
+    if language_code is not None:
         payload['language_code'] = language_code
     return await _process_request(token, method_url, params=payload)
 
@@ -1861,7 +1861,7 @@ async def set_my_short_description(token, short_description=None, language_code=
 async def get_my_short_description(token, language_code=None):
     method_url = r'getMyShortDescription'
     payload = {}
-    if language_code:
+    if language_code is not None:
         payload['language_code'] = language_code
     return await _process_request(token, method_url, params=payload)
 
@@ -1871,7 +1871,7 @@ async def get_my_commands(token, scope=None, language_code=None):
     payload = {}
     if scope:
         payload['scope'] = scope.to_json()
-    if language_code:
+    if language_code is not None:
         payload['language_code'] = language_code
     return await _process_request(token, method_url, params=payload)
 
@@ -1953,7 +1953,7 @@ async def set_my_commands(token, commands, scope=None, language_code=None):
     payload = {'commands': await _convert_list_json_serializable(commands)}
     if scope:
         payload['scope'] = scope.to_json()
-    if language_code:
+    if language_code is not None:
         payload['language_code'] = language_code
     return await _process_request(token, method_url, params=payload, method='post')
 
@@ -2004,7 +2004,7 @@ async def delete_my_commands(token, scope=None, language_code=None):
     payload = {}
     if scope: 
         payload['scope'] = scope.to_json()
-    if language_code: 
+    if language_code is not None:
         payload['language_code'] = language_code
     return await _process_request(token, method_url, params=payload, method='post')
 
@@ -2330,7 +2330,7 @@ async def send_invoice(
     payload = {'chat_id': chat_id, 'title': title, 'description': description, 'payload': invoice_payload,
                 'currency': currency,
                 'prices': await _convert_list_json_serializable(prices)}
-    if start_parameter:
+    if start_parameter is not None:
         payload['start_parameter'] = start_parameter
     if photo_url:
         payload['photo_url'] = photo_url
@@ -2428,7 +2428,7 @@ async def get_my_star_balance(token):
 async def get_star_transactions(token, offset=None, limit=None):
     method_url = 'getStarTransactions'
     payload = {}
-    if offset:
+    if offset is not None:
         payload['offset'] = offset
     if limit:
         payload['limit'] = limit
@@ -2721,9 +2721,7 @@ async def get_user_gifts(token, user_id, exclude_unlimited=None, exclude_limited
         payload['exclude_unique'] = exclude_unique
     if sort_by_price is not None:
         payload['sort_by_price'] = sort_by_price
-    if offset is None:
-        payload['offset'] = ""
-    else:
+    if offset is not None:
         payload['offset'] = offset
     if limit is not None:
         payload['limit'] = limit
@@ -2752,9 +2750,7 @@ async def get_chat_gifts(token, chat_id, exclude_unsaved=None, exclude_saved=Non
             payload['exclude_unique'] = exclude_unique
     if sort_by_price is not None:
             payload['sort_by_price'] = sort_by_price
-    if offset is None:
-        payload['offset'] = ""
-    else:
+    if offset is not None:
         payload['offset'] = offset
     if limit is not None:
         payload['limit'] = limit
@@ -2799,7 +2795,7 @@ async def post_story(token, business_connection_id, content, active_period, capt
     content_json, files = content.convert_input_story()
     payload['content'] = content_json
     
-    if caption:
+    if caption is not None:
         payload['caption'] = caption
     if parse_mode:
         payload['parse_mode'] = parse_mode
@@ -2835,7 +2831,7 @@ async def edit_story(token, business_connection_id, story_id, content, caption=N
     content_json, files = content.convert_input_story()
     payload['content'] = content_json
     
-    if caption:
+    if caption is not None:
         payload['caption'] = caption
     if parse_mode:
         payload['parse_mode'] = parse_mode
@@ -3011,7 +3007,7 @@ async def send_poll(
         token, chat_id, question, options,
         is_anonymous = None, type = None, allows_multiple_answers = None,
         explanation = None, explanation_parse_mode=None, open_period = None, close_date = None, is_closed = None,
-        disable_notification=False,  
+        disable_notification=None,
         reply_markup=None, timeout=None, explanation_entities=None, protect_content=None, message_thread_id=None,
         reply_parameters=None,business_connection_id=None, question_parse_mode=None, question_entities=None, message_effect_id=None,
         allow_paid_broadcast=None, allows_revoting=None, shuffle_options=None, allow_adding_options=None, hide_results_until_closes=None,
@@ -3034,16 +3030,16 @@ async def send_poll(
         payload['explanation'] = explanation
     if explanation_parse_mode is not None:
         payload['explanation_parse_mode'] = explanation_parse_mode
-    if open_period is not None:
+    if open_period:
         payload['open_period'] = open_period
-    if close_date is not None:
+    if close_date:
         if isinstance(close_date, datetime):
-            payload['close_date'] = close_date.timestamp()
+            payload['close_date'] = int(close_date.timestamp())
         else:
             payload['close_date'] = close_date
     if is_closed is not None:
         payload['is_closed'] = is_closed
-    if disable_notification:
+    if disable_notification is not None:
         payload['disable_notification'] = disable_notification
     if reply_parameters is not None:
         payload['reply_parameters'] = json.dumps(reply_parameters.to_dict())
@@ -3054,7 +3050,7 @@ async def send_poll(
     if explanation_entities:
         payload['explanation_entities'] = json.dumps(
             types.MessageEntity.to_list_of_dicts(explanation_entities))
-    if protect_content:
+    if protect_content is not None:
         payload['protect_content'] = protect_content
     if message_thread_id:
         payload['message_thread_id'] = message_thread_id
