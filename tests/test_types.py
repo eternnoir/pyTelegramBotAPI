@@ -128,6 +128,99 @@ def test_chat_command_scopes_serialize_identifiers(scope, expected):
     assert json.loads(scope.to_json()) == expected
 
 
+@pytest.mark.parametrize('duration', [None, 5])
+def test_inline_query_result_mpeg4_gif_serializes_duration(duration):
+    result = types.InlineQueryResultMpeg4Gif(
+        'id', 'https://example.test/video.mp4', 'https://example.test/thumb.jpg',
+        mpeg4_duration=duration,
+    ).to_dict()
+
+    assert 'mpeg4_duration ' not in result
+    assert ('mpeg4_duration' in result) == (duration is not None)
+    assert result.get('mpeg4_duration') == duration
+
+
+@pytest.mark.parametrize('width', [None, 320])
+def test_inline_query_result_video_serializes_width(width):
+    result = types.InlineQueryResultVideo(
+        'id', 'https://example.test/video.mp4', 'video/mp4',
+        'https://example.test/thumb.jpg', 'Title',
+        video_width=width, video_height=240,
+    ).to_dict()
+
+    assert ('video_width' in result) == (width is not None)
+    assert result.get('video_width') == width
+    assert result['video_height'] == 240
+
+
+@pytest.mark.parametrize('subscription', [
+    {},
+    {'subscription_period': 2592000},
+    {'subscription_price': 10},
+    {'subscription_period': 2592000, 'subscription_price': 10},
+])
+def test_chat_invite_link_serializes_subscription_fields(subscription):
+    creator = types.User(1, False, 'Test')
+    result = types.ChatInviteLink(
+        'https://t.me/+test', creator, False, False, False, **subscription,
+    ).to_dict()
+
+    assert {key: value for key, value in result.items() if key.startswith('subscription_')} == subscription
+
+
+@pytest.mark.parametrize('value', [None, 0])
+@pytest.mark.parametrize(('field', 'make_value'), [
+    ('start_timestamp', lambda value: types.InputMediaVideo('file', start_timestamp=value)),
+    ('start_timestamp', lambda value: types.InputPaidMediaVideo('file', start_timestamp=value)),
+    ('pending_join_request_count', lambda value: types.ChatInviteLink(
+        'https://t.me/+test', types.User(1, False, 'Test'), False, False, False,
+        pending_join_request_count=value,
+    )),
+    ('max_tip_amount', lambda value: types.InputInvoiceMessageContent(
+        'Title', 'Description', 'order', currency='USD',
+        prices=[types.LabeledPrice('Item', 10)], max_tip_amount=value,
+    )),
+], ids=['input-media-video', 'input-paid-media-video', 'invite-link', 'invoice'])
+def test_to_dict_preserves_explicit_zero(field, make_value, value):
+    result = make_value(value).to_dict()
+
+    assert (field in result) == (value is not None)
+    assert result.get(field) == value
+
+
+@pytest.mark.parametrize('poll_type, expected', [(None, {}), ('quiz', {'type': 'quiz'})])
+def test_keyboard_button_poll_type_omits_none(poll_type, expected):
+    assert types.KeyboardButtonPollType(poll_type).to_dict() == expected
+
+
+def test_user_to_dict_omits_none_and_keeps_explicit_false():
+    user = types.User(1, False, 'Anna', username='anna', is_premium=False)
+
+    assert user.to_dict() == {
+        'id': 1, 'is_bot': False, 'first_name': 'Anna',
+        'username': 'anna', 'is_premium': False,
+    }
+
+
+def test_message_entity_omits_unset_optional_fields():
+    assert types.MessageEntity('bold', 0, 4).to_dict() == {
+        'type': 'bold', 'offset': 0, 'length': 4,
+    }
+
+
+def test_message_entity_serializes_user():
+    user = types.User(1, False, 'Anna')
+    assert types.MessageEntity('text_mention', 0, 4, user=user).to_dict() == {
+        'type': 'text_mention', 'offset': 0, 'length': 4,
+        'user': {'id': 1, 'is_bot': False, 'first_name': 'Anna'},
+    }
+
+
+@pytest.mark.parametrize('identifier', [{'message_id': 42}, {'ephemeral_message_id': 42}])
+def test_reply_parameters_serializes_only_provided_identifier(identifier):
+    assert types.ReplyParameters(**identifier).to_dict() == identifier
+
+
 def test_api_103_ephemeral_message_parameters():
     parameters = types.EphemeralMessageParameters(1, callback_query_id='query')
 
@@ -2369,6 +2462,29 @@ def test_json_paidmessagepricechanged():
     result = types.PaidMessagePriceChanged.de_json(json_str)
     assert isinstance(result, types.PaidMessagePriceChanged)
     assert hasattr(result, 'paid_message_star_count')
+
+
+def test_message_without_poll_has_none():
+    message = types.Message.de_json({
+        'message_id': 1, 'date': 1, 'chat': {'id': 2, 'type': 'private'},
+    })
+
+    assert message.poll is None
+
+
+def test_message_deserializes_poll():
+    message = types.Message.de_json({
+        'message_id': 1, 'date': 1, 'chat': {'id': 2, 'type': 'private'},
+        'poll': {
+            'id': 'poll1', 'question': 'Question', 'options': [],
+            'total_voter_count': 0, 'is_closed': False, 'is_anonymous': True,
+            'type': 'regular', 'allows_multiple_answers': False,
+            'allows_revoting': False, 'members_only': False,
+        },
+    })
+
+    assert isinstance(message.poll, types.Poll)
+    assert message.poll.id == 'poll1'
 
 
 def test_json_poll():

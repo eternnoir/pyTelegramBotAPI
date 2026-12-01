@@ -650,15 +650,22 @@ class User(JsonDeserializable, JsonSerializable):
         return full_name
 
     def to_dict(self):
-        return {'id': self.id,
-                'is_bot': self.is_bot,
-                'first_name': self.first_name,
-                'last_name': self.last_name,
-                'username': self.username,
-                'language_code': self.language_code,
-                'is_premium': self.is_premium,
-                'added_to_attachment_menu': self.added_to_attachment_menu,
-                }
+        data = {
+            'id': self.id,
+            'is_bot': self.is_bot,
+            'first_name': self.first_name,
+        }
+        if self.last_name is not None:
+            data['last_name'] = self.last_name
+        if self.username is not None:
+            data['username'] = self.username
+        if self.language_code is not None:
+            data['language_code'] = self.language_code
+        if self.is_premium is not None:
+            data['is_premium'] = self.is_premium
+        if self.added_to_attachment_menu is not None:
+            data['added_to_attachment_menu'] = self.added_to_attachment_menu
+        return data
 
 
     @property
@@ -2186,6 +2193,7 @@ class Message(JsonDeserializable):
         self.chat_owner_left: Optional[ChatOwnerLeft] = None
         self.chat_owner_changed: Optional[ChatOwnerChanged] = None
         self.managed_bot_created: Optional[ManagedBotCreated] = None
+        self.poll: Optional[Poll] = None
         self.poll_option_added: Optional[PollOptionAdded] = None
         self.poll_option_deleted: Optional[PollOptionDeleted] = None
         self.reply_to_poll_option_id: Optional[str] = None
@@ -2380,15 +2388,24 @@ class MessageEntity(JsonSerializable, JsonDeserializable):
         self.date_time_format: Optional[str] = date_time_format
 
     def to_dict(self):
-        return {"type": self.type,
-                "offset": self.offset,
-                "length": self.length,
-                "url": self.url,
-                "user": self.user.to_dict() if self.user else None,
-                "language": self.language,
-                "custom_emoji_id": self.custom_emoji_id,
-                "unix_time": self.unix_time,
-                "date_time_format": self.date_time_format}
+        data = {
+            'type': self.type,
+            'offset': self.offset,
+            'length': self.length,
+        }
+        if self.url is not None:
+            data['url'] = self.url
+        if self.user is not None:
+            data['user'] = self.user.to_dict()
+        if self.language is not None:
+            data['language'] = self.language
+        if self.custom_emoji_id is not None:
+            data['custom_emoji_id'] = self.custom_emoji_id
+        if self.unix_time is not None:
+            data['unix_time'] = self.unix_time
+        if self.date_time_format is not None:
+            data['date_time_format'] = self.date_time_format
+        return data
 
 
 class Dice(JsonSerializable, JsonDeserializable):
@@ -3251,7 +3268,10 @@ class KeyboardButtonPollType(Dictionaryable):
         self.type: Optional[str] = type
 
     def to_dict(self):
-        return {'type': self.type}
+        data = {}
+        if self.type is not None:
+            data['type'] = self.type
+        return data
 
 
 class KeyboardButtonRequestUsers(Dictionaryable):
@@ -5264,7 +5284,7 @@ class InputInvoiceMessageContent(Dictionaryable):
         }
         if self.provider_token is not None:
             json_dict['provider_token'] = self.provider_token
-        if self.max_tip_amount:
+        if self.max_tip_amount is not None:
             json_dict['max_tip_amount'] = self.max_tip_amount
         if self.suggested_tip_amounts:
             json_dict['suggested_tip_amounts'] = self.suggested_tip_amounts
@@ -5938,8 +5958,8 @@ class InlineQueryResultMpeg4Gif(InlineQueryResult):
         if self.mpeg4_height:
             json_dict['mpeg4_height'] = self.mpeg4_height
         json_dict['thumbnail_url'] = self.thumbnail_url
-        if self.mpeg4_duration:
-            json_dict['mpeg4_duration '] = self.mpeg4_duration
+        if self.mpeg4_duration is not None:
+            json_dict['mpeg4_duration'] = self.mpeg4_duration
         if self.thumbnail_mime_type:
             json_dict['thumbnail_mime_type'] = self.thumbnail_mime_type
         return json_dict
@@ -6025,6 +6045,8 @@ class InlineQueryResultVideo(InlineQueryResult):
         json_dict['video_url'] = self.video_url
         json_dict['mime_type'] = self.mime_type
         json_dict['thumbnail_url'] = self.thumbnail_url
+        if self.video_width is not None:
+            json_dict['video_width'] = self.video_width
         if self.video_height:
             json_dict['video_height'] = self.video_height
         if self.video_duration:
@@ -7882,7 +7904,7 @@ class InputMediaVideo(InputMedia):
             ret['show_caption_above_media'] = self.show_caption_above_media
         if self._cover_dic:
             ret['cover'] = self._cover_dic
-        if self.start_timestamp:
+        if self.start_timestamp is not None:
             ret['start_timestamp'] = self.start_timestamp
         return ret
 
@@ -8598,7 +8620,7 @@ class PollAnswer(JsonSerializable, JsonDeserializable):
 
 
     def to_dict(self):
-        # Left for backward compatibility, but with no support for voter_chat
+        # Deprecated. Left for backward compatibility, but with no support for voter_chat
         logger.warning("PollAnswer.to_dict is deprecated and will be removed in future versions.")
         json_dict = {
             "poll_id": self.poll_id,
@@ -8721,8 +8743,12 @@ class ChatInviteLink(JsonSerializable, JsonDeserializable):
             json_dict["expire_date"] = self.expire_date
         if self.member_limit:
             json_dict["member_limit"] = self.member_limit
-        if self.pending_join_request_count:
+        if self.pending_join_request_count is not None:
             json_dict["pending_join_request_count"] = self.pending_join_request_count
+        if self.subscription_period is not None:
+            json_dict["subscription_period"] = self.subscription_period
+        if self.subscription_price is not None:
+            json_dict["subscription_price"] = self.subscription_price
         if self.name:
             json_dict["name"] = self.name
         return json_dict
@@ -10720,9 +10746,9 @@ class ReplyParameters(JsonDeserializable, JsonSerializable):
             raise ValueError("Either 'message_id' or 'ephemeral_message_id' must be provided.")
 
     def to_dict(self) -> dict:
-        json_dict = {
-            'message_id': self.message_id
-        }
+        json_dict = {}
+        if self.message_id is not None:
+            json_dict['message_id'] = self.message_id
         if self.chat_id is not None:
             json_dict['chat_id'] = self.chat_id
         if self.allow_sending_without_reply is not None:
@@ -12498,7 +12524,7 @@ class InputPaidMediaVideo(InputPaidMedia):
             data['supports_streaming'] = self.supports_streaming
         if self._cover_dic:
             data['cover'] = self._cover_dic
-        if self.start_timestamp:
+        if self.start_timestamp is not None:
             data['start_timestamp'] = self.start_timestamp
         return data
 
