@@ -4189,12 +4189,16 @@ class TeleBot:
             reply_markup: Optional[REPLY_MARKUP_TYPES]=None, business_connection_id: Optional[str]=None,
             payload: Optional[str]=None, allow_paid_broadcast: Optional[bool]=None,
             direct_messages_topic_id: Optional[int]=None,
-            suggested_post_parameters: Optional[types.SuggestedPostParameters]=None
+            suggested_post_parameters: Optional[types.SuggestedPostParameters]=None,
+            message_thread_id: Optional[int]=None
     ) -> types.Message:
         """
         Use this method to send paid media to channel chats. On success, the sent Message is returned.
 
         Telegram documentation: https://core.telegram.org/bots/api#sendpaidmedia
+
+        :param message_thread_id: Optional. Identifier of the target forum topic. For forum supergroups and private chats of bots with forum topic mode enabled only.
+        :type message_thread_id: :obj:`int`
 
         :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
         :type chat_id: :obj:`int` or :obj:`str`
@@ -4258,7 +4262,7 @@ class TeleBot:
                 disable_notification=disable_notification, protect_content=protect_content,
                 reply_parameters=reply_parameters, reply_markup=reply_markup, business_connection_id=business_connection_id,
                 payload=payload, allow_paid_broadcast=allow_paid_broadcast, direct_messages_topic_id=direct_messages_topic_id,
-                suggested_post_parameters=suggested_post_parameters)
+                suggested_post_parameters=suggested_post_parameters, message_thread_id=message_thread_id)
         )
 
 
@@ -4897,7 +4901,7 @@ class TeleBot:
     def send_message_draft(
             self, chat_id: int,
             draft_id: int,
-            text: str,
+            text: Optional[str]=None,
             message_thread_id: Optional[int]=None,
             parse_mode: Optional[str]=None,
             entities: Optional[List[types.MessageEntity]]=None, can_stop: Optional[bool]=None,
@@ -4917,7 +4921,7 @@ class TeleBot:
         :param draft_id: Unique identifier of the message draft; must be non-zero. Changes of drafts with the same identifier are animated
         :type draft_id: :obj:`int`
 
-        :param text: Text of the message to be sent, 0-4096 characters after entities parsing. Pass an empty text to show a “Thinking…” placeholder.
+        :param text: Optional. Text of the message to be sent, 0-4096 characters after entities parsing. Pass an empty text to show a “Thinking…” placeholder.
         :type text: :obj:`str`
 
         :param parse_mode: Mode for parsing entities in the message text. See formatting options for more details.
@@ -4936,7 +4940,7 @@ class TeleBot:
         :rtype: :obj:`bool`
         """
         return apihelper.send_message_draft(
-            self.token, chat_id, draft_id, text, parse_mode=parse_mode, entities=entities, message_thread_id=message_thread_id,
+            self.token, chat_id, draft_id, text=text, parse_mode=parse_mode, entities=entities, message_thread_id=message_thread_id,
             can_stop=can_stop, keep_on_stop=keep_on_stop)
 
 
@@ -7449,7 +7453,7 @@ class TeleBot:
         parse_mode = self.parse_mode if (parse_mode is None) else parse_mode
 
         return apihelper.edit_ephemeral_message_text(
-            self.token, chat_id, receiver_user_id, ephemeral_message_id, text,
+            self.token, chat_id, receiver_user_id, ephemeral_message_id, text=text,
             parse_mode=parse_mode, entities=entities, rich_message=rich_message,
             link_preview_options=link_preview_options, reply_markup=reply_markup)
 
@@ -7693,7 +7697,7 @@ class TeleBot:
 
 
     def edit_message_caption(
-            self, caption: str, chat_id: Optional[Union[int, str]]=None,
+            self, caption: Optional[str]=None, chat_id: Optional[Union[int, str]]=None,
             message_id: Optional[int]=None,
             inline_message_id: Optional[str]=None,
             parse_mode: Optional[str]=None,
@@ -7707,7 +7711,7 @@ class TeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#editmessagecaption
 
-        :param caption: New caption of the message
+        :param caption: Optional. New caption of the message
         :type caption: :obj:`str`
 
         :param chat_id: Required if inline_message_id is not specified. Unique identifier for the target chat or username of the target channel
@@ -7743,7 +7747,7 @@ class TeleBot:
         parse_mode = self.parse_mode if (parse_mode is None) else parse_mode
 
         result = apihelper.edit_message_caption(
-            self.token, caption, chat_id=chat_id, message_id=message_id, inline_message_id=inline_message_id,
+            self.token, caption=caption, chat_id=chat_id, message_id=message_id, inline_message_id=inline_message_id,
             parse_mode=parse_mode, caption_entities=caption_entities, reply_markup=reply_markup,
             show_caption_above_media=show_caption_above_media, business_connection_id=business_connection_id,
             timeout=timeout)

@@ -429,7 +429,7 @@ def get_user_profile_audios(token, user_id, offset=None, limit=None):
 def set_user_emoji_status(token, user_id, emoji_status_custom_emoji_id=None, emoji_status_expiration_date=None):
     method_url = r'setUserEmojiStatus'
     payload = {'user_id': user_id}
-    if emoji_status_custom_emoji_id:
+    if emoji_status_custom_emoji_id is not None:
         payload['emoji_status_custom_emoji_id'] = emoji_status_custom_emoji_id
     if emoji_status_expiration_date:
         payload['emoji_status_expiration_date'] = emoji_status_expiration_date
@@ -836,10 +836,12 @@ def send_paid_media(
         caption=None, parse_mode=None, caption_entities=None, show_caption_above_media=None,
         disable_notification=None, protect_content=None, reply_parameters=None, reply_markup=None,
         business_connection_id=None, payload=None, allow_paid_broadcast=None, direct_messages_topic_id=None,
-        suggested_post_parameters=None):
+        suggested_post_parameters=None, message_thread_id=None):
     method_url = r'sendPaidMedia'
     media_json, files = convert_input_media_array(media)
     _payload = {'chat_id': chat_id, 'star_count': star_count, 'media': media_json}
+    if message_thread_id is not None:
+        _payload['message_thread_id'] = message_thread_id
     if caption:
         _payload['caption'] = caption
     if parse_mode:
@@ -919,7 +921,7 @@ def send_location(
         payload['chat_id'] = chat_id
     if live_period:
         payload['live_period'] = live_period
-    if horizontal_accuracy:
+    if horizontal_accuracy is not None:
         payload['horizontal_accuracy'] = horizontal_accuracy
     if heading:
         payload['heading'] = heading
@@ -961,7 +963,7 @@ def edit_message_live_location(
         payload['chat_id'] = chat_id
     if message_id:
         payload['message_id'] = message_id
-    if horizontal_accuracy:
+    if horizontal_accuracy is not None:
         payload['horizontal_accuracy'] = horizontal_accuracy
     if heading:
         payload['heading'] = heading
@@ -1089,10 +1091,12 @@ def send_contact(
 
 
 def send_message_draft(
-        token, chat_id, draft_id, text,
+        token, chat_id, draft_id, text=None,
         message_thread_id=None, parse_mode=None, entities=None, can_stop=None, keep_on_stop=None):
     method_url = r'sendMessageDraft'
-    payload = {'chat_id': chat_id, 'draft_id': draft_id, 'text': text}
+    payload = {'chat_id': chat_id, 'draft_id': draft_id}
+    if text is not None:
+        payload['text'] = text
     if message_thread_id is not None:
         payload['message_thread_id'] = message_thread_id
     if parse_mode:
@@ -1505,10 +1509,11 @@ def get_method_by_type(data_type):
 def ban_chat_member(token, chat_id, user_id, until_date=None, revoke_messages=None):
     method_url = 'banChatMember'
     payload = {'chat_id': chat_id, 'user_id': user_id}
-    if isinstance(until_date, datetime):
-        payload['until_date'] = until_date.timestamp()
-    else:
-        payload['until_date'] = until_date
+    if until_date is not None:
+        if isinstance(until_date, datetime):
+            payload['until_date'] = int(until_date.timestamp())
+        else:
+            payload['until_date'] = until_date
     if revoke_messages is not None:
         payload['revoke_messages'] = revoke_messages
     return _make_request(token, method_url, params=payload, method='post')
@@ -2089,10 +2094,12 @@ def edit_message_text(
 
 
 def edit_message_caption(
-        token, caption, chat_id=None, message_id=None, inline_message_id=None, parse_mode=None, caption_entities=None,
+        token, caption=None, chat_id=None, message_id=None, inline_message_id=None, parse_mode=None, caption_entities=None,
         reply_markup=None, show_caption_above_media=None, business_connection_id=None, timeout=None):
     method_url = r'editMessageCaption'
-    payload = {'caption': caption}
+    payload = {}
+    if caption is not None:
+        payload['caption'] = caption
     if chat_id:
         payload['chat_id'] = chat_id
     if message_id:
@@ -2572,7 +2579,7 @@ def get_available_gifts(token):
 def send_gift(token, gift_id, text=None, text_parse_mode=None, text_entities=None, pay_for_upgrade=None,
               chat_id=None, user_id=None):
     method_url = 'sendGift'
-    payload = {'user_id': user_id, 'gift_id': gift_id}
+    payload = {'gift_id': gift_id}
     if text:
         payload['text'] = text
     if text_parse_mode:
@@ -2581,9 +2588,9 @@ def send_gift(token, gift_id, text=None, text_parse_mode=None, text_entities=Non
         payload['text_entities'] = json.dumps(types.MessageEntity.to_list_of_dicts(text_entities))
     if pay_for_upgrade is not None:
         payload['pay_for_upgrade'] = pay_for_upgrade
-    if chat_id:
+    if chat_id is not None:
         payload['chat_id'] = chat_id
-    if user_id:
+    if user_id is not None:
         payload['user_id'] = user_id
     return _make_request(token, method_url, params=payload, method='post')
 
@@ -3182,12 +3189,15 @@ def edit_ephemeral_message_text(token, chat_id, receiver_user_id, ephemeral_mess
         payload['parse_mode'] = parse_mode
     if entities:
         payload['entities'] = json.dumps(types.MessageEntity.to_list_of_dicts(entities))
+    files = None
     if rich_message is not None:
-        payload['rich_message'] = rich_message.to_json()
+        payload['rich_message'], files = rich_message.convert_input_rich_message()
     if link_preview_options:
         payload['link_preview_options'] = link_preview_options.to_json()
     if reply_markup:
         payload['reply_markup'] = _convert_markup(reply_markup)
+    if files:
+        return _make_request(token, method_url, params=payload, files=files, method='post')
     return _make_request(token, method_url, params=payload)
 
 
@@ -3332,7 +3342,7 @@ def forward_messages(token, chat_id, from_chat_id, message_ids, disable_notifica
 
 
 def copy_messages(token, chat_id, from_chat_id, message_ids, disable_notification=None,
-                        message_thread_id=None, protect_content=None, remove_caption=None, show_caption_above_media=None,
+                        message_thread_id=None, protect_content=None, remove_caption=None,
                         direct_messages_topic_id=None):
     method_url = 'copyMessages'
     payload = {
@@ -3348,8 +3358,6 @@ def copy_messages(token, chat_id, from_chat_id, message_ids, disable_notificatio
         payload['protect_content'] = protect_content
     if remove_caption is not None:
         payload['remove_caption'] = remove_caption
-    if show_caption_above_media is not None:
-        payload['show_caption_above_media'] = show_caption_above_media
     if direct_messages_topic_id is not None:
         payload['direct_messages_topic_id'] = direct_messages_topic_id
     return _make_request(token, method_url, params=payload)

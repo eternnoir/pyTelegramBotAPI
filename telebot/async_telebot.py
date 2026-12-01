@@ -3379,7 +3379,9 @@ class AsyncTeleBot:
 
         :return: :obj:`bool`
         """
-        result = await asyncio_helper.set_user_emoji_status(self.token, user_id, emoji_status_custom_emoji_id, emoji_status_expiration_date)
+        result = await asyncio_helper.set_user_emoji_status(
+            self.token, user_id, emoji_status_custom_emoji_id=emoji_status_custom_emoji_id,
+            emoji_status_expiration_date=emoji_status_expiration_date)
         return result
 
     async def get_chat(self, chat_id: Union[int, str]) -> types.ChatFullInfo:
@@ -5955,11 +5957,15 @@ class AsyncTeleBot:
             reply_markup: Optional[REPLY_MARKUP_TYPES]=None, business_connection_id: Optional[str]=None,
             payload: Optional[str]=None, allow_paid_broadcast: Optional[bool]=None,
             direct_messages_topic_id: Optional[int]=None,
-            suggested_post_parameters: Optional[types.SuggestedPostParameters]=None) -> types.Message:
+            suggested_post_parameters: Optional[types.SuggestedPostParameters]=None,
+            message_thread_id: Optional[int]=None) -> types.Message:
         """
         Use this method to send paid media to channel chats. On success, the sent Message is returned.
 
         Telegram documentation: https://core.telegram.org/bots/api#sendpaidmedia
+
+        :param message_thread_id: Optional. Identifier of the target forum topic. For forum supergroups and private chats of bots with forum topic mode enabled only.
+        :type message_thread_id: :obj:`int`
 
         :param chat_id: Unique identifier for the target chat or username of the target channel (in the format @channelusername)
         :type chat_id: :obj:`int` or :obj:`str`
@@ -6023,7 +6029,7 @@ class AsyncTeleBot:
                 disable_notification=disable_notification, protect_content=protect_content,
                 reply_parameters=reply_parameters, reply_markup=reply_markup, business_connection_id=business_connection_id,
                 payload=payload, allow_paid_broadcast=allow_paid_broadcast, direct_messages_topic_id=direct_messages_topic_id,
-                suggested_post_parameters=suggested_post_parameters
+                suggested_post_parameters=suggested_post_parameters, message_thread_id=message_thread_id
             )
         )
 
@@ -6264,11 +6270,14 @@ class AsyncTeleBot:
 
         return types.Message.de_json(
             await asyncio_helper.send_location(
-                self.token, latitude, longitude, chat_id, live_period,
-                reply_markup, disable_notification, timeout, 
-                horizontal_accuracy, heading, proximity_alert_radius, 
-                protect_content, message_thread_id, reply_parameters, business_connection_id, message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast,
-                direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters,ephemeral_message_parameters=ephemeral_message_parameters
+                self.token, latitude, longitude, chat_id=chat_id, live_period=live_period,
+                reply_markup=reply_markup, disable_notification=disable_notification, timeout=timeout,
+                horizontal_accuracy=horizontal_accuracy, heading=heading, proximity_alert_radius=proximity_alert_radius,
+                protect_content=protect_content, message_thread_id=message_thread_id,
+                reply_parameters=reply_parameters, business_connection_id=business_connection_id,
+                message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast,
+                direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters,
+                ephemeral_message_parameters=ephemeral_message_parameters
             )
         )
 
@@ -6334,9 +6343,10 @@ class AsyncTeleBot:
         """
         return types.Message.de_json(
             await asyncio_helper.edit_message_live_location(
-                self.token, latitude, longitude, chat_id, message_id,
-                inline_message_id, reply_markup, timeout,
-                horizontal_accuracy, heading, proximity_alert_radius, live_period=live_period, business_connection_id=business_connection_id)
+                self.token, latitude, longitude, chat_id=chat_id, message_id=message_id,
+                inline_message_id=inline_message_id, reply_markup=reply_markup, timeout=timeout,
+                horizontal_accuracy=horizontal_accuracy, heading=heading, proximity_alert_radius=proximity_alert_radius,
+                live_period=live_period, business_connection_id=business_connection_id)
         )
 
     async def stop_message_live_location(
@@ -6790,7 +6800,7 @@ class AsyncTeleBot:
     async def send_message_draft(
             self, chat_id: int,
             draft_id: int,
-            text: str,
+            text: Optional[str]=None,
             message_thread_id: Optional[int]=None,
             parse_mode: Optional[str]=None,
             entities: Optional[List[types.MessageEntity]]=None, can_stop: Optional[bool]=None,
@@ -6810,7 +6820,7 @@ class AsyncTeleBot:
         :param draft_id: Unique identifier of the message draft; must be non-zero. Changes of drafts with the same identifier are animated
         :type draft_id: :obj:`int`
 
-        :param text: Text of the message to be sent, 0-4096 characters after entities parsing. Pass an empty text to show a “Thinking…” placeholder.
+        :param text: Optional. Text of the message to be sent, 0-4096 characters after entities parsing. Pass an empty text to show a “Thinking…” placeholder.
         :type text: :obj:`str`
 
         :param parse_mode: Mode for parsing entities in the message text. See formatting options for more details.
@@ -6829,7 +6839,7 @@ class AsyncTeleBot:
         :rtype: :obj:`bool`
         """
         return await asyncio_helper.send_message_draft(
-            self.token, chat_id, draft_id, text, parse_mode=parse_mode, entities=entities,
+            self.token, chat_id, draft_id, text=text, parse_mode=parse_mode, entities=entities,
             message_thread_id=message_thread_id, can_stop=can_stop, keep_on_stop=keep_on_stop)
 
     async def send_chat_action(
@@ -6876,7 +6886,8 @@ class AsyncTeleBot:
         This function is deprecated. Use `ban_chat_member` instead
         """
         logger.info('kick_chat_member is deprecated. Use ban_chat_member instead.')
-        return await asyncio_helper.ban_chat_member(self.token, chat_id, user_id, until_date, revoke_messages)
+        return await asyncio_helper.ban_chat_member(
+            self.token, chat_id, user_id, until_date=until_date, revoke_messages=revoke_messages)
 
     async def ban_chat_member(
             self, chat_id: Union[int, str], user_id: int,
@@ -6909,7 +6920,8 @@ class AsyncTeleBot:
         :return: Returns True on success.
         :rtype: :obj:`bool`
         """
-        return await asyncio_helper.ban_chat_member(self.token, chat_id, user_id, until_date, revoke_messages)
+        return await asyncio_helper.ban_chat_member(
+            self.token, chat_id, user_id, until_date=until_date, revoke_messages=revoke_messages)
 
     async def unban_chat_member(
             self, chat_id: Union[int, str], user_id: int,
@@ -9111,7 +9123,7 @@ class AsyncTeleBot:
         parse_mode = self.parse_mode if (parse_mode is None) else parse_mode
 
         return await asyncio_helper.edit_ephemeral_message_text(
-            self.token, chat_id, receiver_user_id, ephemeral_message_id, text,
+            self.token, chat_id, receiver_user_id, ephemeral_message_id, text=text,
             parse_mode=parse_mode, entities=entities, rich_message=rich_message,
             link_preview_options=link_preview_options, reply_markup=reply_markup)
 
@@ -9361,7 +9373,7 @@ class AsyncTeleBot:
         return await asyncio_helper.edit_user_star_subscription(self.token, user_id, telegram_payment_charge_id, is_canceled)
 
     async def edit_message_caption(
-            self, caption: str, chat_id: Optional[Union[int, str]]=None,
+            self, caption: Optional[str]=None, chat_id: Optional[Union[int, str]]=None,
             message_id: Optional[int]=None,
             inline_message_id: Optional[str]=None,
             parse_mode: Optional[str]=None,
@@ -9375,7 +9387,7 @@ class AsyncTeleBot:
 
         Telegram documentation: https://core.telegram.org/bots/api#editmessagecaption
 
-        :param caption: New caption of the message
+        :param caption: Optional. New caption of the message
         :type caption: :obj:`str`
 
         :param chat_id: Required if inline_message_id is not specified. Unique identifier for the target chat or username of the target channel
@@ -9411,7 +9423,8 @@ class AsyncTeleBot:
         parse_mode = self.parse_mode if (parse_mode is None) else parse_mode
 
         result = await asyncio_helper.edit_message_caption(
-            self.token, caption, chat_id, message_id, inline_message_id, parse_mode, caption_entities, reply_markup,
+            self.token, caption=caption, chat_id=chat_id, message_id=message_id, inline_message_id=inline_message_id,
+            parse_mode=parse_mode, caption_entities=caption_entities, reply_markup=reply_markup,
             show_caption_above_media=show_caption_above_media, business_connection_id=business_connection_id,
             timeout=timeout)
         if isinstance(result, bool):
@@ -9847,8 +9860,9 @@ class AsyncTeleBot:
         if gift_id is None:
             raise ValueError("gift_id must be specified.")
 
-        return await asyncio_helper.send_gift(self.token, gift_id, text, text_parse_mode, text_entities, pay_for_upgrade=pay_for_upgrade,
-                                                chat_id=chat_id, user_id=user_id)
+        return await asyncio_helper.send_gift(
+            self.token, gift_id, text=text, text_parse_mode=text_parse_mode, text_entities=text_entities,
+            pay_for_upgrade=pay_for_upgrade, chat_id=chat_id, user_id=user_id)
 
     async def verify_user(self, user_id: int, custom_description: Optional[str]=None,
                           custom_description_parse_mode: Optional[str]=None,

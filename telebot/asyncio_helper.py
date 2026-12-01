@@ -408,7 +408,7 @@ async def get_user_profile_audios(token, user_id, offset=None, limit=None):
 async def set_user_emoji_status(token, user_id, emoji_status_custom_emoji_id=None, emoji_status_expiration_date=None):
     method_url = r'setUserEmojiStatus'
     payload = {'user_id': user_id}
-    if emoji_status_custom_emoji_id:
+    if emoji_status_custom_emoji_id is not None:
         payload['emoji_status_custom_emoji_id'] = emoji_status_custom_emoji_id
     if emoji_status_expiration_date:
         payload['emoji_status_expiration_date'] = emoji_status_expiration_date
@@ -845,11 +845,13 @@ async def send_paid_media(
         caption=None, parse_mode=None, caption_entities=None, show_caption_above_media=None,
         disable_notification=None, protect_content=None, reply_parameters=None, reply_markup=None,
         business_connection_id=None, payload=None, allow_paid_broadcast=None, direct_messages_topic_id=None,
-        suggested_post_parameters=None):
+        suggested_post_parameters=None, message_thread_id=None):
     method_url = r'sendPaidMedia'
 # add await. please check other errors in code 
     media_json, files = await convert_input_media_array(media)
     _payload = {'chat_id': chat_id, 'star_count': star_count, 'media': media_json}
+    if message_thread_id is not None:
+        _payload['message_thread_id'] = message_thread_id
     # USE _payload for request payload
     if caption:
         _payload['caption'] = caption
@@ -930,7 +932,7 @@ async def send_location(
         payload['chat_id'] = chat_id
     if live_period:
         payload['live_period'] = live_period
-    if horizontal_accuracy:
+    if horizontal_accuracy is not None:
         payload['horizontal_accuracy'] = horizontal_accuracy
     if heading:
         payload['heading'] = heading
@@ -972,7 +974,7 @@ async def edit_message_live_location(
         payload['chat_id'] = chat_id
     if message_id:
         payload['message_id'] = message_id
-    if horizontal_accuracy:
+    if horizontal_accuracy is not None:
         payload['horizontal_accuracy'] = horizontal_accuracy
     if heading:
         payload['heading'] = heading
@@ -1099,10 +1101,12 @@ async def send_contact(
 
 
 async def send_message_draft(
-        token, chat_id, draft_id, text,
+        token, chat_id, draft_id, text=None,
         message_thread_id=None, parse_mode=None, entities=None, can_stop=None, keep_on_stop=None):
     method_url = r'sendMessageDraft'
-    payload = {'chat_id': chat_id, 'draft_id': draft_id, 'text': text}
+    payload = {'chat_id': chat_id, 'draft_id': draft_id}
+    if text is not None:
+        payload['text'] = text
     if message_thread_id is not None:
         payload['message_thread_id'] = message_thread_id
     if parse_mode:
@@ -1507,10 +1511,11 @@ async def get_method_by_type(data_type):
 async def ban_chat_member(token, chat_id, user_id, until_date=None, revoke_messages=None):
     method_url = 'banChatMember'
     payload = {'chat_id': chat_id, 'user_id': user_id}
-    if isinstance(until_date, datetime):
-        payload['until_date'] = until_date.timestamp()
-    else:
-        payload['until_date'] = until_date
+    if until_date is not None:
+        if isinstance(until_date, datetime):
+            payload['until_date'] = int(until_date.timestamp())
+        else:
+            payload['until_date'] = until_date
     if revoke_messages is not None:
         payload['revoke_messages'] = revoke_messages
     return await _process_request(token, method_url, params=payload, method='post')
@@ -2096,10 +2101,12 @@ async def edit_message_text(
 
 
 async def edit_message_caption(
-        token, caption, chat_id=None, message_id=None, inline_message_id=None, parse_mode=None, caption_entities=None,
+        token, caption=None, chat_id=None, message_id=None, inline_message_id=None, parse_mode=None, caption_entities=None,
         reply_markup=None, show_caption_above_media=None, business_connection_id=None, timeout=None):
     method_url = r'editMessageCaption'
-    payload = {'caption': caption}
+    payload = {}
+    if caption is not None:
+        payload['caption'] = caption
     if chat_id:
         payload['chat_id'] = chat_id
     if message_id:
@@ -2559,7 +2566,7 @@ async def delete_sticker_set(token, name):
 async def send_gift(token, gift_id, text=None, text_parse_mode=None, text_entities=None, pay_for_upgrade=None,
                     user_id=None, chat_id=None):
     method_url = 'sendGift'
-    payload = {'user_id': user_id, 'gift_id': gift_id}
+    payload = {'gift_id': gift_id}
     if text:
         payload['text'] = text
     if text_parse_mode:
@@ -2568,9 +2575,9 @@ async def send_gift(token, gift_id, text=None, text_parse_mode=None, text_entiti
         payload['text_entities'] = json.dumps(types.MessageEntity.to_list_of_dicts(text_entities))
     if pay_for_upgrade is not None:
         payload['pay_for_upgrade'] = pay_for_upgrade
-    if chat_id:
+    if chat_id is not None:
         payload['chat_id'] = chat_id
-    if user_id:
+    if user_id is not None:
         payload['user_id'] = user_id
     return await _process_request(token, method_url, params=payload, method='post')
 
@@ -3317,12 +3324,15 @@ async def edit_ephemeral_message_text(token, chat_id, receiver_user_id, ephemera
         payload['parse_mode'] = parse_mode
     if entities:
         payload['entities'] = json.dumps(types.MessageEntity.to_list_of_dicts(entities))
+    files = None
     if rich_message is not None:
-        payload['rich_message'] = rich_message.to_json()
+        payload['rich_message'], files = rich_message.convert_input_rich_message()
     if link_preview_options:
         payload['link_preview_options'] = json.dumps(link_preview_options.to_dict())
     if reply_markup:
         payload['reply_markup'] = await _convert_markup(reply_markup)
+    if files:
+        return await _process_request(token, method_url, params=payload, files=files, method='post')
     return await _process_request(token, method_url, params=payload)
 
 
