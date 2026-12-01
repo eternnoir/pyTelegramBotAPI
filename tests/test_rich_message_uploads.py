@@ -38,6 +38,23 @@ def test_rich_message_without_uploads_has_no_files():
     assert rich_message.convert_input_rich_message() == (rich_message.to_json(), {})
 
 
+def test_expandable_block_quotation_uploads():
+    photo_file = types.InputFile(io.BytesIO(b'photo'), file_name='photo.jpg')
+    photo = types.InputRichBlockPhoto(photo=types.InputMediaPhoto(photo_file))
+    quote = types.InputRichBlockExpandableBlockQuotation([
+        types.InputRichBlockParagraph('Quote'), types.InputRichBlockExpandableBlockQuotation(photo),
+    ])
+    message = types.InputRichMessage(blocks=[quote])
+    payload, files = message.convert_input_rich_message()
+    sent_quote = json.loads(payload)['blocks'][0]
+    assert sent_quote['type'] == 'expandable_blockquote'
+    assert 'text' not in sent_quote
+    assert sent_quote['blocks'][0] == {'type': 'paragraph', 'text': 'Quote'}
+    photo_ref = sent_quote['blocks'][1]['blocks'][0]['photo']['media']
+    assert photo_ref.startswith('attach://')
+    assert files == {photo_ref.removeprefix('attach://'): photo_file}
+
+
 def test_rich_message_methods_upload_media_files(monkeypatch):
     captured = {}
     monkeypatch.setattr(apihelper, '_make_request', _capture(captured))

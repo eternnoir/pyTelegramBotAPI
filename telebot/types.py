@@ -10,7 +10,6 @@ from typing import Dict, List, Optional, Union, Any, Tuple
 from abc import ABC
 
 try:
-    # noinspection
     import ujson as json
 except ImportError:
     import json
@@ -34,24 +33,6 @@ def log_deprecation_warning(warning_message, logging_level=logging.WARNING):
         logger.log(logging_level, "".join(traceback.format_stack(limit=DEPRECATION_STACK_SHOW_DEPTH)))
 
 
-class JsonSerializable(object):
-    """
-    Subclasses of this class are guaranteed to be able to be converted to JSON format.
-    All subclasses of this class must override to_json.
-    """
-
-    def to_json(self):
-        """
-        Returns a JSON string representation of this class.
-
-        :meta private:
-
-        This function must be overridden by subclasses.
-        :return: a JSON formatted string.
-        """
-        raise NotImplementedError
-
-
 class Dictionaryable(object):
     """
     Subclasses of this class are guaranteed to be able to be converted to dictionary.
@@ -68,6 +49,18 @@ class Dictionaryable(object):
         :return: a DICT
         """
         raise NotImplementedError
+
+
+class JsonSerializable(Dictionaryable):
+    """Converts the dictionary representation of an object to JSON."""
+
+    def to_json(self):
+        """
+        Returns a JSON string representation of this class.
+
+        :meta private:
+        """
+        return json.dumps(self.to_dict())
 
 
 class JsonDeserializable(object):
@@ -122,31 +115,31 @@ class Update(JsonDeserializable):
 
     Telegram documentation: https://core.telegram.org/bots/api#update
 
-    :param update_id: The update's unique identifier. Update identifiers start from a certain positive number and increase sequentially. This ID becomes especially handy if you're using webhooks, since it allows you to ignore repeated updates or to restore the correct update sequence, should they get out of order. If there are no new updates for at least a week, then identifier of the next update will be chosen randomly instead of sequentially.
+    :param update_id: The update's unique identifier. Update identifiers start from a certain positive number and increase sequentially. This identifier becomes especially handy if you're using webhooks, since it allows you to ignore repeated updates or to restore the correct update sequence, should they get out of order. If there are no new updates for at least a week, then the identifier of the next update will be chosen randomly instead of sequentially.
     :type update_id: :obj:`int`
 
     :param message: Optional. New incoming message of any kind - text, photo, sticker, etc.
     :type message: :class:`telebot.types.Message`
 
-    :param edited_message: Optional. New version of a message that is known to the bot and was edited
+    :param edited_message: Optional. New version of a message that is known to the bot and was edited. This update may at times be triggered by changes to message fields that are either unavailable or not actively used by your bot.
     :type edited_message: :class:`telebot.types.Message`
 
     :param channel_post: Optional. New incoming channel post of any kind - text, photo, sticker, etc.
     :type channel_post: :class:`telebot.types.Message`
 
-    :param edited_channel_post: Optional. New version of a channel post that is known to the bot and was edited
+    :param edited_channel_post: Optional. New version of a channel post that is known to the bot and was edited. This update may at times be triggered by changes to message fields that are either unavailable or not actively used by your bot.
     :type edited_channel_post: :class:`telebot.types.Message`
 
     :param message_reaction: Optional. A reaction to a message was changed by a user. The bot must be an administrator in the chat and must explicitly specify "message_reaction" in the list of allowed_updates to receive these updates. The update isn't received for reactions set by bots.
     :type message_reaction: :class:`telebot.types.MessageReactionUpdated`
 
-    :param message_reaction_count: Optional. Reactions to a message with anonymous reactions were changed. The bot must be an administrator in the chat and must explicitly specify "message_reaction_count" in the list of allowed_updates to receive these updates.
+    :param message_reaction_count: Optional. Reactions to a message with anonymous reactions were changed. The bot must be an administrator in the chat and must explicitly specify "message_reaction_count" in the list of allowed_updates to receive these updates. The updates are grouped and can be sent with a delay of up to a few minutes.
     :type message_reaction_count: :class:`telebot.types.MessageReactionCountUpdated`
 
     :param inline_query: Optional. New incoming inline query
     :type inline_query: :class:`telebot.types.InlineQuery`
 
-    :param chosen_inline_result: Optional. The result of an inline query that was chosen by a user and sent to their chat partner. Please see our documentation on the feedback collecting for details on how to enable these updates for your bot.
+    :param chosen_inline_result: Optional. The result of an inline query that was chosen by a user and sent to their chat partner. Please see our documentation on the feedback collecting for details on how to enable these updates for your bot. The updates can also be enabled using the parameter inline_feedback_share_denominator of the method setMySettings.
     :type chosen_inline_result: :class:`telebot.types.ChosenInlineResult`
 
     :param callback_query: Optional. New incoming callback query
@@ -158,10 +151,10 @@ class Update(JsonDeserializable):
     :param pre_checkout_query: Optional. New incoming pre-checkout query. Contains full information about checkout
     :type pre_checkout_query: :class:`telebot.types.PreCheckoutQuery`
 
-    :purchased_paid_media: Optional. A user purchased paid media with a non-empty payload sent by the bot in a non-channel chat
+    :param purchased_paid_media: Optional. A user purchased paid media with a non-empty payload sent by the bot in a non-channel chat
     :type purchased_paid_media: :class:`telebot.types.PaidMediaPurchased`
 
-    :param poll: Optional. New poll state. Bots receive only updates about stopped polls and polls, which are sent by the bot
+    :param poll: Optional. New poll state. Bots receive only updates about manually stopped polls and polls which are sent by the bot.
     :type poll: :class:`telebot.types.Poll`
 
     :param poll_answer: Optional. A user changed their answer in a non-anonymous poll. Bots receive new votes only in polls that were sent by the bot itself.
@@ -179,22 +172,22 @@ class Update(JsonDeserializable):
     :param chat_boost: Optional. A chat boost was added or changed. The bot must be an administrator in the chat to receive these updates.
     :type chat_boost: :class:`telebot.types.ChatBoostUpdated`
 
-    :param removed_chat_boost: Optional. A chat boost was removed. The bot must be an administrator in the chat to receive these updates.
-    :type removed_chat_boost: :class:`telebot.types.RemovedChatBoost`
+    :param removed_chat_boost: Optional. A boost was removed from a chat. The bot must be an administrator in the chat to receive these updates.
+    :type removed_chat_boost: :class:`telebot.types.ChatBoostRemoved`
 
     :param business_connection: Optional. The bot was connected to or disconnected from a business account, or a user edited an existing connection with the bot
     :type business_connection: :class:`telebot.types.BusinessConnection`
 
-    :param business_message: Optional. New non-service message from a connected business account
+    :param business_message: Optional. New message from a connected business account
     :type business_message: :class:`telebot.types.Message`
 
-    :param edited_business_message: Optional. New version of a non-service message from a connected business account that is known to the bot and was edited
+    :param edited_business_message: Optional. New version of a message from a connected business account
     :type edited_business_message: :class:`telebot.types.Message`
 
-    :param deleted_business_messages: Optional. Service message: the chat connected to the business account was deleted
+    :param deleted_business_messages: Optional. Messages were deleted from a connected business account
     :type deleted_business_messages: :class:`telebot.types.BusinessMessagesDeleted`
 
-    :param managed_bot: Optional. A new bot was created to be managed by the bot or token of a bot was changed
+    :param managed_bot: Optional. A new bot was created to be managed by the bot, or the token or owner of a managed bot was changed
     :type managed_bot: :class:`telebot.types.ManagedBotUpdated`
 
     :param guest_message: Optional. New guest message. The bot can use the field Message.guest_query_id and the method answerGuestQuery to send a message in response.
@@ -219,51 +212,101 @@ class Update(JsonDeserializable):
     @classmethod
     def de_json(cls, json_string):
         if json_string is None: return None
-        obj = cls.check_json(json_string, dict_copy=False)
-        update_id = obj['update_id']
-        message = Message.de_json(obj.get('message'))
-        edited_message = Message.de_json(obj.get('edited_message'))
-        channel_post = Message.de_json(obj.get('channel_post'))
-        edited_channel_post = Message.de_json(obj.get('edited_channel_post'))
-        inline_query = InlineQuery.de_json(obj.get('inline_query'))
-        chosen_inline_result = ChosenInlineResult.de_json(obj.get('chosen_inline_result'))
-        callback_query = CallbackQuery.de_json(obj.get('callback_query'))
-        shipping_query = ShippingQuery.de_json(obj.get('shipping_query'))
-        pre_checkout_query = PreCheckoutQuery.de_json(obj.get('pre_checkout_query'))
-        poll = Poll.de_json(obj.get('poll'))
-        poll_answer = PollAnswer.de_json(obj.get('poll_answer'))
-        my_chat_member = ChatMemberUpdated.de_json(obj.get('my_chat_member'))
-        chat_member = ChatMemberUpdated.de_json(obj.get('chat_member'))
-        chat_join_request = ChatJoinRequest.de_json(obj.get('chat_join_request'))
-        message_reaction = MessageReactionUpdated.de_json(obj.get('message_reaction'))
-        message_reaction_count = MessageReactionCountUpdated.de_json(obj.get('message_reaction_count'))
-        removed_chat_boost = ChatBoostRemoved.de_json(obj.get('removed_chat_boost'))
-        chat_boost = ChatBoostUpdated.de_json(obj.get('chat_boost'))
-        business_connection = BusinessConnection.de_json(obj.get('business_connection'))
-        business_message = Message.de_json(obj.get('business_message'))
-        edited_business_message = Message.de_json(obj.get('edited_business_message'))
-        deleted_business_messages = BusinessMessagesDeleted.de_json(obj.get('deleted_business_messages'))
-        purchased_paid_media = PaidMediaPurchased.de_json(obj.get('purchased_paid_media'))
-        managed_bot = ManagedBotUpdated.de_json(obj.get('managed_bot'))
-        guest_message = Message.de_json(obj.get('guest_message'))
-        subscription = BotSubscriptionUpdated.de_json(obj.get('subscription'))
-        stopped_message_generation = MessageGenerationStopped.de_json(obj.get('stopped_message_generation'))
-        widget_query = WidgetQuery.de_json(obj.get('widget_query'))
-        shared_widget_query = SharedWidgetQuery.de_json(obj.get('shared_widget_query'))
+        obj = cls.check_json(json_string)
+        if 'message' in obj:
+            obj['message'] = Message.de_json(obj['message'])
+        if 'edited_message' in obj:
+            obj['edited_message'] = Message.de_json(obj['edited_message'])
+        if 'channel_post' in obj:
+            obj['channel_post'] = Message.de_json(obj['channel_post'])
+        if 'edited_channel_post' in obj:
+            obj['edited_channel_post'] = Message.de_json(obj['edited_channel_post'])
+        if 'inline_query' in obj:
+            obj['inline_query'] = InlineQuery.de_json(obj['inline_query'])
+        if 'chosen_inline_result' in obj:
+            obj['chosen_inline_result'] = ChosenInlineResult.de_json(obj['chosen_inline_result'])
+        if 'callback_query' in obj:
+            obj['callback_query'] = CallbackQuery.de_json(obj['callback_query'])
+        if 'shipping_query' in obj:
+            obj['shipping_query'] = ShippingQuery.de_json(obj['shipping_query'])
+        if 'pre_checkout_query' in obj:
+            obj['pre_checkout_query'] = PreCheckoutQuery.de_json(obj['pre_checkout_query'])
+        if 'poll' in obj:
+            obj['poll'] = Poll.de_json(obj['poll'])
+        if 'poll_answer' in obj:
+            obj['poll_answer'] = PollAnswer.de_json(obj['poll_answer'])
+        if 'my_chat_member' in obj:
+            obj['my_chat_member'] = ChatMemberUpdated.de_json(obj['my_chat_member'])
+        if 'chat_member' in obj:
+            obj['chat_member'] = ChatMemberUpdated.de_json(obj['chat_member'])
+        if 'chat_join_request' in obj:
+            obj['chat_join_request'] = ChatJoinRequest.de_json(obj['chat_join_request'])
+        if 'message_reaction' in obj:
+            obj['message_reaction'] = MessageReactionUpdated.de_json(obj['message_reaction'])
+        if 'message_reaction_count' in obj:
+            obj['message_reaction_count'] = MessageReactionCountUpdated.de_json(obj['message_reaction_count'])
+        if 'removed_chat_boost' in obj:
+            obj['removed_chat_boost'] = ChatBoostRemoved.de_json(obj['removed_chat_boost'])
+        if 'chat_boost' in obj:
+            obj['chat_boost'] = ChatBoostUpdated.de_json(obj['chat_boost'])
+        if 'business_connection' in obj:
+            obj['business_connection'] = BusinessConnection.de_json(obj['business_connection'])
+        if 'business_message' in obj:
+            obj['business_message'] = Message.de_json(obj['business_message'])
+        if 'edited_business_message' in obj:
+            obj['edited_business_message'] = Message.de_json(obj['edited_business_message'])
+        if 'deleted_business_messages' in obj:
+            obj['deleted_business_messages'] = BusinessMessagesDeleted.de_json(obj['deleted_business_messages'])
+        if 'purchased_paid_media' in obj:
+            obj['purchased_paid_media'] = PaidMediaPurchased.de_json(obj['purchased_paid_media'])
+        if 'managed_bot' in obj:
+            obj['managed_bot'] = ManagedBotUpdated.de_json(obj['managed_bot'])
+        if 'guest_message' in obj:
+            obj['guest_message'] = Message.de_json(obj['guest_message'])
+        if 'subscription' in obj:
+            obj['subscription'] = BotSubscriptionUpdated.de_json(obj['subscription'])
+        if 'stopped_message_generation' in obj:
+            obj['stopped_message_generation'] = MessageGenerationStopped.de_json(obj['stopped_message_generation'])
+        if 'widget_query' in obj:
+            obj['widget_query'] = WidgetQuery.de_json(obj['widget_query'])
+        if 'shared_widget_query' in obj:
+            obj['shared_widget_query'] = SharedWidgetQuery.de_json(obj['shared_widget_query'])
+        return cls(**obj)
 
-        return cls(update_id, message, edited_message, channel_post, edited_channel_post, inline_query,
-                   chosen_inline_result, callback_query, shipping_query, pre_checkout_query, poll, poll_answer,
-                   my_chat_member, chat_member, chat_join_request, message_reaction, message_reaction_count,
-                   removed_chat_boost, chat_boost, business_connection, business_message, edited_business_message,
-                   deleted_business_messages, purchased_paid_media, managed_bot, guest_message, subscription,
-                   stopped_message_generation, widget_query, shared_widget_query)
-
-    def __init__(self, update_id, message, edited_message, channel_post, edited_channel_post, inline_query,
-                 chosen_inline_result, callback_query, shipping_query, pre_checkout_query, poll, poll_answer,
-                 my_chat_member, chat_member, chat_join_request, message_reaction, message_reaction_count,
-                 removed_chat_boost, chat_boost, business_connection, business_message, edited_business_message,
-                 deleted_business_messages, purchased_paid_media, managed_bot, guest_message, subscription,
-                 stopped_message_generation, widget_query, shared_widget_query):
+    def __init__(
+        self,
+        update_id: int,
+        message: Optional[Message] = None,
+        edited_message: Optional[Message] = None,
+        channel_post: Optional[Message] = None,
+        edited_channel_post: Optional[Message] = None,
+        inline_query: Optional[InlineQuery] = None,
+        chosen_inline_result: Optional[ChosenInlineResult] = None,
+        callback_query: Optional[CallbackQuery] = None,
+        shipping_query: Optional[ShippingQuery] = None,
+        pre_checkout_query: Optional[PreCheckoutQuery] = None,
+        poll: Optional[Poll] = None,
+        poll_answer: Optional[PollAnswer] = None,
+        my_chat_member: Optional[ChatMemberUpdated] = None,
+        chat_member: Optional[ChatMemberUpdated] = None,
+        chat_join_request: Optional[ChatJoinRequest] = None,
+        message_reaction: Optional[MessageReactionUpdated] = None,
+        message_reaction_count: Optional[MessageReactionCountUpdated] = None,
+        removed_chat_boost: Optional[ChatBoostRemoved] = None,
+        chat_boost: Optional[ChatBoostUpdated] = None,
+        business_connection: Optional[BusinessConnection] = None,
+        business_message: Optional[Message] = None,
+        edited_business_message: Optional[Message] = None,
+        deleted_business_messages: Optional[BusinessMessagesDeleted] = None,
+        purchased_paid_media: Optional[PaidMediaPurchased] = None,
+        managed_bot: Optional[ManagedBotUpdated] = None,
+        guest_message: Optional[Message] = None,
+        subscription: Optional[BotSubscriptionUpdated] = None,
+        stopped_message_generation: Optional[MessageGenerationStopped] = None,
+        widget_query: Optional[WidgetQuery] = None,
+        shared_widget_query: Optional[SharedWidgetQuery] = None,
+        **kwargs,
+    ):
         self.update_id: int = update_id
         self.message: Optional[Message] = message
         self.edited_message: Optional[Message] = edited_message
@@ -386,7 +429,7 @@ class ChatJoinRequest(JsonDeserializable):
     :param from_user: User that sent the join request
     :type from_user: :class:`telebot.types.User`
 
-    :param user_chat_id: Identifier of a private chat with the user who sent the join request. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type are safe for storing this identifier. The bot can use this identifier for 5 minutes to send messages until the join request is processed, assuming no other administrator contacted the user.
+    :param user_chat_id: Identifier of a private chat with the user who sent the join request. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier. The bot can use this identifier for 5 minutes to send messages until the join request is processed, assuming no other administrator contacted the user.
     :type user_chat_id: :obj:`int`
 
     :param date: Date the request was sent in Unix time
@@ -455,7 +498,7 @@ class WebhookInfo(JsonDeserializable):
     :param max_connections: Optional. The maximum allowed number of simultaneous HTTPS connections to the webhook for update delivery
     :type max_connections: :obj:`int`
 
-    :param allowed_updates: Optional. A list of update types the bot is subscribed to. Defaults to all update types except chat_member
+    :param allowed_updates: Optional. A list of update types the bot is subscribed to. Defaults to all update types except chat_member, message_reaction, and message_reaction_count.
     :type allowed_updates: :obj:`list` of :obj:`str`
 
     :return: Instance of the class
@@ -478,16 +521,16 @@ class WebhookInfo(JsonDeserializable):
         self.last_error_message: Optional[str] = last_error_message
         self.last_synchronization_error_date: Optional[int] = last_synchronization_error_date
         self.max_connections: Optional[int] = max_connections
-        self.allowed_updates: Optional[int] = allowed_updates
+        self.allowed_updates: Optional[List[str]] = allowed_updates
 
 
-class User(JsonDeserializable, Dictionaryable, JsonSerializable):
+class User(JsonDeserializable, JsonSerializable):
     """
     This object represents a Telegram user or bot.
 
     Telegram documentation: https://core.telegram.org/bots/api#user
 
-    :param id: Unique identifier for this user or bot. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type are safe for storing this identifier.
+    :param id: Unique identifier for this user or bot. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier.
     :type id: :obj:`int`
 
     :param is_bot: True, if this user is a bot
@@ -511,34 +554,34 @@ class User(JsonDeserializable, Dictionaryable, JsonSerializable):
     :param added_to_attachment_menu: Optional. True, if this user added the bot to the attachment menu
     :type added_to_attachment_menu: :obj:`bool`
 
-    :param can_join_groups: Optional. True, if the bot can be invited to groups. Returned only in getMe.
+    :param can_join_groups: Deprecated. Use BotFullInfo.can_join_groups instead.
     :type can_join_groups: :obj:`bool`
 
-    :param can_read_all_group_messages: Optional. True, if privacy mode is disabled for the bot. Returned only in getMe.
+    :param can_read_all_group_messages: Deprecated. Use BotFullInfo.can_read_all_group_messages instead.
     :type can_read_all_group_messages: :obj:`bool`
 
-    :param supports_guest_queries: Optional. True, if the bot supports guest queries from chats it is not a member of. Returned only in getMe.
+    :param supports_guest_queries: Deprecated. Use BotFullInfo.supports_guest_queries instead.
     :type supports_guest_queries: :obj:`bool`
 
-    :param supports_inline_queries: Optional. True, if the bot supports inline queries. Returned only in getMe.
+    :param supports_inline_queries: Deprecated. Use BotFullInfo.supports_inline_queries instead.
     :type supports_inline_queries: :obj:`bool`
 
-    :param can_connect_to_business: Optional. True, if the bot can be connected to a user account to manage it. Returned only in getMe.
+    :param can_connect_to_business: Deprecated. Use BotFullInfo.can_connect_to_business instead.
     :type can_connect_to_business: :obj:`bool`
 
-    :param has_main_web_app: Optional. True, if the bot has a main Web App. Returned only in getMe.
+    :param has_main_web_app: Deprecated. Use BotFullInfo.has_main_web_app instead.
     :type has_main_web_app: :obj:`bool`
 
-    :param has_topics_enabled: Optional. True, if the bot has forum topic mode enabled in private chats. Returned only in getMe.
+    :param has_topics_enabled: Deprecated. Use BotFullInfo.has_topics_enabled instead.
     :type has_topics_enabled: :obj:`bool`
 
-    :param allows_users_to_create_topics: Optional. True, if the bot allows users to create and delete topics in private chats. Returned only in getMe.
+    :param allows_users_to_create_topics: Deprecated. Use BotFullInfo.allows_users_to_create_topics instead.
     :type allows_users_to_create_topics: :obj:`bool`
 
-    :param can_manage_bots: Optional. True, if other bots can be created to be controlled by the bot. Returned only in getMe.
+    :param can_manage_bots: Deprecated. Use BotFullInfo.can_manage_bots instead.
     :type can_manage_bots: :obj:`bool`
 
-    :param supports_join_request_queries: Optional. True, if the bot supports join request queries and can be assigned to process them. Returned only in getMe.
+    :param supports_join_request_queries: Deprecated. Use BotFullInfo.supports_join_request_queries instead.
     :type supports_join_request_queries: :obj:`bool`
 
     :return: Instance of the class
@@ -550,7 +593,6 @@ class User(JsonDeserializable, Dictionaryable, JsonSerializable):
         obj = cls.check_json(json_string, dict_copy=False)
         return cls(**obj)
 
-    # noinspection PyShadowingBuiltins
     def __init__(
         self, id: int, is_bot: bool, first_name: str,
         last_name: Optional[str] = None, username: Optional[str] = None,
@@ -573,18 +615,29 @@ class User(JsonDeserializable, Dictionaryable, JsonSerializable):
         self.username: Optional[str] = username
         self.last_name: Optional[str] = last_name
         self.language_code: Optional[str] = language_code
-        self.can_join_groups: Optional[bool] = can_join_groups
-        self.can_read_all_group_messages: Optional[bool] = can_read_all_group_messages
-        self.supports_inline_queries: Optional[bool] = supports_inline_queries
         self.is_premium: Optional[bool] = is_premium
         self.added_to_attachment_menu: Optional[bool] = added_to_attachment_menu
-        self.can_connect_to_business: Optional[bool] = can_connect_to_business
-        self.has_main_web_app: Optional[bool] = has_main_web_app
-        self.has_topics_enabled: Optional[bool] = has_topics_enabled
-        self.allows_users_to_create_topics: Optional[bool] = allows_users_to_create_topics
-        self.can_manage_bots: Optional[bool] = can_manage_bots
-        self.supports_guest_queries: Optional[bool] = supports_guest_queries
-        self.supports_join_request_queries: Optional[bool] = supports_join_request_queries
+
+        if can_join_groups is not None:
+            log_deprecation_warning('The parameter "can_join_groups" is deprecated. Use "BotFullInfo.can_join_groups" instead.')
+        if can_read_all_group_messages is not None:
+            log_deprecation_warning('The parameter "can_read_all_group_messages" is deprecated. Use "BotFullInfo.can_read_all_group_messages" instead.')
+        if supports_inline_queries is not None:
+            log_deprecation_warning('The parameter "supports_inline_queries" is deprecated. Use "BotFullInfo.supports_inline_queries" instead.')
+        if can_connect_to_business is not None:
+            log_deprecation_warning('The parameter "can_connect_to_business" is deprecated. Use "BotFullInfo.can_connect_to_business" instead.')
+        if has_main_web_app is not None:
+            log_deprecation_warning('The parameter "has_main_web_app" is deprecated. Use "BotFullInfo.has_main_web_app" instead.')
+        if has_topics_enabled is not None:
+            log_deprecation_warning('The parameter "has_topics_enabled" is deprecated. Use "BotFullInfo.has_topics_enabled" instead.')
+        if allows_users_to_create_topics is not None:
+            log_deprecation_warning('The parameter "allows_users_to_create_topics" is deprecated. Use "BotFullInfo.allows_users_to_create_topics" instead.')
+        if can_manage_bots is not None:
+            log_deprecation_warning('The parameter "can_manage_bots" is deprecated. Use "BotFullInfo.can_manage_bots" instead.')
+        if supports_guest_queries is not None:
+            log_deprecation_warning('The parameter "supports_guest_queries" is deprecated. Use "BotFullInfo.supports_guest_queries" instead.')
+        if supports_join_request_queries is not None:
+            log_deprecation_warning('The parameter "supports_join_request_queries" is deprecated. Use "BotFullInfo.supports_join_request_queries" instead.')
 
     @property
     def full_name(self) -> str:
@@ -596,32 +649,198 @@ class User(JsonDeserializable, Dictionaryable, JsonSerializable):
             full_name += ' {0}'.format(self.last_name)
         return full_name
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
-        return {'id': self.id,
-                'is_bot': self.is_bot,
-                'first_name': self.first_name,
-                'last_name': self.last_name,
-                'username': self.username,
-                'language_code': self.language_code,
-                'can_join_groups': self.can_join_groups,
-                'can_read_all_group_messages': self.can_read_all_group_messages,
-                'supports_inline_queries': self.supports_inline_queries,
-                'is_premium': self.is_premium,
-                'added_to_attachment_menu': self.added_to_attachment_menu,
-                'can_connect_to_business': self.can_connect_to_business,
-                'has_main_web_app': self.has_main_web_app,
-                'has_topics_enabled': self.has_topics_enabled,
-                'allows_users_to_create_topics': self.allows_users_to_create_topics,
-                'can_manage_bots': self.can_manage_bots,
-                'supports_guest_queries': self.supports_guest_queries,
-                'supports_join_request_queries': self.supports_join_request_queries
-                }
+        data = {
+            'id': self.id,
+            'is_bot': self.is_bot,
+            'first_name': self.first_name,
+        }
+        if self.last_name is not None:
+            data['last_name'] = self.last_name
+        if self.username is not None:
+            data['username'] = self.username
+        if self.language_code is not None:
+            data['language_code'] = self.language_code
+        if self.is_premium is not None:
+            data['is_premium'] = self.is_premium
+        if self.added_to_attachment_menu is not None:
+            data['added_to_attachment_menu'] = self.added_to_attachment_menu
+        return data
 
 
-# noinspection PyShadowingBuiltins
+    @property
+    def can_join_groups(self) -> Optional[bool]:
+        log_deprecation_warning('User.can_join_groups is deprecated, use BotFullInfo.can_join_groups instead')
+        return None
+
+    @property
+    def can_read_all_group_messages(self) -> Optional[bool]:
+        log_deprecation_warning('User.can_read_all_group_messages is deprecated, use BotFullInfo.can_read_all_group_messages instead')
+        return None
+
+    @property
+    def supports_guest_queries(self) -> Optional[bool]:
+        log_deprecation_warning('User.supports_guest_queries is deprecated, use BotFullInfo.supports_guest_queries instead')
+        return None
+
+    @property
+    def supports_inline_queries(self) -> Optional[bool]:
+        log_deprecation_warning('User.supports_inline_queries is deprecated, use BotFullInfo.supports_inline_queries instead')
+        return None
+
+    @property
+    def can_connect_to_business(self) -> Optional[bool]:
+        log_deprecation_warning('User.can_connect_to_business is deprecated, use BotFullInfo.can_connect_to_business instead')
+        return None
+
+    @property
+    def has_main_web_app(self) -> Optional[bool]:
+        log_deprecation_warning('User.has_main_web_app is deprecated, use BotFullInfo.has_main_web_app instead')
+        return None
+
+    @property
+    def has_topics_enabled(self) -> Optional[bool]:
+        log_deprecation_warning('User.has_topics_enabled is deprecated, use BotFullInfo.has_topics_enabled instead')
+        return None
+
+    @property
+    def allows_users_to_create_topics(self) -> Optional[bool]:
+        log_deprecation_warning('User.allows_users_to_create_topics is deprecated, use BotFullInfo.allows_users_to_create_topics instead')
+        return None
+
+    @property
+    def can_manage_bots(self) -> Optional[bool]:
+        log_deprecation_warning('User.can_manage_bots is deprecated, use BotFullInfo.can_manage_bots instead')
+        return None
+
+    @property
+    def supports_join_request_queries(self) -> Optional[bool]:
+        log_deprecation_warning('User.supports_join_request_queries is deprecated, use BotFullInfo.supports_join_request_queries instead')
+        return None
+
+
+class BotFullInfo(JsonDeserializable):
+    """
+    This object contains full information about the bot itself.
+
+    Telegram documentation: https://core.telegram.org/bots/api#botfullinfo
+
+    :param id: Unique identifier for this bot. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier.
+    :type id: :obj:`int`
+
+    :param is_bot: Always True
+    :type is_bot: :obj:`bool`
+
+    :param first_name: Bot's first name
+    :type first_name: :obj:`str`
+
+    :param username: Optional. Bot's username
+    :type username: :obj:`str`
+
+    :param active_usernames: Optional. If non-empty, the list of all active usernames of the bot
+    :type active_usernames: :obj:`list` of :obj:`str`
+
+    :param can_join_groups: True, if the bot can be added to groups
+    :type can_join_groups: :obj:`bool`
+
+    :param can_read_all_group_messages: True, if privacy mode is disabled for the bot
+    :type can_read_all_group_messages: :obj:`bool`
+
+    :param supports_guest_queries: True, if the bot supports guest queries from chats it is not a member of
+    :type supports_guest_queries: :obj:`bool`
+
+    :param supports_inline_queries: True, if the bot supports inline queries
+    :type supports_inline_queries: :obj:`bool`
+
+    :param inline_query_placeholder: Optional. Placeholder for inline queries, which is shown in the input field after the bot's username; omitted if the default placeholder is used
+    :type inline_query_placeholder: :obj:`str`
+
+    :param needs_inline_query_location: True, if the bot requests the location of the user with every inline query
+    :type needs_inline_query_location: :obj:`bool`
+
+    :param can_connect_to_business: True, if the bot can be connected to a user account to manage it
+    :type can_connect_to_business: :obj:`bool`
+
+    :param has_main_web_app: True, if the bot has a main Web App
+    :type has_main_web_app: :obj:`bool`
+
+    :param has_topics_enabled: True, if the bot has forum topic mode enabled in private chats
+    :type has_topics_enabled: :obj:`bool`
+
+    :param allows_users_to_create_topics: True, if the bot allows users to create and delete topics in private chats
+    :type allows_users_to_create_topics: :obj:`bool`
+
+    :param has_topic_sidebar: True, if topics in private chats with the bot are shown in a sidebar
+    :type has_topic_sidebar: :obj:`bool`
+
+    :param can_manage_bots: True, if other bots can be created to be controlled by the bot
+    :type can_manage_bots: :obj:`bool`
+
+    :param supports_join_request_queries: True, if the bot supports join request queries and can be assigned to process them
+    :type supports_join_request_queries: :obj:`bool`
+
+    :return: Instance of the class
+    :rtype: :class:`telebot.types.BotFullInfo`
+    """
+    _deprecated_user_fields = ('last_name', 'language_code', 'is_premium', 'added_to_attachment_menu', 'full_name')
+    _deprecated_user_methods = ('to_dict', 'to_json')
+
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        obj = cls.check_json(json_string, dict_copy=False)
+        return cls(**obj)
+
+    def __init__(
+        self, id: int, is_bot: bool, first_name: str,
+        can_join_groups: bool,
+        can_read_all_group_messages: bool,
+        supports_guest_queries: bool,
+        supports_inline_queries: bool,
+        can_connect_to_business: bool,
+        has_main_web_app: bool,
+        has_topics_enabled: bool,
+        allows_users_to_create_topics: bool,
+        has_topic_sidebar: bool,
+        can_manage_bots: bool,
+        supports_join_request_queries: bool,
+        needs_inline_query_location: bool,
+        username: Optional[str] = None,
+        active_usernames: Optional[List[str]] = None,
+        inline_query_placeholder: Optional[str] = None,
+        **kwargs):
+        self.id: int = id
+        self.is_bot: bool = is_bot
+        self.first_name: str = first_name
+        self.username: Optional[str] = username
+        self.can_join_groups: bool = can_join_groups
+        self.can_read_all_group_messages: bool = can_read_all_group_messages
+        self.supports_guest_queries: bool = supports_guest_queries
+        self.supports_inline_queries: bool = supports_inline_queries
+        self.can_connect_to_business: bool = can_connect_to_business
+        self.has_main_web_app: bool = has_main_web_app
+        self.has_topics_enabled: bool = has_topics_enabled
+        self.allows_users_to_create_topics: bool = allows_users_to_create_topics
+        self.has_topic_sidebar: bool = has_topic_sidebar
+        self.can_manage_bots: bool = can_manage_bots
+        self.supports_join_request_queries: bool = supports_join_request_queries
+        self.active_usernames: Optional[List[str]] = active_usernames
+        self.inline_query_placeholder: Optional[str] = inline_query_placeholder
+        self.needs_inline_query_location: bool = needs_inline_query_location
+
+    def __getattr__(self, name):
+        if name in self._deprecated_user_fields:
+            log_deprecation_warning(f'{name} is deprecated on the get_me() result. BotFullInfo is a separate class and is not a User.')
+            return None
+        if name in self._deprecated_user_methods:
+            def deprecated_method():
+                log_deprecation_warning(f'{name} is deprecated on the get_me() result. BotFullInfo is a separate class and is not a User.')
+                return None
+
+            return deprecated_method
+        raise AttributeError(f'{type(self).__name__!r} object has no attribute {name!r}')
+
+
 class GroupChat(JsonDeserializable):
     """
     :meta private:
@@ -637,14 +856,13 @@ class GroupChat(JsonDeserializable):
         self.title: str = title
 
 
-# noinspection PyShadowingBuiltins
 class ChatFullInfo(JsonDeserializable):
     """
     This object contains full information about a chat.
 
     Telegram documentation: https://core.telegram.org/bots/api#chatfullinfo
 
-    :param id: Unique identifier for this chat. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this identifier.
+    :param id: Unique identifier for this chat. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this identifier.
     :type id: :obj:`int`
 
     :param type: Type of the chat, can be either “private”, “group”, “supergroup” or “channel”
@@ -678,7 +896,7 @@ class ChatFullInfo(JsonDeserializable):
     :type active_usernames: :obj:`list` of :obj:`str`
 
     :param birthdate: Optional. For private chats, the date of birth of the user
-    :type birthdate: :obj:`str`
+    :type birthdate: :class:`telebot.types.Birthdate`
 
     :param business_intro: Optional. For private chats with business accounts, the intro of the business
     :type business_intro: :class:`telebot.types.BusinessIntro`
@@ -687,7 +905,7 @@ class ChatFullInfo(JsonDeserializable):
     :type business_location: :class:`telebot.types.BusinessLocation`
 
     :param business_opening_hours: Optional. For private chats with business accounts, the opening hours of the business
-    :type business_opening_hours: :class:`telebot.types.BusinessHours`
+    :type business_opening_hours: :class:`telebot.types.BusinessOpeningHours`
 
     :param personal_chat: Optional. For private chats, the personal channel of the user
     :type personal_chat: :class:`telebot.types.Chat`
@@ -719,7 +937,7 @@ class ChatFullInfo(JsonDeserializable):
     :param bio: Optional. Bio of the other party in a private chat
     :type bio: :obj:`str`
 
-    :param has_private_forwards: Optional. True , if privacy settings of the other party in the private chat allows to use tg://user?id=<user_id> links only in chats with the user
+    :param has_private_forwards: Optional. True, if the privacy settings of the other party in the private chat allow using tg://user?id=<user_id> links only in chats with the user
     :type has_private_forwards: :obj:`bool`
 
     :param has_restricted_voice_and_video_messages: Optional. True , if the privacy settings of the other party restrict sending voice and video note messages in the private chat
@@ -782,7 +1000,7 @@ class ChatFullInfo(JsonDeserializable):
     :param custom_emoji_sticker_set_name: Optional. For supergroups, the name of the group's custom emoji sticker set. Custom emoji from this set can be used by all users and bots in the group.
     :type custom_emoji_sticker_set_name: :obj:`str`
 
-    :param linked_chat_id: Optional. Unique identifier for the linked chat, i.e. the discussion group identifier for a channel and vice versa; for supergroups and channel chats. This identifier may be greater than 32 bits and some programming languages may have difficulty/silent defects in interpreting it. But it is smaller than 52 bits, so a signed 64 bit integer or double-precision float type are safe for storing this identifier.
+    :param linked_chat_id: Optional. Unique identifier for the linked chat, i.e. the discussion group identifier for a channel and vice versa; for supergroups and channel chats. This identifier may be greater than 32 bits and some programming languages may have difficulty/silent defects in interpreting it. But it is smaller than 52 bits, so a signed 64-bit integer or double-precision float type is safe for storing this identifier.
     :type linked_chat_id: :obj:`int`
 
     :param location: Optional. For supergroups, the location to which the supergroup is connected
@@ -860,6 +1078,8 @@ class ChatFullInfo(JsonDeserializable):
         return cls(**obj)
 
     def __init__(self, id: int, type: str,
+                 accent_color_id: int, max_reaction_count: int,
+                 accepted_gift_types: AcceptedGiftTypes,
                  title: Optional[str] = None, username: Optional[str] = None,
                  first_name: Optional[str] = None, last_name: Optional[str] = None,
                  photo: Optional[ChatPhoto] = None, bio: Optional[str] = None,
@@ -877,8 +1097,6 @@ class ChatFullInfo(JsonDeserializable):
                  join_by_request: Optional[bool] = None,
                  has_restricted_voice_and_video_messages: Optional[bool] = None,
                  is_forum: Optional[bool] = None,
-                 accent_color_id: int = 0,
-                 max_reaction_count: int = 0,
                  active_usernames: Optional[List[str]] = None,
                  emoji_status_custom_emoji_id: Optional[str] = None,
                  has_hidden_members: Optional[bool] = None,
@@ -896,7 +1114,6 @@ class ChatFullInfo(JsonDeserializable):
                  business_opening_hours: Optional[BusinessOpeningHours] = None,
                  personal_chat: Optional[Chat] = None, birthdate: Optional[Birthdate] = None,
                  can_send_paid_media: Optional[bool] = None,
-                 accepted_gift_types: AcceptedGiftTypes = None,
                  is_direct_messages: Optional[bool] = None, parent_chat: Optional[Chat] = None,
                  rating: Optional[UserRating] = None,
                  paid_message_star_count: Optional[int] = None,
@@ -976,13 +1193,13 @@ class ChatFullInfo(JsonDeserializable):
         return False
 
 
-class Chat(ChatFullInfo):
+class Chat(JsonDeserializable):
     """
     This object represents a chat.
 
     Telegram documentation: https://core.telegram.org/bots/api#chat
 
-    :param id: Unique identifier for this chat. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this identifier.
+    :param id: Unique identifier for this chat. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this identifier.
     :type id: :obj:`int`
 
     :param type: Type of the chat, can be either "private", "group", "supergroup" or "channel"
@@ -1000,7 +1217,7 @@ class Chat(ChatFullInfo):
     :param last_name: Optional. Last name of the other party in a private chat
     :type last_name: :obj:`str`
 
-    :param is_forum: Optional. True , if the supergroup chat is a forum (has topics enabled)
+    :param is_forum: Optional. True, if the supergroup chat is a forum (has topics enabled)
     :type is_forum: :obj:`bool`
 
     :param is_direct_messages: Optional. True, if the chat is the direct messages chat of a channel
@@ -1009,7 +1226,48 @@ class Chat(ChatFullInfo):
     :return: Instance of the class
     :rtype: :class:`telebot.types.Chat`
     """
-    pass
+    _deprecated_full_info_fields = frozenset({
+        'accent_color_id', 'accepted_gift_types', 'active_usernames', 'available_reactions',
+        'background_custom_emoji_id', 'bio', 'birthdate', 'business_intro',
+        'business_location', 'business_opening_hours', 'can_send_gift', 'can_send_paid_media',
+        'can_set_sticker_set', 'community', 'custom_emoji_sticker_set_name', 'description',
+        'emoji_status_custom_emoji_id', 'emoji_status_expiration_date', 'first_profile_audio',
+        'guard_bot', 'has_aggressive_anti_spam_enabled', 'has_hidden_members',
+        'has_private_forwards', 'has_protected_content', 'has_restricted_voice_and_video_messages',
+        'has_visible_history', 'invite_link', 'join_by_request', 'join_to_send_messages',
+        'linked_chat_id', 'location', 'max_reaction_count', 'message_auto_delete_time',
+        'paid_message_star_count', 'parent_chat', 'permissions', 'personal_chat', 'photo',
+        'pinned_message', 'profile_accent_color_id', 'profile_background_custom_emoji_id',
+        'rating', 'share_theme', 'slow_mode_delay', 'sticker_set_name', 'ton_wallet_card',
+        'unique_gift_colors', 'unrestrict_boost_count',
+    })
+
+    def __init__(self, id: int, type: str,
+                 title: Optional[str] = None, username: Optional[str] = None,
+                 first_name: Optional[str] = None, last_name: Optional[str] = None,
+                 is_forum: Optional[bool] = None, is_direct_messages: Optional[bool] = None,
+                 **kwargs):
+        self.id: int = id
+        self.type: str = type
+        self.title: Optional[str] = title
+        self.username: Optional[str] = username
+        self.first_name: Optional[str] = first_name
+        self.last_name: Optional[str] = last_name
+        self.is_forum: Optional[bool] = is_forum
+        self.is_direct_messages: Optional[bool] = is_direct_messages
+
+    def __getattr__(self, name):
+        if name in self._deprecated_full_info_fields:
+            log_deprecation_warning(
+                f'{name} is deprecated on Chat. Use get_chat() to obtain a ChatFullInfo object.'
+            )
+            return None
+        raise AttributeError(f'{type(self).__name__!r} object has no attribute {name!r}')
+
+    @classmethod
+    def de_json(cls, json_string):
+        if json_string is None: return None
+        return cls(**cls.check_json(json_string))
 
 
 class MessageID(JsonDeserializable, ABC):
@@ -1034,7 +1292,7 @@ class MessageId(MessageID):
 
     Telegram documentation: https://core.telegram.org/bots/api#messageid
 
-    :param message_id: Unique message identifier. In specific instances (e.g., message containing a video sent to a big chat), the server might automatically schedule a message instead of sending it immediately. In such cases, this field will be 0 and the relevant message will be unusable until it is actually sent.
+    :param message_id: Unique message identifier. In specific instances (e.g., a message containing a video sent to a big chat), the server might automatically schedule a message instead of sending it immediately. In such cases, this field will be 0 and the relevant message will be unusable until it is actually sent.
     :type message_id: :obj:`int`
 
     :return: Instance of the class
@@ -1149,7 +1407,7 @@ class Message(JsonDeserializable):
     :type reply_to_story: :class:`telebot.types.Story`
 
     :param reply_to_checklist_task_id: Optional. Identifier of the specific checklist task that is being replied to
-    :type reply_to_checklist_task_id: :obj:`str`
+    :type reply_to_checklist_task_id: :obj:`int`
 
     :param reply_to_poll_option_id: Optional. Persistent identifier of the specific poll option that is being replied to
     :type reply_to_poll_option_id: :obj:`str`
@@ -1286,7 +1544,7 @@ class Message(JsonDeserializable):
     :param new_chat_title: Optional. A chat title was changed to this value
     :type new_chat_title: :obj:`str`
 
-    :param new_chat_photo: Optional. A chat photo was change to this value
+    :param new_chat_photo: Optional. A chat photo was changed to this value
     :type new_chat_photo: :obj:`list` of :class:`telebot.types.PhotoSize`
 
     :param delete_chat_photo: Optional. Service message: the chat photo was deleted
@@ -1295,19 +1553,19 @@ class Message(JsonDeserializable):
     :param group_chat_created: Optional. Service message: the group has been created
     :type group_chat_created: :obj:`bool`
 
-    :param supergroup_chat_created: Optional. Service message: the supergroup has been created. This field can't be received in a message coming through updates, because bot can't be a member of a supergroup when it is created. It can only be found in reply_to_message if someone replies to a very first message in a directly created supergroup.
+    :param supergroup_chat_created: Optional. Service message: the supergroup has been created. This field can't be received in a message coming through updates, because a bot can't be a member of a supergroup when it is created. It can only be found in reply_to_message if someone replies to the very first message in a directly created supergroup.
     :type supergroup_chat_created: :obj:`bool`
 
-    :param channel_chat_created: Optional. Service message: the channel has been created. This field can't be received in a message coming through updates, because bot can't be a member of a channel when it is created. It can only be found in reply_to_message if someone replies to a very first message in a channel.
+    :param channel_chat_created: Optional. Service message: the channel has been created. This field can't be received in a message coming through updates, because a bot can't be a member of a channel when it is created. It can only be found in reply_to_message if someone replies to the very first message in a channel.
     :type channel_chat_created: :obj:`bool`
 
     :param message_auto_delete_timer_changed: Optional. Service message: auto-delete timer settings changed in the chat
     :type message_auto_delete_timer_changed: :class:`telebot.types.MessageAutoDeleteTimerChanged`
 
-    :param migrate_to_chat_id: Optional. The group has been migrated to a supergroup with the specified identifier. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this identifier.
+    :param migrate_to_chat_id: Optional. The group has been migrated to a supergroup with the specified identifier. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this identifier.
     :type migrate_to_chat_id: :obj:`int`
 
-    :param migrate_from_chat_id: Optional. The supergroup has been migrated from a group with the specified identifier. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this identifier.
+    :param migrate_from_chat_id: Optional. The supergroup has been migrated from a group with the specified identifier. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this identifier.
     :type migrate_from_chat_id: :obj:`int`
 
     :param pinned_message: Optional. Specified message was pinned. Note that the Message object in this field will not contain further reply_to_message fields even if it itself is a reply.
@@ -1340,10 +1598,10 @@ class Message(JsonDeserializable):
     :param connected_website: Optional. The domain name of the website on which the user has logged in. More about Telegram Login »
     :type connected_website: :obj:`str`
 
-    :param write_access_allowed: Optional. Service message: the user allowed the bot to write messages after adding it to the attachment or side menu, launching a Web App from a link, or accepting an explicit request from a Web App sent by the method requestWriteAccess
+    :param write_access_allowed: Optional. Service message: the user allowed the bot to write messages after adding it to the attachment or side menu, launching a Web App from a link, or accepting an explicit request from a Web App sent by the method requestWriteAccess, or the user was invited to the private chat with the bot by the owner of the bot
     :type write_access_allowed: :class:`telebot.types.WriteAccessAllowed`
 
-    :param passport_data: Optional. Telegram Passport data
+    :param passport_data: Optional. Telegram Passport data. Not implemented.
     :type passport_data: :class:`telebot.types.PassportData`
 
     :param proximity_alert_triggered: Optional. Service message: a user in the chat triggered another user's proximity alert while sharing Live Location
@@ -1361,10 +1619,10 @@ class Message(JsonDeserializable):
     :param checklist_tasks_added: Optional. Service message: tasks were added to a checklist
     :type checklist_tasks_added: :class:`telebot.types.ChecklistTasksAdded`
 
-    :param community_chat_added: Optional. Service message: chat added to a Community
+    :param community_chat_added: Optional. Service message: chat or bot added to a Community
     :type community_chat_added: :class:`telebot.types.CommunityChatAdded`
 
-    :param community_chat_removed: Optional. Service message: chat removed from a Community
+    :param community_chat_removed: Optional. Service message: chat or bot removed from a Community
     :type community_chat_removed: :class:`telebot.types.CommunityChatRemoved`
 
     :param community_chat_joined: Optional. Service message: chat was joined by a user from a Community
@@ -1422,13 +1680,13 @@ class Message(JsonDeserializable):
     :type poll_option_deleted: :class:`telebot.types.PollOptionDeleted`
 
     :param suggested_post_approved: Optional. Service message: a suggested post was approved
-    :type suggested_post_approved: :class:`telebot.types.SuggestedPostApproved
+    :type suggested_post_approved: :class:`telebot.types.SuggestedPostApproved`
 
     :param suggested_post_approval_failed: Optional. Service message: approval of a suggested post has failed
-    :type suggested_post_approval_failed: :class:`telebot.types.SuggestedPost
+    :type suggested_post_approval_failed: :class:`telebot.types.SuggestedPostApprovalFailed`
 
     :param suggested_post_declined: Optional. Service message: a suggested post was declined
-    :type suggested_post_declined: :class:`telebot.types.SuggestedPostDecl
+    :type suggested_post_declined: :class:`telebot.types.SuggestedPostDeclined`
 
     :param suggested_post_paid: Optional. Service message: payment for a suggested post was received
     :type suggested_post_paid: :class:`telebot.types.SuggestedPostPaid`
@@ -1920,7 +2178,7 @@ class Message(JsonDeserializable):
         self.paid_star_count: Optional[int] = None
         self.checklist: Optional[Checklist] = None
         self.checklist_tasks_done: Optional[ChecklistTasksDone] = None
-        self.checklist_tasks_added: Optional[List[ChecklistTasksAdded]] = None
+        self.checklist_tasks_added: Optional[ChecklistTasksAdded] = None
         self.direct_message_price_changed: Optional[DirectMessagePriceChanged] = None
         self.gift_upgrade_sent: Optional[GiftInfo] = None
         self.reply_to_checklist_task_id: Optional[int] = None
@@ -1935,6 +2193,7 @@ class Message(JsonDeserializable):
         self.chat_owner_left: Optional[ChatOwnerLeft] = None
         self.chat_owner_changed: Optional[ChatOwnerChanged] = None
         self.managed_bot_created: Optional[ManagedBotCreated] = None
+        self.poll: Optional[Poll] = None
         self.poll_option_added: Optional[PollOptionAdded] = None
         self.poll_option_deleted: Optional[PollOptionDeleted] = None
         self.reply_to_poll_option_id: Optional[str] = None
@@ -1944,7 +2203,7 @@ class Message(JsonDeserializable):
         self.live_photo: Optional[LivePhoto] = None
         self.rich_message: Optional[RichMessage] = None
         self.receiver_user: Optional[User] = None
-        self.ephemeral_message_id: Optional[str] = None
+        self.ephemeral_message_id: Optional[int] = None
         self.community_chat_added: Optional[CommunityChatAdded] = None
         self.community_chat_removed: Optional[CommunityChatRemoved] = None
         self.community_chat_joined: Optional[CommunityChatJoined] = None
@@ -2059,8 +2318,7 @@ class Message(JsonDeserializable):
         return self.caption_entities if (self.caption_entities is not None) else self.entities
 
 
-# noinspection PyShadowingBuiltins
-class MessageEntity(Dictionaryable, JsonSerializable, JsonDeserializable):
+class MessageEntity(JsonSerializable, JsonDeserializable):
     """
     This object represents one special entity in a text message. For example, hashtags, usernames, URLs, etc.
 
@@ -2075,7 +2333,7 @@ class MessageEntity(Dictionaryable, JsonSerializable, JsonDeserializable):
     :param length: Length of the entity in UTF-16 code units
     :type length: :obj:`int`
 
-    :param url: Optional. For “text_link” only, URL that will be opened after user taps on the text
+    :param url: Optional. For “text_link” only, URL that will be opened after the user taps on the text
     :type url: :obj:`str`
 
     :param user: Optional. For “text_mention” only, the mentioned user
@@ -2129,22 +2387,28 @@ class MessageEntity(Dictionaryable, JsonSerializable, JsonDeserializable):
         self.unix_time: Optional[int] = unix_time
         self.date_time_format: Optional[str] = date_time_format
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
-        return {"type": self.type,
-                "offset": self.offset,
-                "length": self.length,
-                "url": self.url,
-                "user": self.user.to_dict() if self.user else None,
-                "language": self.language,
-                "custom_emoji_id": self.custom_emoji_id,
-                "unix_time": self.unix_time,
-                "date_time_format": self.date_time_format}
+        data = {
+            'type': self.type,
+            'offset': self.offset,
+            'length': self.length,
+        }
+        if self.url is not None:
+            data['url'] = self.url
+        if self.user is not None:
+            data['user'] = self.user.to_dict()
+        if self.language is not None:
+            data['language'] = self.language
+        if self.custom_emoji_id is not None:
+            data['custom_emoji_id'] = self.custom_emoji_id
+        if self.unix_time is not None:
+            data['unix_time'] = self.unix_time
+        if self.date_time_format is not None:
+            data['date_time_format'] = self.date_time_format
+        return data
 
 
-class Dice(JsonSerializable, Dictionaryable, JsonDeserializable):
+class Dice(JsonSerializable, JsonDeserializable):
     """
     This object represents an animated emoji that displays a random value.
 
@@ -2168,9 +2432,6 @@ class Dice(JsonSerializable, Dictionaryable, JsonDeserializable):
     def __init__(self, value: int, emoji: str, **kwargs):
         self.value: int = value
         self.emoji: str = emoji
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         return {'value': self.value,
@@ -2287,7 +2548,7 @@ class Audio(JsonDeserializable):
     :param mime_type: Optional. MIME type of the file as defined by the sender
     :type mime_type: :obj:`str`
 
-    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.
+    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.
     :type file_size: :obj:`int`
 
     :param thumbnail: Optional. Thumbnail of the album cover to which the music file belongs
@@ -2345,7 +2606,7 @@ class Voice(JsonDeserializable):
     :param mime_type: Optional. MIME type of the file as defined by the sender
     :type mime_type: :obj:`str`
 
-    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.
+    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.
     :type file_size: :obj:`int`
 
     :return: Instance of the class
@@ -2387,7 +2648,7 @@ class Document(JsonDeserializable):
     :param mime_type: Optional. MIME type of the file as defined by the sender
     :type mime_type: :obj:`str`
 
-    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.
+    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.
     :type file_size: :obj:`int`
 
     :return: Instance of the class
@@ -2458,7 +2719,7 @@ class Video(JsonDeserializable):
     :param mime_type: Optional. MIME type of the file as defined by the sender
     :type mime_type: :obj:`str`
 
-    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.
+    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.
     :type file_size: :obj:`int`
 
     :return: Instance of the class
@@ -2565,7 +2826,7 @@ class Contact(JsonDeserializable):
     :param last_name: Optional. Contact's last name
     :type last_name: :obj:`str`
 
-    :param user_id: Optional. Contact's user identifier in Telegram. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type are safe for storing this identifier.
+    :param user_id: Optional. Contact's user identifier in Telegram. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier.
     :type user_id: :obj:`int`
 
     :param vcard: Optional. Additional data about the contact in the form of a vCard
@@ -2589,7 +2850,7 @@ class Contact(JsonDeserializable):
         self.vcard: Optional[str] = vcard
 
 
-class Location(JsonDeserializable, JsonSerializable, Dictionaryable):
+class Location(JsonDeserializable, JsonSerializable):
     """
     This object represents a point on the map.
 
@@ -2607,7 +2868,7 @@ class Location(JsonDeserializable, JsonSerializable, Dictionaryable):
     :param live_period: Optional. Time relative to the message sending date, during which the location can be updated; in seconds. For active live locations only.
     :type live_period: :obj:`int`
 
-    :param heading: Optional. The direction in which user is moving, in degrees; 1-360. For active live locations only.
+    :param heading: Optional. The direction in which the user is moving, in degrees; 1-360. For active live locations only.
     :type heading: :obj:`int`
 
     :param proximity_alert_radius: Optional. The maximum distance for proximity alerts about approaching another chat member, in meters. For sent live locations only.
@@ -2632,9 +2893,6 @@ class Location(JsonDeserializable, JsonSerializable, Dictionaryable):
         self.live_period: Optional[int] = live_period
         self.heading: Optional[int] = heading
         self.proximity_alert_radius: Optional[int] = proximity_alert_radius
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
@@ -2743,7 +3001,7 @@ class File(JsonDeserializable):
     :param file_unique_id: Unique identifier for this file, which is supposed to be the same over time and for different bots. Can't be used to download or reuse the file.
     :type file_unique_id: :obj:`str`
 
-    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.
+    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.
     :type file_size: :obj:`int`
 
     :param file_path: Optional. File path. Use https://api.telegram.org/file/bot<token>/<file_path> to get the file.
@@ -2770,10 +3028,11 @@ class File(JsonDeserializable):
 class ForceReply(JsonSerializable):
     """
     Upon receiving a message with this object, Telegram clients will display a reply interface to the user (act as if the user has selected the bot's message and tapped 'Reply'). This can be extremely useful if you want to create user-friendly step-by-step interfaces without having to sacrifice privacy mode.
+    Not supported in channels and for messages sent on behalf of a business account.
 
     Telegram documentation: https://core.telegram.org/bots/api#forcereply
 
-    :param force_reply: Shows reply interface to the user, as if they manually selected the bot's message and tapped 'Reply'
+    :param force_reply: Shows reply interface to the user, as if they had manually selected the bot's message and tapped 'Reply'
     :type force_reply: :obj:`bool`
 
     :param input_field_placeholder: Optional. The placeholder to be shown in the input field when the reply is active; 1-64 characters
@@ -2792,13 +3051,13 @@ class ForceReply(JsonSerializable):
         self.selective: Optional[bool] = selective
         self.input_field_placeholder: Optional[str] = input_field_placeholder
 
-    def to_json(self):
+    def to_dict(self):
         json_dict = {'force_reply': self.force_reply}
         if self.selective is not None:
             json_dict['selective'] = self.selective
         if self.input_field_placeholder:
             json_dict['input_field_placeholder'] = self.input_field_placeholder
-        return json.dumps(json_dict)
+        return json_dict
 
 
 # noinspection PyUnresolvedReferences
@@ -2808,10 +3067,10 @@ class ReplyKeyboardRemove(JsonSerializable):
 
     Telegram documentation: https://core.telegram.org/bots/api#replykeyboardremove
 
-    :param remove_keyboard: Requests clients to remove the custom keyboard (user will not be able to summon this keyboard; if you want to hide the keyboard from sight but keep it accessible, use one_time_keyboard in ReplyKeyboardMarkup)
+    :param remove_keyboard: Requests clients to remove the custom keyboard (the user will not be able to summon this keyboard; if you want to hide the keyboard from sight but keep it accessible, use one_time_keyboard in ReplyKeyboardMarkup)
     :type remove_keyboard: :obj:`bool`
 
-    :param selective: Optional. Use this parameter if you want to remove the keyboard for specific users only. Targets: 1) users that are @mentioned in the text of the Message object; 2) if the bot's message is a reply to a message in the same chat and forum topic, sender of the original message. Example: A user votes in a poll, bot returns confirmation message in reply to the vote and removes the keyboard for that user, while still showing the keyboard with poll options to users who haven't voted yet.
+    :param selective: Optional. Use this parameter if you want to remove the keyboard for specific users only. Targets: 1) users that are @mentioned in the text of the Message object; 2) if the bot's message is a reply to a message in the same chat and forum topic, sender of the original message.Example: A user votes in a poll, and the bot returns a confirmation message in reply to the vote and removes the keyboard for that user, while still showing the keyboard with poll options to users who haven't voted yet.
     :type selective: :obj:`bool`
 
     :return: Instance of the class
@@ -2822,11 +3081,11 @@ class ReplyKeyboardRemove(JsonSerializable):
         self.remove_keyboard: bool = remove_keyboard
         self.selective: Optional[bool] = selective
 
-    def to_json(self):
+    def to_dict(self):
         json_dict = {'remove_keyboard': self.remove_keyboard}
         if self.selective is not None:
             json_dict['selective'] = self.selective
-        return json.dumps(json_dict)
+        return json_dict
 
 
 class WebAppInfo(JsonDeserializable, Dictionaryable):
@@ -2886,7 +3145,7 @@ class ReplyKeyboardMarkup(JsonSerializable):
     :param input_field_placeholder: Optional. The placeholder to be shown in the input field when the keyboard is active; 1-64 characters
     :type input_field_placeholder: :obj:`str`
 
-    :param selective: Optional. Use this parameter if you want to show the keyboard to specific users only. Targets: 1) users that are @mentioned in the text of the Message object; 2) if the bot's message is a reply to a message in the same chat and forum topic, sender of the original message. Example: A user requests to change the bot's language, bot replies to the request with a keyboard to select the new language. Other users in the group don't see the keyboard.
+    :param selective: Optional. Use this parameter if you want to show the keyboard to specific users only. Targets: 1) users that are @mentioned in the text of the Message object; 2) if the bot's message is a reply to a message in the same chat and forum topic, sender of the original message.Example: A user requests to change the bot's language, and the bot replies to the request with a keyboard to select the new language. Other users in the group don't see the keyboard.
     :type selective: :obj:`bool`
 
     :param is_persistent: Optional. Requests clients to always show the keyboard when the regular keyboard is hidden. Defaults to False, in which case the custom keyboard can be hidden and opened with a keyboard icon.
@@ -2976,7 +3235,7 @@ class ReplyKeyboardMarkup(JsonSerializable):
 
         return self.add(*args, row_width=self.max_row_keys)
 
-    def to_json(self):
+    def to_dict(self):
         json_dict = {'keyboard': self.keyboard}
         if self.one_time_keyboard is not None:
             json_dict['one_time_keyboard'] = self.one_time_keyboard
@@ -2990,10 +3249,9 @@ class ReplyKeyboardMarkup(JsonSerializable):
             json_dict['is_persistent'] = self.is_persistent
         if self.force_reply is not None:
             json_dict['force_reply'] = self.force_reply
-        return json.dumps(json_dict)
+        return json_dict
 
 
-# noinspection PyShadowingBuiltins
 class KeyboardButtonPollType(Dictionaryable):
     """
     This object represents type of a poll, which is allowed to be created and sent when the corresponding button is pressed.
@@ -3010,7 +3268,10 @@ class KeyboardButtonPollType(Dictionaryable):
         self.type: Optional[str] = type
 
     def to_dict(self):
-        return {'type': self.type}
+        data = {}
+        if self.type is not None:
+            data['type'] = self.type
+        return data
 
 
 class KeyboardButtonRequestUsers(Dictionaryable):
@@ -3171,7 +3432,7 @@ class KeyboardButtonRequestChat(Dictionaryable):
         return data
 
 
-class KeyboardButton(Dictionaryable, JsonSerializable):
+class KeyboardButton(JsonSerializable):
     """
     This object represents one button of the reply keyboard. At most one of the fields other than text, icon_custom_emoji_id, and style must be used to specify the type of the button. For simple text buttons, String can be used instead of this object to specify the button text.
 
@@ -3207,7 +3468,7 @@ class KeyboardButton(Dictionaryable, JsonSerializable):
     :param request_chat: Optional. If specified, pressing the button will open a list of suitable chats. Tapping on a chat will send its identifier to the bot in a “chat_shared” service message. Available in private chats only.
     :type request_chat: :class:`telebot.types.KeyboardButtonRequestChat`
 
-    :param request_managed_bot: Optional. If specified, pressing the button will ask the user to create and share a bot that will be managed by the current bot. Available for bots that enabled management of other bots in the @BotFather Mini App. Available in private chats only.
+    :param request_managed_bot: Optional. If specified, pressing the button will ask the user to create and share a bot that will be managed by the current bot. Available for bots that enabled management of other bots in the @BotFather Mini App or using the parameter can_manage_bots of the method setMySettings. Available in private chats only.
     :type request_managed_bot: :class:`telebot.types.KeyboardButtonRequestManagedBot`
 
     :return: Instance of the class
@@ -3240,9 +3501,6 @@ class KeyboardButton(Dictionaryable, JsonSerializable):
                 self.request_users = request_user
 
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         json_dict = {'text': self.text}
         if self.request_contact is not None:
@@ -3266,7 +3524,7 @@ class KeyboardButton(Dictionaryable, JsonSerializable):
         return json_dict
 
 
-class InlineKeyboardMarkup(Dictionaryable, JsonSerializable, JsonDeserializable):
+class InlineKeyboardMarkup(JsonSerializable, JsonDeserializable):
     """
     This object represents an inline keyboard that appears right next to the message it belongs to.
 
@@ -3380,9 +3638,6 @@ class InlineKeyboardMarkup(Dictionaryable, JsonSerializable, JsonDeserializable)
 
         return self.add(*args, row_width=self.max_row_keys)
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         json_dict = dict()
         json_dict['inline_keyboard'] = [[button.to_dict() for button in row] for row in self.inline_keyboard]
@@ -3396,7 +3651,7 @@ class InlineKeyboardMarkup(Dictionaryable, JsonSerializable, JsonDeserializable)
         return self.inline_keyboard
 
 
-class InlineKeyboardButton(Dictionaryable, JsonSerializable, JsonDeserializable):
+class InlineKeyboardButton(JsonSerializable, JsonDeserializable):
     """
     This object represents one button of an inline keyboard. Exactly one of the fields other than text, icon_custom_emoji_id, and style must be used to specify the type of the button.
 
@@ -3420,7 +3675,7 @@ class InlineKeyboardButton(Dictionaryable, JsonSerializable, JsonDeserializable)
     :param web_app: Optional. Description of the Web App that will be launched when the user presses the button. The Web App will be able to send an arbitrary message on behalf of the user using the method answerWebAppQuery. Available only in private chats between a user and the bot. Not supported for messages sent on behalf of a business account and ephemeral messages.
     :type web_app: :class:`telebot.types.WebAppInfo`
 
-    :param login_url: Optional. An HTTPS URL used to automatically authorize the user. Can be used as a replacement for the Telegram Login Widget.
+    :param login_url: Optional. An HTTPS URL used to automatically authorize the user. Can be used as a replacement for the Telegram Login Widget. Not supported for ephemeral messages.
     :type login_url: :class:`telebot.types.LoginUrl`
 
     :param switch_inline_query: Optional. If set, pressing the button will prompt the user to select one of their chats, open that chat and insert the bot's username and the specified inline query in the input field. May be empty, in which case just the bot's username will be inserted. Not supported for messages sent in channel direct messages chats and on behalf of a business account.
@@ -3435,7 +3690,7 @@ class InlineKeyboardButton(Dictionaryable, JsonSerializable, JsonDeserializable)
     :param callback_game: Optional. Description of the game that will be launched when the user presses the button. NOTE: This type of button must always be the first button in the first row.
     :type callback_game: :class:`telebot.types.CallbackGame`
 
-    :param pay: Optional. Specify True, to send a Pay button. Substrings “ ⭐ ” and “XTR” in the buttons's text will be replaced with a Telegram Star icon. NOTE: This type of button must always be the first button in the first row and can only be used in invoice messages.
+    :param pay: Optional. Specify True to send a Pay button. Substrings “” and “XTR” in the button's text will be replaced with a Telegram Star icon.NOTE: This type of button must always be the first button in the first row and can only be used in invoice messages.
     :type pay: :obj:`bool`
 
     :param copy_text: Optional. Description of the button that copies the specified text to the clipboard.
@@ -3487,9 +3742,6 @@ class InlineKeyboardButton(Dictionaryable, JsonSerializable, JsonDeserializable)
         self.style: Optional[str] = style
         self.disabled: Optional[DisabledButton] = disabled
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         json_dict = {'text': self.text}
         if self.url:
@@ -3521,7 +3773,7 @@ class InlineKeyboardButton(Dictionaryable, JsonSerializable, JsonDeserializable)
         return json_dict
 
 
-class LoginUrl(Dictionaryable, JsonSerializable, JsonDeserializable):
+class LoginUrl(JsonSerializable, JsonDeserializable):
     """
     This object represents a parameter of the inline keyboard button used to automatically authorize a user. Serves as a great replacement for the Telegram Login Widget when the user is coming from Telegram. All the user needs to do is tap/click a button and confirm that they want to log in: Telegram apps support these buttons as of version 5.7.
 
@@ -3533,7 +3785,7 @@ class LoginUrl(Dictionaryable, JsonSerializable, JsonDeserializable):
     :param forward_text: Optional. New text of the button in forwarded messages.
     :type forward_text: :obj:`str`
 
-    :param bot_username: Optional. Username of a bot, which will be used for user authorization. See Setting up a bot for more details. If not specified, the current bot's username will be assumed. The url 's domain must be the same as the domain linked with the bot. See Linking your domain to the bot for more details.
+    :param bot_username: Optional. Username of a bot, which will be used for user authorization; not supported in RichMessageButton. See Setting up a bot for more details. If not specified, the current bot's username will be assumed. The url's domain must be the same as the domain linked with the bot. See Linking your domain to the bot for more details.
     :type bot_username: :obj:`str`
 
     :param request_write_access: Optional. Pass True to request the permission for your bot to send messages to the user.
@@ -3557,9 +3809,6 @@ class LoginUrl(Dictionaryable, JsonSerializable, JsonDeserializable):
         self.bot_username: Optional[str] = bot_username
         self.request_write_access: Optional[bool] = request_write_access
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         json_dict = {'url': self.url}
         if self.forward_text:
@@ -3571,10 +3820,9 @@ class LoginUrl(Dictionaryable, JsonSerializable, JsonDeserializable):
         return json_dict
 
 
-# noinspection PyShadowingBuiltins
 class CallbackQuery(JsonDeserializable):
     """
-    This object represents an incoming callback query from a callback button in an inline keyboard. If the button that originated the query was attached to a message sent by the bot, the field message will be present. If the button was attached to a message sent via the bot (in inline mode), the field inline_message_id will be present. Exactly one of the fields data or game_short_name will be present.
+    This object represents an incoming callback query from a callback button in an inline keyboard or in a rich message. If the button that originated the query belongs to a message sent by the bot, the field message will be present, unless the field inline_message_id is used instead as specified by the parameter callback_query_mode of the method setMySettings. If the button belongs to a message sent via the bot (in inline mode), the field inline_message_id will be present. Exactly one of the fields data or game_short_name will be present.
 
     Telegram documentation: https://core.telegram.org/bots/api#callbackquery
 
@@ -3585,15 +3833,15 @@ class CallbackQuery(JsonDeserializable):
     :type from_user: :class:`telebot.types.User`
 
     :param message: Optional. Message sent by the bot with the callback button that originated the query
-    :type message: :class:`telebot.types.Message` or :class:`telebot.types.InaccessibleMessage`
+    :type message: :data:`telebot.types.MaybeInaccessibleMessage`
 
-    :param inline_message_id: Optional. Identifier of the message sent via the bot in inline mode, that originated the query.
+    :param inline_message_id: Optional. Identifier of the message sent via the bot in inline mode, that originated the query. Can also be present for messages sent by the bot, depending on the parameter callback_query_mode of the method setMySettings.
     :type inline_message_id: :obj:`str`
 
     :param chat_instance: Global identifier, uniquely corresponding to the chat to which the message with the callback button was sent. Useful for high scores in games.
     :type chat_instance: :obj:`str`
 
-    :param data: Optional. Data associated with the callback button. Be aware that the message originated the query can contain no callback buttons with this data.
+    :param data: Optional. Data associated with the callback button. Be aware that the message that originated the query can contain no callback buttons with this data.
     :type data: :obj:`str`
 
     :param game_short_name: Optional. Short name of a Game to be returned, serves as the unique identifier for the game
@@ -3662,7 +3910,6 @@ class WidgetQueryType(JsonDeserializable, ABC):
             raise ValueError('Unknown type of WidgetQueryType: {0}'.format(obj['type']))
 
 
-# noinspection PyShadowingBuiltins
 class WidgetQueryTypeData(WidgetQueryType):
     """
     The query contains data for the bot.
@@ -3691,7 +3938,6 @@ class WidgetQueryTypeData(WidgetQueryType):
         self.wallet_card: Optional[TonWalletCard] = wallet_card
 
 
-# noinspection PyShadowingBuiltins
 class WidgetQueryTypeSignData(WidgetQueryType):
     """
     The query contains data signed by a TON wallet of the user who sent the query. The data is signed for the domain bot<bot_id>, where <bot_id> is the identifier of the bot.
@@ -3723,7 +3969,6 @@ class WidgetQueryTypeSignData(WidgetQueryType):
         self.sign_data: str = sign_data
 
 
-# noinspection PyShadowingBuiltins
 class WidgetQueryTypeSentTransaction(WidgetQueryType):
     """
     The query notifies the bot about a transaction sent from a TON wallet of the user who sent the query.
@@ -3790,7 +4035,6 @@ class WidgetQueryWallet(JsonDeserializable):
         self.state_init: Optional[str] = state_init
 
 
-# noinspection PyShadowingBuiltins
 class WidgetQuery(JsonDeserializable):
     """
     This object represents an incoming query from a widget in a message sent by the bot or via the bot. Use answerWidgetQuery to answer the query. Each user can send at most 5 queries per 5 seconds to the bot from all its widgets.
@@ -3856,7 +4100,6 @@ class WidgetQuery(JsonDeserializable):
         self.widget_id: Optional[str] = widget_id
 
 
-# noinspection PyShadowingBuiltins
 class SharedWidgetQuery(JsonDeserializable):
     """
     This object represents an incoming query from a forwarded message with a shared widget created by the bot. Use answerWidgetQuery to answer the query. Each user can send at most 5 queries per 5 seconds to the bot from all its widgets.
@@ -4067,7 +4310,7 @@ class ChatMemberAdministrator(ChatMember):
     :param can_manage_direct_messages: Optional. True, if the administrator can manage direct messages of the channel and decline suggested posts; for channels only
     :type can_manage_direct_messages: :obj:`bool`
 
-    :param can_manage_tags: Optional. True, if the administrator can edit the tags of regular members; for groups and supergroups only. If omitted, defaults to the value of can_pin_messages
+    :param can_manage_tags: Optional. True, if the administrator can edit the tags of regular members; for groups and supergroups only
     :type can_manage_tags: :obj:`bool`
 
     :param custom_title: Optional. Custom title for this user
@@ -4217,7 +4460,7 @@ class ChatMemberRestricted(ChatMember):
     :rtype: :class:`telebot.types.ChatMemberRestricted`
     """
     def __init__(
-        self, user: ChatMember, status: str, is_member: bool,
+        self, user: User, status: str, is_member: bool,
         can_send_messages: bool, can_send_audios: bool, can_send_documents: bool,
         can_send_photos: bool, can_send_videos: bool, can_send_video_notes: bool,
         can_send_voice_notes: bool, can_send_polls: bool,
@@ -4290,7 +4533,7 @@ class ChatMemberBanned(ChatMember):
         self.until_date: int = until_date
 
 
-class ChatPermissions(JsonDeserializable, JsonSerializable, Dictionaryable):
+class ChatPermissions(JsonDeserializable, JsonSerializable):
     """
     Describes actions that a non-administrator user is allowed to take in a chat.
 
@@ -4396,9 +4639,6 @@ class ChatPermissions(JsonDeserializable, JsonSerializable, Dictionaryable):
             self.can_send_voice_notes: Optional[bool] = can_send_media_messages
 
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         json_dict = dict()
         if self.can_send_messages is not None:
@@ -4438,7 +4678,7 @@ class ChatPermissions(JsonDeserializable, JsonSerializable, Dictionaryable):
         return json_dict
 
 
-class BotCommand(JsonSerializable, JsonDeserializable, Dictionaryable):
+class BotCommand(JsonSerializable, JsonDeserializable):
     """
     This object represents a bot command.
 
@@ -4467,9 +4707,6 @@ class BotCommand(JsonSerializable, JsonDeserializable, Dictionaryable):
         self.description: str = description
         self.is_ephemeral: Optional[bool] = is_ephemeral
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         data = {'command': self.command, 'description': self.description}
         if self.is_ephemeral is not None:
@@ -4480,7 +4717,6 @@ class BotCommand(JsonSerializable, JsonDeserializable, Dictionaryable):
 # BotCommandScopes
 
 
-# noinspection PyShadowingBuiltins
 class BotCommandScope(ABC, JsonSerializable):
     """
     This object represents the scope to which bot commands are applied. Currently, the following 7 scopes are supported:
@@ -4537,13 +4773,13 @@ class BotCommandScope(ABC, JsonSerializable):
         self.chat_id: Optional[Union[int, str]] = chat_id
         self.user_id: Optional[Union[int, str]] = user_id
 
-    def to_json(self):
+    def to_dict(self):
         json_dict = {'type': self.type}
         if self.chat_id:
             json_dict['chat_id'] = self.chat_id
         if self.user_id:
             json_dict['user_id'] = self.user_id
-        return json.dumps(json_dict)
+        return json_dict
 
 
 # noinspection PyUnresolvedReferences
@@ -4643,7 +4879,7 @@ class BotCommandScopeChat(BotCommandScope):
     :return: Instance of the class
     :rtype: :class:`telebot.types.BotCommandScopeChat`
     """
-    def __init__(self, chat_id: Optional[Union[str, int]]=None):
+    def __init__(self, chat_id: Union[int, str]):
         super(BotCommandScopeChat, self).__init__(type='chat', chat_id=chat_id)
 
 
@@ -4663,7 +4899,7 @@ class BotCommandScopeChatAdministrators(BotCommandScope):
     :return: Instance of the class
     :rtype: :class:`telebot.types.BotCommandScopeChatAdministrators`
     """
-    def __init__(self, chat_id: Optional[Union[str, int]]=None):
+    def __init__(self, chat_id: Union[int, str]):
         super(BotCommandScopeChatAdministrators, self).__init__(type='chat_administrators', chat_id=chat_id)
 
 
@@ -4686,14 +4922,13 @@ class BotCommandScopeChatMember(BotCommandScope):
     :return: Instance of the class
     :rtype: :class:`telebot.types.BotCommandScopeChatMember`
     """
-    def __init__(self, chat_id: Optional[Union[str, int]]=None, user_id: Optional[Union[str, int]]=None):
+    def __init__(self, chat_id: Union[int, str], user_id: int):
         super(BotCommandScopeChatMember, self).__init__(type='chat_member', chat_id=chat_id, user_id=user_id)
 
 
 # InlineQuery
 
 
-# noinspection PyShadowingBuiltins
 class InlineQuery(JsonDeserializable):
     """
     This object represents an incoming inline query. When the user sends an empty query, your bot could return some default or trending results.
@@ -4712,10 +4947,10 @@ class InlineQuery(JsonDeserializable):
     :param offset: Offset of the results to be returned, can be controlled by the bot
     :type offset: :obj:`str`
 
-    :param chat_type: Optional. Type of the chat from which the inline query was sent. Can be either “sender” for a private chat with the inline query sender, “private”, “group”, “supergroup”, or “channel”. The chat type should be always known for requests sent from official clients and most third-party clients, unless the request was sent from a secret chat
+    :param chat_type: Optional. Type of the chat from which the inline query was sent. Can be either “sender” for a private chat with the inline query sender, “private”, “group”, “supergroup”, or “channel”. The chat type should always be known for requests sent from official clients and most third-party clients, unless the request was sent from a secret chat.
     :type chat_type: :obj:`str`
 
-    :param location: Optional. Sender location, only for bots that request user location
+    :param location: Optional. Sender location, only for bots that enabled user location requests via @BotFather or using the parameter needs_inline_query_location of the method setMySettings
     :type location: :class:`telebot.types.Location`
 
     :return: Instance of the class
@@ -4803,7 +5038,7 @@ class InputLocationMessageContent(Dictionaryable):
     :param horizontal_accuracy: Optional. The radius of uncertainty for the location, measured in meters; 0-1500
     :type horizontal_accuracy: :obj:`float` number
 
-    :param live_period: Optional. Period in seconds during which the location can be updated, should be between 60 and 86400, or 0x7FFFFFFF for live locations that can be edited indefinitely.
+    :param live_period: Optional. Period in seconds during which the location can be updated, must be between 60 and 86400, or 0x7FFFFFFF for live locations that can be edited indefinitely
     :type live_period: :obj:`int`
 
     :param heading: Optional. For live locations, a direction in which the user is moving, in degrees. Must be between 1 and 360 if specified.
@@ -4949,22 +5184,22 @@ class InputInvoiceMessageContent(Dictionaryable):
     :param description: Product description, 1-255 characters
     :type description: :obj:`str`
 
-    :param payload: Bot-defined invoice payload, 1-128 bytes. This will not be displayed to the user, use for your internal processes.
+    :param payload: Bot-defined invoice payload, 1-128 bytes. This will not be displayed to the user; use it for your internal processes.
     :type payload: :obj:`str`
 
-    :param provider_token: Payment provider token, obtained via @BotFather; To create invoice in stars, provide an empty token.
+    :param provider_token: Optional. Payment provider token, obtained via @BotFather. Pass an empty string for payments in Telegram Stars.
     :type provider_token: :obj:`str` or :obj:`None`
 
-    :param currency: Three-letter ISO 4217 currency code, see more on currencies
+    :param currency: Three-letter ISO 4217 currency code, see more on currencies. Pass “XTR” for payments in Telegram Stars.
     :type currency: :obj:`str`
 
-    :param prices: Price breakdown, a JSON-serialized list of components (e.g. product price, tax, discount, delivery cost, delivery tax, bonus, etc.)
+    :param prices: Price breakdown, a JSON-serialized list of components (e.g. product price, tax, discount, delivery cost, delivery tax, bonus, etc.). Must contain exactly one item for payments in Telegram Stars.
     :type prices: :obj:`list` of :class:`telebot.types.LabeledPrice`
 
-    :param max_tip_amount: Optional. The maximum accepted amount for tips in the smallest units of the currency (integer, not float/double). For example, for a maximum tip of US$ 1.45 pass max_tip_amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies). Defaults to 0
+    :param max_tip_amount: Optional. The maximum accepted amount for tips in the smallest units of the currency (integer, not float/double). For example, for a maximum tip of US$ 1.45 pass max_tip_amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies). Defaults to 0. Not supported for payments in Telegram Stars.
     :type max_tip_amount: :obj:`int`
 
-    :param suggested_tip_amounts: Optional. A JSON-serialized array of suggested amounts of tip in the smallest units of the currency (integer, not float/double). At most 4 suggested tip amounts can be specified. The suggested tip amounts must be positive, passed in a strictly increased order and must not exceed max_tip_amount.
+    :param suggested_tip_amounts: Optional. A JSON-serialized Array of suggested amounts of tips in the smallest units of the currency (integer, not float/double). At most 4 suggested tip amounts can be specified. The suggested tip amounts must be positive, passed in a strictly increasing order and must not exceed max_tip_amount.
     :type suggested_tip_amounts: :obj:`list` of :obj:`int`
 
     :param provider_data: Optional. A JSON-serialized object for data about the invoice, which will be shared with the payment provider. A detailed description of the required fields should be provided by the payment provider.
@@ -4982,36 +5217,42 @@ class InputInvoiceMessageContent(Dictionaryable):
     :param photo_height: Optional. Photo height
     :type photo_height: :obj:`int`
 
-    :param need_name: Optional. Pass True, if you require the user's full name to complete the order
+    :param need_name: Optional. Pass True, if you require the user's full name to complete the order. Ignored for payments in Telegram Stars.
     :type need_name: :obj:`bool`
 
-    :param need_phone_number: Optional. Pass True, if you require the user's phone number to complete the order
+    :param need_phone_number: Optional. Pass True, if you require the user's phone number to complete the order. Ignored for payments in Telegram Stars.
     :type need_phone_number: :obj:`bool`
 
-    :param need_email: Optional. Pass True, if you require the user's email address to complete the order
+    :param need_email: Optional. Pass True, if you require the user's email address to complete the order. Ignored for payments in Telegram Stars.
     :type need_email: :obj:`bool`
 
-    :param need_shipping_address: Optional. Pass True, if you require the user's shipping address to complete the order
+    :param need_shipping_address: Optional. Pass True, if you require the user's shipping address to complete the order. Ignored for payments in Telegram Stars.
     :type need_shipping_address: :obj:`bool`
 
-    :param send_phone_number_to_provider: Optional. Pass True, if the user's phone number should be sent to provider
+    :param send_phone_number_to_provider: Optional. Pass True if the user's phone number should be sent to the provider. Ignored for payments in Telegram Stars.
     :type send_phone_number_to_provider: :obj:`bool`
 
-    :param send_email_to_provider: Optional. Pass True, if the user's email address should be sent to provider
+    :param send_email_to_provider: Optional. Pass True if the user's email address should be sent to the provider. Ignored for payments in Telegram Stars.
     :type send_email_to_provider: :obj:`bool`
 
-    :param is_flexible: Optional. Pass True, if the final price depends on the shipping method
+    :param is_flexible: Optional. Pass True, if the final price depends on the shipping method. Ignored for payments in Telegram Stars.
     :type is_flexible: :obj:`bool`
 
     :return: Instance of the class
     :rtype: :class:`telebot.types.InputInvoiceMessageContent`
     """
 
-    def __init__(self, title: str, description: str, payload: str, provider_token: Optional[str], currency: str, prices: List[LabeledPrice],
+    def __init__(self, title: str, description: str, payload: str, provider_token: Optional[str] = None,
+                    currency: str = None, prices: List[LabeledPrice] = None,
                     max_tip_amount: Optional[int] = None, suggested_tip_amounts: Optional[List[int]] = None, provider_data: Optional[str] = None,
                     photo_url: Optional[str] = None, photo_size: Optional[int] = None, photo_width: Optional[int] = None, photo_height: Optional[int] = None,
                     need_name: Optional[bool] = None, need_phone_number: Optional[bool] = None, need_email: Optional[bool] = None, need_shipping_address: Optional[bool] = None,
                     send_phone_number_to_provider: Optional[bool] = None, send_email_to_provider: Optional[bool] = None, is_flexible: Optional[bool] = None):
+        if currency is None:
+            raise TypeError("currency is required")
+        if prices is None:
+            raise TypeError("prices is required")
+
         self.title: str = title
         self.description: str = description
         self.payload: str = payload
@@ -5038,11 +5279,12 @@ class InputInvoiceMessageContent(Dictionaryable):
             'title': self.title,
             'description': self.description,
             'payload': self.payload,
-            'provider_token': self.provider_token,
             'currency': self.currency,
             'prices': [LabeledPrice.to_dict(lp) for lp in self.prices]
         }
-        if self.max_tip_amount:
+        if self.provider_token is not None:
+            json_dict['provider_token'] = self.provider_token
+        if self.max_tip_amount is not None:
             json_dict['max_tip_amount'] = self.max_tip_amount
         if self.suggested_tip_amounts:
             json_dict['suggested_tip_amounts'] = self.suggested_tip_amounts
@@ -5077,7 +5319,7 @@ class InputRichMessageContent(Dictionaryable):
     """
     This object represents the content of a rich message to be sent as the result of an inline query.
 
-    :param rich_message: The message to be sent
+    :param rich_message: The message to be sent. Only previously uploaded files may be used in the message.
     :type rich_message: :class:`InputRichMessage`
 
     :return: Instance of the class
@@ -5248,6 +5490,9 @@ class ChosenInlineResult(JsonDeserializable):
     """
     Represents a result of an inline query that was chosen by the user and sent to their chat partner.
 
+    It is necessary to enable inline feedback via @BotFather or using the parameter
+    inline_feedback_share_denominator of the method setMySettings in order to receive these objects in updates.
+
     Telegram documentation: https://core.telegram.org/bots/api#choseninlineresult
 
     :param result_id: The unique identifier for the result that was chosen
@@ -5256,10 +5501,10 @@ class ChosenInlineResult(JsonDeserializable):
     :param from: The user that chose the result
     :type from: :class:`telebot.types.User`
 
-    :param location: Optional. Sender location, only for bots that require user location
+    :param location: Optional. Sender location, only for bots that enabled user location requests via @BotFather or using the parameter needs_inline_query_location of the method setMySettings
     :type location: :class:`telebot.types.Location`
 
-    :param inline_message_id: Optional. Identifier of the sent inline message. Available only if there is an inline keyboard attached to the message. Will be also received in callback queries and can be used to edit the message.
+    :param inline_message_id: Optional. Identifier of the sent inline message. Available only if there is an inline keyboard attached to the message. Will also be received in callback queries and can be used to edit the message.
     :type inline_message_id: :obj:`str`
 
     :param query: The query that was used to obtain the result
@@ -5313,7 +5558,7 @@ class SentWebAppMessage(JsonDeserializable, Dictionaryable):
         return json_dict
 
 
-class InlineQueryResultBase(Dictionaryable, JsonSerializable, ABC):
+class InlineQueryResultBase(JsonSerializable, ABC):
     """
     Deprecated. Use `InlineQueryResult` instead.
     """
@@ -5325,7 +5570,6 @@ class InlineQueryResultCachedBase(InlineQueryResultBase, ABC):
     """
 
 
-# noinspection PyShadowingBuiltins
 class InlineQueryResult(InlineQueryResultCachedBase, ABC):
     """
     This object represents one result of an inline query. Telegram clients currently support results of the following 20 types:
@@ -5376,9 +5620,6 @@ class InlineQueryResult(InlineQueryResultCachedBase, ABC):
         self.description: Optional[str] = description
         self.show_caption_above_media: Optional[bool] = show_caption_above_media
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         json_dict = {
             'type': self.type,
@@ -5403,7 +5644,7 @@ class InlineQueryResult(InlineQueryResultCachedBase, ABC):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultArticle(InlineQueryResult):
     """
     Represents a link to an article or web page.
@@ -5475,7 +5716,7 @@ class InlineQueryResultArticle(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultPhoto(InlineQueryResult):
     """
     Represents a link to a photo. By default, this photo will be sent by the user with optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the photo.
@@ -5521,7 +5762,7 @@ class InlineQueryResultPhoto(InlineQueryResult):
     :param input_message_content: Optional. Content of the message to be sent instead of the photo
     :type input_message_content: :class:`telebot.types.InputMessageContent`
 
-    :param show_caption_above_media: Optional. If true, a caption is shown over the photo or video
+    :param show_caption_above_media: Optional. Pass True if the caption must be shown above the message media
     :type show_caption_above_media: :obj:`bool`
 
     :return: Instance of the class
@@ -5551,7 +5792,7 @@ class InlineQueryResultPhoto(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultGif(InlineQueryResult):
     """
     Represents a link to an animated GIF file. By default, this animated GIF file will be sent by the user with optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the animation.
@@ -5564,7 +5805,7 @@ class InlineQueryResultGif(InlineQueryResult):
     :param id: Unique identifier for this result, 1-64 bytes
     :type id: :obj:`str`
 
-    :param gif_url: A valid URL for the GIF file. File size must not exceed 1MB
+    :param gif_url: A valid URL for the GIF file
     :type gif_url: :obj:`str`
 
     :param gif_width: Optional. Width of the GIF
@@ -5600,7 +5841,7 @@ class InlineQueryResultGif(InlineQueryResult):
     :param input_message_content: Optional. Content of the message to be sent instead of the GIF animation
     :type input_message_content: :class:`telebot.types.InputMessageContent`
 
-    :param show_caption_above_media: Optional. If true, a caption is shown over the photo or video
+    :param show_caption_above_media: Optional. Pass True if the caption must be shown above the message media
     :type show_caption_above_media: :obj:`bool`
 
     :return: Instance of the class
@@ -5638,7 +5879,7 @@ class InlineQueryResultGif(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultMpeg4Gif(InlineQueryResult):
     """
     Represents a link to a video animation (H.264/MPEG-4 AVC video without sound). By default, this animated MPEG-4 file will be sent by the user with optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the animation.
@@ -5651,7 +5892,7 @@ class InlineQueryResultMpeg4Gif(InlineQueryResult):
     :param id: Unique identifier for this result, 1-64 bytes
     :type id: :obj:`str`
 
-    :param mpeg4_url: A valid URL for the MPEG4 file. File size must not exceed 1MB
+    :param mpeg4_url: A valid URL for the MPEG4 file
     :type mpeg4_url: :obj:`str`
 
     :param mpeg4_width: Optional. Video width
@@ -5687,7 +5928,7 @@ class InlineQueryResultMpeg4Gif(InlineQueryResult):
     :param input_message_content: Optional. Content of the message to be sent instead of the video animation
     :type input_message_content: :class:`telebot.types.InputMessageContent`
 
-    :param show_caption_above_media: Optional. If true, a caption is shown over the photo or video
+    :param show_caption_above_media: Optional. Pass True if the caption must be shown above the message media
     :type show_caption_above_media: :obj:`bool`
 
     :return: Instance of the class
@@ -5717,14 +5958,14 @@ class InlineQueryResultMpeg4Gif(InlineQueryResult):
         if self.mpeg4_height:
             json_dict['mpeg4_height'] = self.mpeg4_height
         json_dict['thumbnail_url'] = self.thumbnail_url
-        if self.mpeg4_duration:
-            json_dict['mpeg4_duration '] = self.mpeg4_duration
+        if self.mpeg4_duration is not None:
+            json_dict['mpeg4_duration'] = self.mpeg4_duration
         if self.thumbnail_mime_type:
             json_dict['thumbnail_mime_type'] = self.thumbnail_mime_type
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultVideo(InlineQueryResult):
     """
     Represents a link to a page containing an embedded video player or a video file. By default, this video file will be sent by the user with an optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the video.
@@ -5776,7 +6017,7 @@ class InlineQueryResultVideo(InlineQueryResult):
     :param input_message_content: Optional. Content of the message to be sent instead of the video. This field is required if InlineQueryResultVideo is used to send an HTML-page as a result (e.g., a YouTube video).
     :type input_message_content: :class:`telebot.types.InputMessageContent`
 
-    :param show_caption_above_media: Optional. If true, a caption is shown over the video
+    :param show_caption_above_media: Optional. Pass True if the caption must be shown above the message media
     :type show_caption_above_media: :obj:`bool`
 
     :return: Instance of the class
@@ -5804,6 +6045,8 @@ class InlineQueryResultVideo(InlineQueryResult):
         json_dict['video_url'] = self.video_url
         json_dict['mime_type'] = self.mime_type
         json_dict['thumbnail_url'] = self.thumbnail_url
+        if self.video_width is not None:
+            json_dict['video_width'] = self.video_width
         if self.video_height:
             json_dict['video_height'] = self.video_height
         if self.video_duration:
@@ -5811,7 +6054,7 @@ class InlineQueryResultVideo(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultAudio(InlineQueryResult):
     """
     Represents a link to an MP3 audio file. By default, this audio file will be sent by the user. Alternatively, you can use input_message_content to send a message with the specified content instead of the audio.
@@ -5875,7 +6118,7 @@ class InlineQueryResultAudio(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultVoice(InlineQueryResult):
     """
     Represents a link to a voice recording in an .OGG container encoded with OPUS. By default, this voice recording will be sent by the user. Alternatively, you can use input_message_content to send a message with the specified content instead of the the voice message.
@@ -5933,7 +6176,7 @@ class InlineQueryResultVoice(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultDocument(InlineQueryResult):
     """
     Represents a link to a file. By default, this file will be sent by the user with an optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the file. Currently, only .PDF and .ZIP files can be sent using this method.
@@ -6012,7 +6255,7 @@ class InlineQueryResultDocument(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultLocation(InlineQueryResult):
     """
     Represents a location on a map. By default, the location will be sent by the user. Alternatively, you can use input_message_content to send a message with the specified content instead of the location.
@@ -6037,7 +6280,7 @@ class InlineQueryResultLocation(InlineQueryResult):
     :param horizontal_accuracy: Optional. The radius of uncertainty for the location, measured in meters; 0-1500
     :type horizontal_accuracy: :obj:`float` number
 
-    :param live_period: Optional. Period in seconds during which the location can be updated, should be between 60 and 86400, or 0x7FFFFFFF for live locations that can be edited indefinitely.
+    :param live_period: Optional. Period in seconds during which the location can be updated, must be between 60 and 86400, or 0x7FFFFFFF for live locations that can be edited indefinitely
     :type live_period: :obj:`int`
 
     :param heading: Optional. For live locations, a direction in which the user is moving, in degrees. Must be between 1 and 360 if specified.
@@ -6064,7 +6307,7 @@ class InlineQueryResultLocation(InlineQueryResult):
     :return: Instance of the class
     :rtype: :class:`telebot.types.InlineQueryResultLocation`
     """
-    def __init__(self, id: str, title: str, latitude: float, longitude: float, horizontal_accuracy: float, live_period: Optional[int] = None,
+    def __init__(self, id: str, title: str, latitude: float, longitude: float, horizontal_accuracy: Optional[float] = None, live_period: Optional[int] = None,
                     reply_markup: Optional[InlineKeyboardMarkup] = None, input_message_content: Optional[InputMessageContent] = None,
                     thumbnail_url: Optional[str] = None, thumbnail_width: Optional[int] = None, thumbnail_height: Optional[int] = None,
                     heading: Optional[int] = None, proximity_alert_radius: Optional[int] = None):
@@ -6073,7 +6316,7 @@ class InlineQueryResultLocation(InlineQueryResult):
                          input_message_content = input_message_content, reply_markup = reply_markup)
         self.latitude: float = latitude
         self.longitude: float = longitude
-        self.horizontal_accuracy: float = horizontal_accuracy
+        self.horizontal_accuracy: Optional[float] = horizontal_accuracy
         self.live_period: Optional[int] = live_period
         self.heading: Optional[int] = heading
         self.proximity_alert_radius: Optional[int] = proximity_alert_radius
@@ -6102,7 +6345,7 @@ class InlineQueryResultLocation(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultVenue(InlineQueryResult):
     """
     Represents a venue. By default, the venue will be sent by the user. Alternatively, you can use input_message_content to send a message with the specified content instead of the venue.
@@ -6197,7 +6440,7 @@ class InlineQueryResultVenue(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultContact(InlineQueryResult):
     """
     Represents a contact with a phone number. By default, this contact will be sent by the user. Alternatively, you can use input_message_content to send a message with the specified content instead of the contact.
@@ -6271,7 +6514,7 @@ class InlineQueryResultContact(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultGame(InlineQueryResult):
     """
     Represents a Game.
@@ -6303,7 +6546,7 @@ class InlineQueryResultGame(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultCachedPhoto(InlineQueryResult):
     """
     Represents a link to a photo stored on the Telegram servers. By default, this photo will be sent by the user with an optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the photo.
@@ -6340,7 +6583,7 @@ class InlineQueryResultCachedPhoto(InlineQueryResult):
     :param input_message_content: Optional. Content of the message to be sent instead of the photo
     :type input_message_content: :class:`telebot.types.InputMessageContent`
 
-    :param show_caption_above_media: Optional. Pass True, if a caption is not required for the media
+    :param show_caption_above_media: Optional. Pass True if the caption must be shown above the message media
     :type show_caption_above_media: :obj:`bool`
 
     :return: Instance of the class
@@ -6362,7 +6605,7 @@ class InlineQueryResultCachedPhoto(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultCachedGif(InlineQueryResult):
     """
     Represents a link to an animated GIF file stored on the Telegram servers. By default, this animated GIF file will be sent by the user with an optional caption. Alternatively, you can use input_message_content to send a message with specified content instead of the animation.
@@ -6396,19 +6639,19 @@ class InlineQueryResultCachedGif(InlineQueryResult):
     :param input_message_content: Optional. Content of the message to be sent instead of the GIF animation
     :type input_message_content: :class:`telebot.types.InputMessageContent`
 
-    :param show_caption_above_media: Optional. Pass True, if a caption is not required for the media
+    :param show_caption_above_media: Optional. Pass True if the caption must be shown above the message media
     :type show_caption_above_media: :obj:`bool`
 
     :return: Instance of the class
     :rtype: :class:`telebot.types.InlineQueryResultCachedGif`
     """
-    def __init__(self, id: str, gif_file_id: str, title: Optional[str] = None, description: Optional[str] = None,
+    def __init__(self, id: str, gif_file_id: str, title: Optional[str] = None,
                     caption: Optional[str] = None, caption_entities: Optional[List[MessageEntity]] = None,
                     parse_mode: Optional[str] = None, reply_markup: Optional[InlineKeyboardMarkup] = None,
                     input_message_content: Optional[InputMessageContent] = None, show_caption_above_media: Optional[bool] = None):
         super().__init__('gif', id, title = title, caption = caption,
                          input_message_content = input_message_content, reply_markup = reply_markup,
-                         parse_mode = parse_mode, caption_entities = caption_entities, description = description,
+                         parse_mode = parse_mode, caption_entities = caption_entities,
                          show_caption_above_media = show_caption_above_media)
         self.gif_file_id: str = gif_file_id
 
@@ -6418,7 +6661,7 @@ class InlineQueryResultCachedGif(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultCachedMpeg4Gif(InlineQueryResult):
     """
     Represents a link to a video animation (H.264/MPEG-4 AVC video without sound) stored on the Telegram servers. By default, this animated MPEG-4 file will be sent by the user with an optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the animation.
@@ -6452,19 +6695,19 @@ class InlineQueryResultCachedMpeg4Gif(InlineQueryResult):
     :param input_message_content: Optional. Content of the message to be sent instead of the video animation
     :type input_message_content: :class:`telebot.types.InputMessageContent`
 
-    :param show_caption_above_media: Optional. Pass True, if caption should be shown above the media
+    :param show_caption_above_media: Optional. Pass True if the caption must be shown above the message media
     :type show_caption_above_media: :obj:`bool`
 
     :return: Instance of the class
     :rtype: :class:`telebot.types.InlineQueryResultCachedMpeg4Gif`
     """
-    def __init__(self, id: str, mpeg4_file_id: str, title: Optional[str] = None, description: Optional[str] = None,
+    def __init__(self, id: str, mpeg4_file_id: str, title: Optional[str] = None,
                     caption: Optional[str] = None, caption_entities: Optional[List[MessageEntity]] = None,
                     parse_mode: Optional[str] = None, reply_markup: Optional[InlineKeyboardMarkup] = None,
                     input_message_content: Optional[InputMessageContent] = None, show_caption_above_media: Optional[bool] = None):
         super().__init__('mpeg4_gif', id, title = title, caption = caption,
                          input_message_content = input_message_content, reply_markup = reply_markup,
-                         parse_mode = parse_mode, caption_entities = caption_entities, description = description,
+                         parse_mode = parse_mode, caption_entities = caption_entities,
                          show_caption_above_media = show_caption_above_media)
         self.mpeg4_file_id: str = mpeg4_file_id
 
@@ -6474,7 +6717,7 @@ class InlineQueryResultCachedMpeg4Gif(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultCachedSticker(InlineQueryResult):
     """
     Represents a link to a sticker stored on the Telegram servers. By default, this sticker will be sent by the user. Alternatively, you can use input_message_content to send a message with the specified content instead of the sticker.
@@ -6510,7 +6753,7 @@ class InlineQueryResultCachedSticker(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultCachedDocument(InlineQueryResult):
     """
     Represents a link to a file stored on the Telegram servers. By default, this file will be sent by the user with an optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the file.
@@ -6566,7 +6809,7 @@ class InlineQueryResultCachedDocument(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultCachedVideo(InlineQueryResult):
     """
     Represents a link to a video file stored on the Telegram servers. By default, this video file will be sent by the user with an optional caption. Alternatively, you can use input_message_content to send a message with the specified content instead of the video.
@@ -6603,7 +6846,7 @@ class InlineQueryResultCachedVideo(InlineQueryResult):
     :param input_message_content: Optional. Content of the message to be sent instead of the video
     :type input_message_content: :class:`telebot.types.InputMessageContent`
 
-    :param show_caption_above_media: Optional. Pass True, if a caption is not required for the media
+    :param show_caption_above_media: Optional. Pass True if the caption must be shown above the message media
     :type show_caption_above_media: :obj:`bool`
 
     :return: Instance of the class
@@ -6626,7 +6869,7 @@ class InlineQueryResultCachedVideo(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultCachedVoice(InlineQueryResult):
     """
     Represents a link to a voice message stored on the Telegram servers. By default, this voice message will be sent by the user. Alternatively, you can use input_message_content to send a message with the specified content instead of the voice message.
@@ -6678,7 +6921,7 @@ class InlineQueryResultCachedVoice(InlineQueryResult):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class InlineQueryResultCachedAudio(InlineQueryResult):
     """
     Represents a link to an MP3 audio file stored on the Telegram servers. By default, this audio file will be sent by the user. Alternatively, you can use input_message_content to send a message with the specified content instead of the audio.
@@ -6823,7 +7066,7 @@ class Animation(JsonDeserializable):
     :param mime_type: Optional. MIME type of the file as defined by the sender
     :type mime_type: :obj:`str`
 
-    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.
+    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.
     :type file_size: :obj:`int`
 
     :return: Instance of the class
@@ -6894,7 +7137,7 @@ class GameHighScore(JsonDeserializable):
 # Payments
 
 
-class LabeledPrice(JsonSerializable, Dictionaryable):
+class LabeledPrice(JsonSerializable):
     """
     This object represents a portion of the price for goods or services.
 
@@ -6918,9 +7161,6 @@ class LabeledPrice(JsonSerializable, Dictionaryable):
             'label': self.label, 'amount': self.amount
         }
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
 
 class Invoice(JsonDeserializable):
     """
@@ -6937,10 +7177,10 @@ class Invoice(JsonDeserializable):
     :param start_parameter: Unique bot deep-linking parameter that can be used to generate this invoice
     :type start_parameter: :obj:`str`
 
-    :param currency: Three-letter ISO 4217 currency code
+    :param currency: Three-letter ISO 4217 currency code, or “XTR” for payments in Telegram Stars
     :type currency: :obj:`str`
 
-    :param total_amount: Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45 pass amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
+    :param total_amount: Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45, total_amount = 145. See the exp parameter in currencies.json; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
     :type total_amount: :obj:`int`
 
     :return: Instance of the class
@@ -7037,7 +7277,7 @@ class OrderInfo(JsonDeserializable):
         self.shipping_address: Optional[ShippingAddress] = shipping_address
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class ShippingOption(JsonSerializable):
     """
     This object represents one shipping option.
@@ -7074,24 +7314,25 @@ class ShippingOption(JsonSerializable):
             self.prices.append(price)
         return self
 
-    def to_json(self):
-        price_list = []
-        for p in self.prices:
-            price_list.append(p.to_dict())
-        json_dict = json.dumps({'id': self.id, 'title': self.title, 'prices': price_list})
-        return json_dict
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'title': self.title,
+            'prices': [price.to_dict() for price in self.prices],
+        }
 
 
 class SuccessfulPayment(JsonDeserializable):
     """
     This object contains basic information about a successful payment.
+    If the buyer initiates a chargeback with the payment provider, the funds may be debited from your balance. Telegram does not control this process.
 
     Telegram documentation: https://core.telegram.org/bots/api#successfulpayment
 
-    :param currency: Three-letter ISO 4217 currency code
+    :param currency: Three-letter ISO 4217 currency code, or “XTR” for payments in Telegram Stars
     :type currency: :obj:`str`
 
-    :param total_amount: Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45 pass amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
+    :param total_amount: Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45, total_amount = 145. See the exp parameter in currencies.json; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
     :type total_amount: :obj:`int`
 
     :param invoice_payload: Bot specified invoice payload
@@ -7100,7 +7341,7 @@ class SuccessfulPayment(JsonDeserializable):
     :param subscription_expiration_date: Optional. Expiration date of the subscription, in Unix time; for recurring payments only
     :type subscription_expiration_date: :obj:`int`
 
-    :param is_recurring: Optional. True, if the payment is a recurring payment, false otherwise
+    :param is_recurring: Optional. True, if the payment is a recurring payment for a subscription
     :type is_recurring: :obj:`bool`
 
     :param is_first_recurring: Optional. True, if the payment is the first payment for a subscription
@@ -7143,7 +7384,6 @@ class SuccessfulPayment(JsonDeserializable):
         self.is_first_recurring: Optional[bool] = is_first_recurring
 
 
-# noinspection PyShadowingBuiltins
 class ShippingQuery(JsonDeserializable):
     """
     This object contains information about an incoming shipping query.
@@ -7180,7 +7420,6 @@ class ShippingQuery(JsonDeserializable):
         self.shipping_address: ShippingAddress = shipping_address
 
 
-# noinspection PyShadowingBuiltins
 class PreCheckoutQuery(JsonDeserializable):
     """
     This object contains information about an incoming pre-checkout query.
@@ -7193,10 +7432,10 @@ class PreCheckoutQuery(JsonDeserializable):
     :param from: User who sent the query
     :type from: :class:`telebot.types.User`
 
-    :param currency: Three-letter ISO 4217 currency code
+    :param currency: Three-letter ISO 4217 currency code, or “XTR” for payments in Telegram Stars
     :type currency: :obj:`str`
 
-    :param total_amount: Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45 pass amount = 145. See the exp parameter in currencies.json, it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
+    :param total_amount: Total price in the smallest units of the currency (integer, not float/double). For example, for a price of US$ 1.45, total_amount = 145. See the exp parameter in currencies.json; it shows the number of digits past the decimal point for each currency (2 for the majority of currencies).
     :type total_amount: :obj:`int`
 
     :param invoice_payload: Bot specified invoice payload
@@ -7298,7 +7537,6 @@ class StickerSet(JsonDeserializable):
         return False
 
 
-# noinspection PyShadowingBuiltins
 class Sticker(JsonDeserializable):
     """
     This object represents a sticker.
@@ -7335,7 +7573,7 @@ class Sticker(JsonDeserializable):
     :param set_name: Optional. Name of the sticker set to which the sticker belongs
     :type set_name: :obj:`str`
 
-    :param premium_animation: Optional. Premium animation for the sticker, if the sticker is premium
+    :param premium_animation: Optional. For premium regular stickers, premium animation for the sticker
     :type premium_animation: :class:`telebot.types.File`
 
     :param mask_position: Optional. For mask stickers, the position where the mask should be placed
@@ -7393,7 +7631,7 @@ class Sticker(JsonDeserializable):
         return self.thumbnail
 
 
-class MaskPosition(Dictionaryable, JsonDeserializable, JsonSerializable):
+class MaskPosition(JsonDeserializable, JsonSerializable):
     """
     This object describes the position on faces where a mask should be placed by default.
 
@@ -7402,7 +7640,7 @@ class MaskPosition(Dictionaryable, JsonDeserializable, JsonSerializable):
     :param point: The part of the face relative to which the mask should be placed. One of “forehead”, “eyes”, “mouth”, or “chin”.
     :type point: :obj:`str`
 
-    :param x_shift: Shift by X-axis measured in widths of the mask scaled to the face size, from left to right. For example, choosing -1.0 will place mask just to the left of the default mask position.
+    :param x_shift: Shift by X-axis measured in widths of the mask scaled to the face size, from left to right. For example, choosing -1.0 will place the mask just to the left of the default mask position.
     :type x_shift: :obj:`float` number
 
     :param y_shift: Shift by Y-axis measured in heights of the mask scaled to the face size, from top to bottom. For example, 1.0 will place the mask just below the default mask position.
@@ -7427,9 +7665,6 @@ class MaskPosition(Dictionaryable, JsonDeserializable, JsonSerializable):
         self.y_shift: float = y_shift
         self.scale: float = scale
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         return {'point': self.point, 'x_shift': self.x_shift, 'y_shift': self.y_shift, 'scale': self.scale}
 
@@ -7437,8 +7672,7 @@ class MaskPosition(Dictionaryable, JsonDeserializable, JsonSerializable):
 # InputMedia
 
 
-# noinspection PyShadowingBuiltins
-class InputMedia(Dictionaryable, JsonSerializable):
+class InputMedia(JsonSerializable):
     """
     This object represents the content of a media message to be sent. It should be one of
     InputMediaAnimation
@@ -7484,9 +7718,6 @@ class InputMedia(Dictionaryable, JsonSerializable):
         if self.__class__ is InputMedia:
             # Make InputMedia as ABC some time...
             log_deprecation_warning('The InputMedia class should not be instantiated directly. Use particular InputMediaXXX class instead')
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         json_dict = {'type': self.type}
@@ -7585,7 +7816,7 @@ class InputMediaVideo(InputMedia):
     :param media: File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name.
     :type media: :obj:`str` or :class:`telebot.types.InputFile`
 
-    :param thumbnail: Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>.
+    :param thumbnail: Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>.
     :type thumbnail: :class:`telebot.types.InputFile`
 
     :param cover: Optional. Cover for the video in the message. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name.
@@ -7673,7 +7904,7 @@ class InputMediaVideo(InputMedia):
             ret['show_caption_above_media'] = self.show_caption_above_media
         if self._cover_dic:
             ret['cover'] = self._cover_dic
-        if self.start_timestamp:
+        if self.start_timestamp is not None:
             ret['start_timestamp'] = self.start_timestamp
         return ret
 
@@ -7700,7 +7931,7 @@ class InputMediaAnimation(InputMedia):
     :param media: File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name
     :type media: :obj:`str` or :class:`telebot.types.InputFile`
 
-    :param thumbnail: Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>
+    :param thumbnail: Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>.
     :type thumbnail: :class:`telebot.types.InputFile`
 
     :param caption: Optional. Caption of the animation to be sent, 0-1024 characters after entities parsing
@@ -7776,7 +8007,7 @@ class InputMediaAudio(InputMedia):
     :param media: File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name
     :type media: :obj:`str` or :class:`telebot.types.InputFile`
 
-    :param thumbnail: Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>
+    :param thumbnail: Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>.
     :type thumbnail: :class:`telebot.types.InputFile`
 
     :param caption: Optional. Caption of the audio to be sent, 0-1024 characters after entities parsing
@@ -7838,7 +8069,7 @@ class InputMediaDocument(InputMedia):
     :param media: File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name
     :type media: :obj:`str` or :class:`telebot.types.InputFile`
 
-    :param thumbnail: Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>
+    :param thumbnail: Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>.
     :type thumbnail: :class:`telebot.types.InputFile`
 
     :param caption: Optional. Caption of the document to be sent, 0-1024 characters after entities parsing
@@ -8141,10 +8372,6 @@ class PollOption(JsonDeserializable):
         self.added_by_chat: Optional[Chat] = added_by_chat
         self.addition_date: Optional[int] = addition_date
         self.media: Optional[PollMedia] = media
-    # Converted in _convert_poll_options
-    # def to_json(self):
-    #     # send_poll Option is a simple string: https://core.telegram.org/bots/api#sendpoll
-    #     return json.dumps(self.text)
 
 
 class InputPollOption(JsonSerializable):
@@ -8177,9 +8404,6 @@ class InputPollOption(JsonSerializable):
         self.text_entities: Optional[List[MessageEntity]] = text_entities
         self.media: Optional[InputPollOptionMedia] = media
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         json_dict = {
             "text": self.text,
@@ -8193,7 +8417,6 @@ class InputPollOption(JsonSerializable):
         return json_dict
 
 
-# noinspection PyShadowingBuiltins
 class Poll(JsonDeserializable):
     """
     This object contains information about a poll.
@@ -8248,7 +8471,7 @@ class Poll(JsonDeserializable):
     :param question_entities: Optional. Special entities that appear in the question. Currently, only custom emoji entities are allowed in poll questions
     :type question_entities: :obj:`list` of :class:`telebot.types.MessageEntity`
 
-    :param allows_revoting: True, if the poll allows to change the chosen answer options
+    :param allows_revoting: True, if the poll allows changing the chosen answer options
     :type allows_revoting: :obj:`bool`
 
     :param members_only: True if voting is limited to users who have been members of the chat where the poll was originally sent for more than 24 hours
@@ -8353,7 +8576,7 @@ class Poll(JsonDeserializable):
         return self.id
 
 
-class PollAnswer(JsonSerializable, JsonDeserializable, Dictionaryable):
+class PollAnswer(JsonSerializable, JsonDeserializable):
     """
     This object represents an answer of a user in a non-anonymous poll.
 
@@ -8396,11 +8619,8 @@ class PollAnswer(JsonSerializable, JsonDeserializable, Dictionaryable):
         self.voter_chat: Optional[Chat] = voter_chat
 
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
-        # Left for backward compatibility, but with no support for voter_chat
+        # Deprecated. Left for backward compatibility, but with no support for voter_chat
         logger.warning("PollAnswer.to_dict is deprecated and will be removed in future versions.")
         json_dict = {
             "poll_id": self.poll_id,
@@ -8409,7 +8629,7 @@ class PollAnswer(JsonSerializable, JsonDeserializable, Dictionaryable):
         return json_dict
 
 
-class ChatLocation(JsonSerializable, JsonDeserializable, Dictionaryable):
+class ChatLocation(JsonSerializable, JsonDeserializable):
     """
     Represents a location to which a chat is connected.
 
@@ -8435,9 +8655,6 @@ class ChatLocation(JsonSerializable, JsonDeserializable, Dictionaryable):
         self.location: Location = location
         self.address: str = address
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         return {
             "location": self.location.to_dict(),
@@ -8445,17 +8662,17 @@ class ChatLocation(JsonSerializable, JsonDeserializable, Dictionaryable):
         }
 
 
-class ChatInviteLink(JsonSerializable, JsonDeserializable, Dictionaryable):
+class ChatInviteLink(JsonSerializable, JsonDeserializable):
     """
     Represents an invite link for a chat.
 
     Telegram documentation: https://core.telegram.org/bots/api#chatinvitelink
 
     :param subscription_price: Optional. The amount of Telegram Stars a user must pay initially and after each subsequent subscription period to be a member of the chat using the link
-    :type subscription_price: :obj:`typing.Any`
+    :type subscription_price: :obj:`int`
 
     :param subscription_period: Optional. The number of seconds the subscription will be active for before the next payment
-    :type subscription_period: :obj:`typing.Any`
+    :type subscription_period: :obj:`int`
 
     :param invite_link: The invite link. If the link was created by another chat administrator, then the second part of the link will be replaced with “…”.
     :type invite_link: :obj:`str`
@@ -8475,7 +8692,7 @@ class ChatInviteLink(JsonSerializable, JsonDeserializable, Dictionaryable):
     :param name: Optional. Invite link name
     :type name: :obj:`str`
 
-    :param expire_date: Optional. Point in time (Unix timestamp) when the link will expire or has been expired
+    :param expire_date: Optional. Point in time (Unix timestamp) when the link will expire or has expired
     :type expire_date: :obj:`int`
 
     :param member_limit: Optional. The maximum number of users that can be members of the chat simultaneously after joining the chat via this invite link; 1-99999
@@ -8514,9 +8731,6 @@ class ChatInviteLink(JsonSerializable, JsonDeserializable, Dictionaryable):
         self.subscription_period: Optional[int] = subscription_period
         self.subscription_price: Optional[int] = subscription_price
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         json_dict = {
             "invite_link": self.invite_link,
@@ -8529,8 +8743,12 @@ class ChatInviteLink(JsonSerializable, JsonDeserializable, Dictionaryable):
             json_dict["expire_date"] = self.expire_date
         if self.member_limit:
             json_dict["member_limit"] = self.member_limit
-        if self.pending_join_request_count:
+        if self.pending_join_request_count is not None:
             json_dict["pending_join_request_count"] = self.pending_join_request_count
+        if self.subscription_period is not None:
+            json_dict["subscription_period"] = self.subscription_period
+        if self.subscription_price is not None:
+            json_dict["subscription_price"] = self.subscription_price
         if self.name:
             json_dict["name"] = self.name
         return json_dict
@@ -8707,7 +8925,7 @@ class MessageAutoDeleteTimerChanged(JsonDeserializable):
         self.message_auto_delete_time: int = message_auto_delete_time
 
 
-class MenuButton(JsonDeserializable, JsonSerializable, Dictionaryable):
+class MenuButton(JsonDeserializable, JsonSerializable):
     """
     This object describes the bot's menu button in a private chat. It should be one of
         MenuButtonCommands
@@ -8731,20 +8949,10 @@ class MenuButton(JsonDeserializable, JsonSerializable, Dictionaryable):
         }
         return types[obj['type']](**obj)
 
-    def to_json(self):
-        """
-        :meta private:
-        """
-        raise NotImplementedError
-
     def to_dict(self):
-        """
-        :meta private:
-        """
-        raise NotImplementedError
+        return {'type': self.type}
 
 
-# noinspection PyUnusedLocal,PyShadowingBuiltins
 class MenuButtonCommands(MenuButton):
     """
     Represents a menu button, which opens the bot's list of commands.
@@ -8761,14 +8969,7 @@ class MenuButtonCommands(MenuButton):
     def __init__(self, **kwargs):
         self.type: str = "commands"
 
-    def to_dict(self):
-        return {'type': self.type}
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
-
-# noinspection PyUnusedLocal,PyShadowingBuiltins
 class MenuButtonWebApp(MenuButton):
     """
     Represents a menu button, which launches a Web App.
@@ -8796,11 +8997,7 @@ class MenuButtonWebApp(MenuButton):
     def to_dict(self):
         return {'type': self.type, 'text': self.text, 'web_app': self.web_app.to_dict()}
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
-
-# noinspection PyUnusedLocal,PyShadowingBuiltins
 class MenuButtonDefault(MenuButton):
     """
     Describes that no specific value for the menu button was set.
@@ -8816,14 +9013,8 @@ class MenuButtonDefault(MenuButton):
     def __init__(self, **kwargs):
         self.type: str = "default"
 
-    def to_dict(self):
-        return {'type': self.type}
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
-
-class ChatAdministratorRights(JsonDeserializable, JsonSerializable, Dictionaryable):
+class ChatAdministratorRights(JsonDeserializable, JsonSerializable):
     """
     Represents the rights of an administrator in a chat.
 
@@ -8880,7 +9071,7 @@ class ChatAdministratorRights(JsonDeserializable, JsonSerializable, Dictionaryab
     :param can_manage_direct_messages: Optional. True, if the administrator can manage direct messages of the channel and decline suggested posts; for channels only
     :type can_manage_direct_messages: :obj:`bool`
 
-    :param can_manage_tags: Optional. True, if the administrator can edit the tags of regular members; for groups and supergroups only. If omitted, defaults to the value of can_pin_messages
+    :param can_manage_tags: Optional. True, if the administrator can edit the tags of regular members; for groups and supergroups only
     :type can_manage_tags: :obj:`bool`
 
     :return: Instance of the class
@@ -8954,13 +9145,11 @@ class ChatAdministratorRights(JsonDeserializable, JsonSerializable, Dictionaryab
 
         return json_dict
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
 
 class InputFile:
     """
     A class to send files through Telegram Bot API.
+    Files are uploaded using multipart/form-data.
 
     You need to pass a file, which should be an instance of :class:`io.IOBase` or
     :class:`pathlib.Path`, or :obj:`str`.
@@ -9195,7 +9384,10 @@ class WriteAccessAllowed(JsonDeserializable):
     """
     This object represents a service message about a user allowing a bot to write
     messages after adding it to the attachment menu, launching a Web App from a link,
-    or accepting an explicit request from a Web App sent by the method requestWriteAccess.
+    or accepting an explicit request from a Web App sent by the method requestWriteAccess,
+    or about a user being invited to the private chat with the bot by the owner of the bot.
+
+    The bot can send messages to the invited users.
 
     Telegram documentation: https://core.telegram.org/bots/api#writeaccessallowed
 
@@ -9207,21 +9399,28 @@ class WriteAccessAllowed(JsonDeserializable):
 
     :param from_attachment_menu: Optional. True, if the access was granted when the bot was added to the attachment or side menu
     :type from_attachment_menu: :obj:`bool`
+
+    :param inviter: Optional. The owner of the bot, if the access was granted when the owner invited the user to the private chat with the bot. Bot owners can invite up to 10 users at once by pressing the link ``https://t.me/botinvite/<bot_username>``.
+    :type inviter: :class:`telebot.types.User`
     """
     @classmethod
     def de_json(cls, json_string):
         if json_string is None: return None
         obj = cls.check_json(json_string)
+        if 'inviter' in obj:
+            obj['inviter'] = User.de_json(obj['inviter'])
         return cls(**obj)
 
 
     def __init__(
         self, from_request: Optional[bool] = None,
         web_app_name: Optional[str] = None,
-        from_attachment_menu: Optional[bool] = None, **kwargs) -> None:
+        from_attachment_menu: Optional[bool] = None,
+        inviter: Optional[User] = None, **kwargs) -> None:
         self.web_app_name: Optional[str] = web_app_name
         self.from_request: Optional[bool] = from_request
         self.from_attachment_menu: Optional[bool] = from_attachment_menu
+        self.inviter: Optional[User] = inviter
 
 
 class ChatShared(JsonDeserializable):
@@ -9233,7 +9432,7 @@ class ChatShared(JsonDeserializable):
     :param request_id: Identifier of the request
     :type request_id: :obj:`int`
 
-    :param chat_id: Identifier of the shared chat. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type are safe for storing this identifier. The bot may not have access to the chat and could be unable to use this identifier, unless the chat is already known to the bot by some other means.
+    :param chat_id: Identifier of the shared chat. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier. The bot may not have access to the chat and could be unable to use this identifier, unless the chat is already known to the bot by some other means.
     :type chat_id: :obj:`int`
 
     :param title: Optional. Title of the chat, if the title was requested by the bot
@@ -9313,23 +9512,22 @@ class BotShortDescription(JsonDeserializable):
         self.short_description: str = short_description
 
 
-# noinspection PyShadowingBuiltins
-class InputSticker(Dictionaryable, JsonSerializable):
+class InputSticker(JsonSerializable):
     """
     This object describes a sticker to be added to a sticker set.
 
     Telegram documentation: https://core.telegram.org/bots/api#inputsticker
 
-    :param sticker: The added sticker. Pass a file_id as a String to send a file that already exists on the Telegram servers, pass an HTTP URL as a String for Telegram to get a file from the Internet, or upload a new one using multipart/form-data. Animated and video stickers can't be uploaded via HTTP URL.
+    :param sticker: The added sticker. Pass a file_id as a String to send a file that already exists on the Telegram servers, pass an HTTP URL as a String for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new file using multipart/form-data under <file_attach_name> name. Animated and video stickers can't be uploaded via HTTP URL.
     :type sticker: :obj:`str` or :obj:`telebot.types.InputFile`
 
-    :param emoji_list: One or more(up to 20) emoji(s) corresponding to the sticker
+    :param emoji_list: List of 1-20 emoji associated with the sticker
     :type emoji_list: :obj:`list` of :obj:`str`
 
     :param mask_position: Optional. Position where the mask should be placed on faces. For “mask” stickers only.
     :type mask_position: :class:`telebot.types.MaskPosition`
 
-    :param keywords: Optional. List of 0-20 search keywords for the sticker with total length of up to 64 characters. For “regular” and “custom_emoji” stickers only.
+    :param keywords: Optional. List of 0-20 search keywords for the sticker with a total length of up to 64 characters. For “regular” and “custom_emoji” stickers only.
     :type keywords: :obj:`list` of :obj:`str`
 
     :param format: 	Format of the added sticker, must be one of “static” for a .WEBP or .PNG image, “animated” for a .TGS animation, “video” for a WEBM video
@@ -9371,16 +9569,13 @@ class InputSticker(Dictionaryable, JsonSerializable):
 
         return json_dict
 
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict())
-
     def convert_input_sticker(self) -> Tuple[str, Optional[dict]]:
         if service_utils.is_string(self.sticker):
             return self.to_json(), None
         return self.to_json(), {self._sticker_name: self.sticker}
 
 
-class SwitchInlineQueryChosenChat(JsonDeserializable, Dictionaryable, JsonSerializable):
+class SwitchInlineQueryChosenChat(JsonDeserializable, JsonSerializable):
     """
     This object represents an inline button that switches the current user to inline mode in a chosen chat, with an optional default inline query.
 
@@ -9439,9 +9634,6 @@ class SwitchInlineQueryChosenChat(JsonDeserializable, Dictionaryable, JsonSerial
 
         return json_dict
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
 
 class BotName(JsonDeserializable):
     """
@@ -9466,7 +9658,7 @@ class BotName(JsonDeserializable):
         self.name: str = name
 
 
-class InlineQueryResultsButton(JsonSerializable, Dictionaryable):
+class InlineQueryResultsButton(JsonSerializable):
     """
     This object represents a button to be shown above inline query results. You must use exactly one of the optional fields.
 
@@ -9475,7 +9667,7 @@ class InlineQueryResultsButton(JsonSerializable, Dictionaryable):
     :param text: Label text on the button
     :type text: :obj:`str`
 
-    :param web_app: Optional. Description of the Web App that will be launched when the user presses the button. The Web App will be able to switch back to the inline mode using the method web_app_switch_inline_query inside the Web App.
+    :param web_app: Optional. Description of the Web App that will be launched when the user presses the button. The Web App will be able to switch back to the inline mode using the method switchInlineQuery inside the Web App.
     :type web_app: :class:`telebot.types.WebAppInfo`
 
     :param start_parameter: Optional. Deep-linking parameter for the /start message sent to the bot when a user presses the button. 1-64 characters, only A-Z, a-z, 0-9, _ and - are allowed.     Example: An inline bot that sends YouTube videos can ask the user to connect the bot to their YouTube account to adapt search results accordingly. To do this, it displays a 'Connect your YouTube account' button above the results, or even before showing any. The user presses the button, switches to a private chat with the bot and, in doing so, passes a start parameter that instructs the bot to return an OAuth link. Once done, the bot can offer a switch_inline button so that the user can easily return to the chat where they wanted to use the bot's inline capabilities.
@@ -9502,11 +9694,7 @@ class InlineQueryResultsButton(JsonSerializable, Dictionaryable):
 
         return json_dict
 
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict())
 
-
-# noinspection PyShadowingBuiltins
 class Story(JsonDeserializable):
     """
     This object represents a story.
@@ -9535,9 +9723,7 @@ class Story(JsonDeserializable):
         self.id: int = id
 
 
-# base class
-# noinspection PyShadowingBuiltins
-class ReactionType(JsonDeserializable, Dictionaryable, JsonSerializable):
+class ReactionType(JsonDeserializable, JsonSerializable):
     """
     This object describes the type of a reaction. Currently, it can be one of
         ReactionTypeEmoji
@@ -9581,9 +9767,6 @@ class ReactionType(JsonDeserializable, Dictionaryable, JsonSerializable):
         }
         return json_dict
 
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict())
-
 
 # noinspection PyUnresolvedReferences
 class ReactionTypeEmoji(ReactionType):
@@ -9612,7 +9795,7 @@ class ReactionTypeEmoji(ReactionType):
         return json_dict
 
 
-# noinspection PyUnresolvedReferences,PyUnusedLocal
+# noinspection PyUnresolvedReferences
 class ReactionTypeCustomEmoji(ReactionType):
     """
     The reaction is based on a custom emoji.
@@ -9755,7 +9938,6 @@ class MessageReactionCountUpdated(JsonDeserializable):
         self.reactions: List[ReactionCount] = reactions
 
 
-# noinspection PyShadowingBuiltins
 class ReactionCount(JsonDeserializable):
     """
     Represents a reaction added to a message along with the number of times it was added.
@@ -9816,7 +9998,7 @@ class ExternalReplyInfo(JsonDeserializable):
     :type live_photo: :class:`LivePhoto`
 
     :param paid_media: Optional. Message contains paid media; information about the paid media
-    :type paid_media: :class:`PaidMedia`
+    :type paid_media: :class:`PaidMediaInfo`
 
     :param photo: Optional. Message is a photo, available sizes of the photo
     :type photo: :obj:`list` of :class:`PhotoSize`
@@ -9972,7 +10154,7 @@ class ExternalReplyInfo(JsonDeserializable):
         self.widget: Optional[Widget] = widget
 
 
-# noinspection PyUnresolvedReferences,PyShadowingBuiltins
+# noinspection PyUnresolvedReferences
 class MessageOrigin(JsonDeserializable, ABC):
     """
     This object describes the origin of a message. It can be one of
@@ -10134,7 +10316,7 @@ class MessageOriginChannel(MessageOrigin):
         self.author_signature: Optional[str] = author_signature
 
 
-class LinkPreviewOptions(JsonDeserializable, Dictionaryable, JsonSerializable):
+class LinkPreviewOptions(JsonDeserializable, JsonSerializable):
     """
     Describes the options used for link preview generation.
 
@@ -10189,9 +10371,6 @@ class LinkPreviewOptions(JsonDeserializable, Dictionaryable, JsonSerializable):
             json_dict['show_above_text'] = self.show_above_text
         return json_dict
 
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict())
-
 
 class Giveaway(JsonDeserializable):
     """
@@ -10205,7 +10384,7 @@ class Giveaway(JsonDeserializable):
     :param winners_selection_date: Point in time (Unix timestamp) when winners of the giveaway will be selected
     :type winners_selection_date: :obj:`int`
 
-    :param winner_count: The number of users which are supposed to be selected as winners of the giveaway
+    :param winner_count: The number of users who are supposed to be selected as winners of the giveaway
     :type winner_count: :obj:`int`
 
     :param only_new_members: Optional. True, if only users who join the chats after the giveaway started should be eligible to win
@@ -10214,7 +10393,7 @@ class Giveaway(JsonDeserializable):
     :param has_public_winners: Optional. True, if the list of giveaway winners will be visible to everyone
     :type has_public_winners: :obj:`bool`
 
-    :param prize_description: Optional. Description of additional giveaway prize
+    :param prize_description: Optional. Description of an additional giveaway prize
     :type prize_description: :obj:`str`
 
     :param country_codes: Optional. A list of two-letter ISO 3166-1 alpha-2 country codes indicating the countries from which eligible users for the giveaway must come. If empty, then all users can participate in the giveaway. Users with a phone number that was bought on Fragment can always participate in giveaways.
@@ -10289,7 +10468,7 @@ class GiveawayWinners(JsonDeserializable):
     :param was_refunded: Optional. True, if the giveaway was canceled because the payment for it was refunded
     :type was_refunded: :obj:`bool`
 
-    :param prize_description: Optional. Description of additional giveaway prize
+    :param prize_description: Optional. Description of an additional giveaway prize
     :type prize_description: :obj:`str`
 
     :param prize_star_count: Optional. The number of Telegram Stars that were split between giveaway winners; for Telegram Star giveaways only
@@ -10421,7 +10600,7 @@ class GiveawayCreated(JsonDeserializable):
     Telegram documentation: https://core.telegram.org/bots/api#giveawaycreated
 
     :param prize_star_count: Optional. The number of Telegram Stars to be split between giveaway winners; for Telegram Star giveaways only
-    :type prize_star_count: :obj:`typing.Any`
+    :type prize_star_count: :obj:`int`
 
     :return: Instance of the class
     :rtype: :class:`GiveawayCreated`
@@ -10492,7 +10671,7 @@ class TextQuote(JsonDeserializable):
         return apply_html_entities(self.text, self.entities, getattr(self, "custom_subs", None))
 
 
-class ReplyParameters(JsonDeserializable, Dictionaryable, JsonSerializable):
+class ReplyParameters(JsonDeserializable, JsonSerializable):
     """
     Describes reply parameters for the message that is being sent.
 
@@ -10519,7 +10698,7 @@ class ReplyParameters(JsonDeserializable, Dictionaryable, JsonSerializable):
     :param quote_entities: Optional. A JSON-serialized list of special entities that appear in the quote. It can be specified instead of quote_parse_mode.
     :type quote_entities: :obj:`list` of :class:`MessageEntity`
 
-    :param quote_rich_texts: Optional. A JSON-serialized list of quoted parts of the rich message to be replied to. Must contain one element for each quoted text of the message in the order of their appearance. Each of the following is a separate quoted text: the text of a paragraph, a heading, a preformatted block, a footer, or a mathematical expression; the text and the credit of a block quotation or a pull quotation; the summary of a details block; the caption and each cell of a table; the text and the credit of a caption of a media block, a collage, a slideshow, or a map. Texts of blocks nested in lists, block quotations, details, collages, and slideshows are separate quoted texts too. The first and the last elements can contain only a part of the corresponding text; all other elements must contain the whole text. Formatting of the quoted parts must be kept, and rich texts must be nested in the same way as in the message received from the server. Mathematical expressions must be quoted entirely. Buttons in RichBlockButtons, anchors and dividers can't be quoted. Up to 32 quoted texts with total length up to 1024 characters can be specified. Only plain text, RichTextBold, RichTextItalic, RichTextUnderline, RichTextStrikethrough, RichTextSpoiler, RichTextSubscript, RichTextSuperscript, RichTextDateTime, RichTextCustomEmoji, RichTextMathematicalExpression, and arrays of them are kept in the quote; other rich text types are replaced with their text. If non-empty, then quote, quote_parse_mode and quote_entities are ignored.
+    :param quote_rich_texts: Optional. A JSON-serialized list of quoted parts of the rich message to be replied to. Must contain one element for each quoted text of the message in the order of their appearance. Each of the following is a separate quoted text: the text of a paragraph, a heading, a preformatted block, a footer, or a mathematical expression; the text and the credit of a block quotation or a pull quotation; the summary of a details block; the caption and each cell of a table; the text and the credit of a caption of a media block, a collage, a slideshow, or a map. Texts of blocks nested in lists, block quotations, details, collages, and slideshows are separate quoted texts too. The first and the last elements can contain only a part of the corresponding text; all other elements must contain the whole text. Formatting of the quoted parts must be kept, and rich texts must be nested in the same way as in the message received from the server. Mathematical expressions must be quoted entirely. Buttons in RichBlockButtons, anchors and dividers can't be quoted. Up to 32 quoted texts with a total length of up to 1024 characters can be specified. Only plain text, RichTextBold, RichTextItalic, RichTextUnderline, RichTextStrikethrough, RichTextSpoiler, RichTextSubscript, RichTextSuperscript, RichTextDateTime, RichTextCustomEmoji, RichTextMathematicalExpression, and arrays of them are kept in the quote; other rich text types are replaced with their text. If non-empty, then quote, quote_parse_mode and quote_entities are ignored.
     :type quote_rich_texts: :obj:`list` of :class:`RichText`
 
     :param quote_position: Optional. Position of the quote in the original message in UTF-16 code units. For quotes from rich messages, it is the position in the text formed by joining plain texts of all quotable texts of the message, separated by line feeds.
@@ -10567,9 +10746,9 @@ class ReplyParameters(JsonDeserializable, Dictionaryable, JsonSerializable):
             raise ValueError("Either 'message_id' or 'ephemeral_message_id' must be provided.")
 
     def to_dict(self) -> dict:
-        json_dict = {
-            'message_id': self.message_id
-        }
+        json_dict = {}
+        if self.message_id is not None:
+            json_dict['message_id'] = self.message_id
         if self.chat_id is not None:
             json_dict['chat_id'] = self.chat_id
         if self.allow_sending_without_reply is not None:
@@ -10591,9 +10770,6 @@ class ReplyParameters(JsonDeserializable, Dictionaryable, JsonSerializable):
         if self.ephemeral_message_id is not None:
             json_dict['ephemeral_message_id'] = self.ephemeral_message_id
         return json_dict
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict())
-
 
 class UsersShared(JsonDeserializable):
     """
@@ -10735,7 +10911,7 @@ class ChatBoostSourcePremium(ChatBoostSource):
     :param source: Source of the boost, always “premium”
     :type source: :obj:`str`
 
-    :param user: User who subscribed to Telegram Premium or gifted a subscription
+    :param user: User that boosted the chat
     :type user: :class:`User`
 
     :return: Instance of the class
@@ -10764,7 +10940,7 @@ class ChatBoostSourceGiftCode(ChatBoostSource):
     :param source: Source of the boost, always “gift_code”
     :type source: :obj:`str`
 
-    :param user: User for which the gift code was created
+    :param user: User for whom the gift code was created
     :type user: :class:`User`
 
     :return: Instance of the class
@@ -10978,7 +11154,6 @@ class ChatBoostAdded(JsonDeserializable):
         self.boost_count: int = boost_count
 
 
-# noinspection PyShadowingBuiltins
 class BusinessConnection(JsonDeserializable):
     """
     Describes the connection of the bot with a business account.
@@ -10991,7 +11166,7 @@ class BusinessConnection(JsonDeserializable):
     :param user: Business account user that created the business connection
     :type user: :class:`User`
 
-    :param user_chat_id: Identifier of a private chat with the user who created the business connection. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type are safe for storing this identifier.
+    :param user_chat_id: Identifier of a private chat with the user who created the business connection. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier.
     :type user_chat_id: :obj:`int`
 
     :param date: Date the connection was established in Unix time
@@ -11287,7 +11462,7 @@ class BackgroundFill(ABC, JsonDeserializable):
         return None
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class BackgroundFillSolid(BackgroundFill):
     """
     The background is filled using the selected color.
@@ -11315,7 +11490,7 @@ class BackgroundFillSolid(BackgroundFill):
         self.color: int = color
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class BackgroundFillGradient(BackgroundFill):
     """
     The background is a gradient fill.
@@ -11351,7 +11526,7 @@ class BackgroundFillGradient(BackgroundFill):
         self.rotation_angle: int = rotation_angle
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class BackgroundFillFreeformGradient(BackgroundFill):
     """
     The background is a freeform gradient that rotates after every message in the chat.
@@ -11408,7 +11583,7 @@ class BackgroundType(ABC, JsonDeserializable):
         return None
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class BackgroundTypeFill(BackgroundFill):
     """
     The background is automatically filled based on the selected colors.
@@ -11441,7 +11616,7 @@ class BackgroundTypeFill(BackgroundFill):
         self.dark_theme_dimming: int = dark_theme_dimming
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class BackgroundTypeWallpaper(BackgroundFill):
     """
     The background is a wallpaper in the JPEG format.
@@ -11483,7 +11658,7 @@ class BackgroundTypeWallpaper(BackgroundFill):
         self.is_moving: Optional[bool] = is_moving
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class BackgroundTypePattern(BackgroundFill):
     """
     The background is a .PNG or .TGV (gzipped subset of SVG with MIME type "application/x-tgwallpattern") pattern to be combined with the background fill chosen by the user.
@@ -11529,7 +11704,7 @@ class BackgroundTypePattern(BackgroundFill):
         self.is_moving: Optional[bool] = is_moving
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class BackgroundTypeChatTheme(BackgroundFill):
     """
     The background is taken directly from a built-in chat theme.
@@ -11557,7 +11732,7 @@ class BackgroundTypeChatTheme(BackgroundFill):
         self.theme_name: str = theme_name
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class ChatBackground(JsonDeserializable):
     """
     This object represents a chat background.
@@ -11612,7 +11787,7 @@ class RevenueWithdrawalState(JsonDeserializable):
         return None
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class RevenueWithdrawalStatePending(RevenueWithdrawalState):
     """
     The withdrawal is in progress.
@@ -11636,7 +11811,7 @@ class RevenueWithdrawalStatePending(RevenueWithdrawalState):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class RevenueWithdrawalStateSucceeded(RevenueWithdrawalState):
     """
     The withdrawal succeeded.
@@ -11668,7 +11843,7 @@ class RevenueWithdrawalStateSucceeded(RevenueWithdrawalState):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class RevenueWithdrawalStateFailed(RevenueWithdrawalState):
     """
     The withdrawal failed and the transaction was refunded.
@@ -11735,7 +11910,7 @@ class TransactionPartner(JsonDeserializable, ABC):
             raise ValueError(f"Unknown transaction partner type: {obj['type']}")
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class TransactionPartnerFragment(TransactionPartner):
     """
     Describes a withdrawal transaction with Fragment.
@@ -11766,7 +11941,7 @@ class TransactionPartnerFragment(TransactionPartner):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class TransactionPartnerTelegramApi(TransactionPartner):
     """
     Describes a transaction with payment for paid broadcasting.
@@ -11794,15 +11969,12 @@ class TransactionPartnerTelegramApi(TransactionPartner):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class TransactionPartnerUser(TransactionPartner):
     """
     Describes a transaction with a user.
 
     Telegram documentation: https://core.telegram.org/bots/api#transactionpartneruser
-
-    :param paid_media_payload: Paid Media Payload
-    :type paid_media_payload: :obj:`str`
 
     :param type: Type of the transaction partner, always “user”
     :type type: :obj:`str`
@@ -11813,19 +11985,22 @@ class TransactionPartnerUser(TransactionPartner):
     :param user: Information about the user
     :type user: :class:`User`
 
-    :param affiliate: Optional. Information about the affiliate that received a commission via this transaction
+    :param affiliate: Optional. Information about the affiliate that received a commission via this transaction. Can be available only for “invoice_payment” and “paid_media_payment” transactions.
     :type affiliate: :class:`AffiliateInfo`
 
-    :param invoice_payload: Optional, Bot-specified invoice payload
+    :param invoice_payload: Optional. Bot-specified invoice payload. Can be available only for “invoice_payment” transactions.
     :type invoice_payload: :obj:`str`
 
-    :param subscription_period: Optional. The duration of the paid subscription
+    :param subscription_period: Optional. The duration of the paid subscription. Can be available only for “invoice_payment” transactions.
     :type subscription_period: :obj:`int`
 
-    :param paid_media: Optional. Information about the paid media bought by the user
+    :param paid_media: Optional. Information about the paid media bought by the user, for “paid_media_payment” transactions only.
     :type paid_media: :obj:`list` of :class:`PaidMedia`
 
-    :param gift: Optional. The gift sent to the user by the bot
+    :param paid_media_payload: Optional. Bot-specified paid media payload. Can be available only for “paid_media_payment” transactions.
+    :type paid_media_payload: :obj:`str`
+
+    :param gift: Optional. The gift sent to the user by the bot, for “gift_purchase” transactions only.
     :type gift: :class:`Gift`
 
     :param premium_subscription_duration: Optional. Number of months the gifted Telegram Premium subscription will be active for; for “premium_purchase” transactions only
@@ -11837,7 +12012,7 @@ class TransactionPartnerUser(TransactionPartner):
 
     def __init__(self, type, user, affiliate=None, invoice_payload=None, paid_media: Optional[List[PaidMedia]] = None,
                     subscription_period=None, gift: Optional[Gift] = None, premium_subscription_duration: Optional[int] = None,
-                    transaction_type: Optional[str] = None, **kwargs):
+                    transaction_type: Optional[str] = None, paid_media_payload: Optional[str] = None, **kwargs):
         self.type: str = type
         self.user: User = user
         self.affiliate: Optional[AffiliateInfo] = affiliate
@@ -11847,6 +12022,7 @@ class TransactionPartnerUser(TransactionPartner):
         self.gift: Optional[Gift] = gift
         self.premium_subscription_duration: Optional[int] = premium_subscription_duration
         self.transaction_type: Optional[str] = transaction_type
+        self.paid_media_payload: Optional[str] = paid_media_payload
 
     @classmethod
     def de_json(cls, json_string):
@@ -11862,7 +12038,7 @@ class TransactionPartnerUser(TransactionPartner):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class TransactionPartnerTelegramAds(TransactionPartner):
     """
     Describes a withdrawal transaction to the Telegram Ads platform.
@@ -11886,7 +12062,7 @@ class TransactionPartnerTelegramAds(TransactionPartner):
         return obj
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class TransactionPartnerOther(TransactionPartner):
     """
     Describes a transaction with an unknown source or recipient.
@@ -11910,17 +12086,17 @@ class TransactionPartnerOther(TransactionPartner):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class StarTransaction(JsonDeserializable):
     """
     Describes a Telegram Star transaction. Note that if the buyer initiates a chargeback with the payment provider from whom they acquired Stars (e.g., Apple, Google) following this transaction, the refunded Stars will be deducted from the bot's balance. This is outside of Telegram's control.
 
     Telegram documentation: https://core.telegram.org/bots/api#startransaction
 
-    :param id: Unique identifier of the transaction. Coincides with the identifer of the original transaction for refund transactions. Coincides with SuccessfulPayment.telegram_payment_charge_id for successful incoming payments from users.
+    :param id: Unique identifier of the transaction. Coincides with the identifier of the original transaction for refund transactions. Coincides with SuccessfulPayment.telegram_payment_charge_id for successful incoming payments from users.
     :type id: :obj:`str`
 
-    :param amount: Number of Telegram Stars transferred by the transaction
+    :param amount: Integer amount of Telegram Stars transferred by the transaction
     :type amount: :obj:`int`
 
     :param nanostar_amount: Optional. The number of 1/1000000000 shares of Telegram Stars transferred by the transaction; from 0 to 999999999
@@ -12014,7 +12190,7 @@ class PaidMedia(JsonDeserializable, ABC):
             raise ValueError("Unknown type of PaidMedia: {0}".format(obj["type"]))
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class PaidMediaPreview(PaidMedia):
     """
     The paid media isn't available before the payment.
@@ -12051,7 +12227,7 @@ class PaidMediaPreview(PaidMedia):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class PaidMediaLivePhoto(PaidMedia):
     """
     The paid media is a live photo.
@@ -12080,7 +12256,7 @@ class PaidMediaLivePhoto(PaidMedia):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class PaidMediaPhoto(PaidMedia):
     """
     The paid media is a photo.
@@ -12111,7 +12287,7 @@ class PaidMediaPhoto(PaidMedia):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class PaidMediaVideo(PaidMedia):
     """
     The paid media is a video.
@@ -12168,8 +12344,8 @@ class PaidMediaInfo(JsonDeserializable):
         self.paid_media: List[PaidMedia] = paid_media
 
 
-# noinspection PyShadowingBuiltins
-class InputPaidMedia(Dictionaryable, JsonSerializable):
+# noinspection
+class InputPaidMedia(JsonSerializable):
     """
     This object describes the paid media to be sent. Currently, it can be one of
         InputPaidMediaLivePhoto
@@ -12196,9 +12372,6 @@ class InputPaidMedia(Dictionaryable, JsonSerializable):
         if self.__class__ is InputPaidMedia:
             # Make InputPaidMedia as ABC some time...
             log_deprecation_warning('The InputPaidMedia class should not be instantiated directly. Use particular InputPaidMediaXXX class instead')
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
@@ -12275,7 +12448,7 @@ class InputPaidMediaVideo(InputPaidMedia):
     :param media: File to send. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name.
     :type media: :obj:`str` or :class:`telebot.types.InputFile`
 
-    :param thumbnail: Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can be only uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>.
+    :param thumbnail: Optional. Thumbnail of the file sent; can be ignored if thumbnail generation for the file is supported server-side. The thumbnail should be in JPEG format and less than 200 kB in size. A thumbnail's width and height should not exceed 320. Ignored if the file is not uploaded using multipart/form-data. Thumbnails can't be reused and can only be uploaded as a new file, so you can pass “attach://<file_attach_name>” if the thumbnail was uploaded using multipart/form-data under <file_attach_name>.
     :type thumbnail: :class:`telebot.types.InputFile`
 
     :param cover: Optional. Cover for the video in the message. Pass a file_id to send a file that exists on the Telegram servers (recommended), pass an HTTP URL for Telegram to get a file from the Internet, or pass “attach://<file_attach_name>” to upload a new one using multipart/form-data under <file_attach_name> name.
@@ -12351,7 +12524,7 @@ class InputPaidMediaVideo(InputPaidMedia):
             data['supports_streaming'] = self.supports_streaming
         if self._cover_dic:
             data['cover'] = self._cover_dic
-        if self.start_timestamp:
+        if self.start_timestamp is not None:
             data['start_timestamp'] = self.start_timestamp
         return data
 
@@ -12440,9 +12613,6 @@ class CopyTextButton(JsonSerializable, JsonDeserializable):
     def __init__(self, text: str, **kwargs):
         self.text: str = text
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         data = {
             'text': self.text
@@ -12456,7 +12626,7 @@ class CopyTextButton(JsonSerializable, JsonDeserializable):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class PreparedInlineMessage(JsonDeserializable):
     """
     Describes an inline message to be sent by a user of a Mini App.
@@ -12484,7 +12654,7 @@ class PreparedInlineMessage(JsonDeserializable):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class Gift(JsonDeserializable):
     """
     This object represents a gift that can be sent by the bot.
@@ -12590,7 +12760,7 @@ class Gifts(JsonDeserializable):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class TransactionPartnerAffiliateProgram(TransactionPartner):
     """
     Describes the affiliate program that issued the affiliate commission received via this transaction.
@@ -12668,7 +12838,7 @@ class AffiliateInfo(JsonDeserializable):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class TransactionPartnerChat(TransactionPartner):
     """
     Describes a transaction with a chat.
@@ -12823,9 +12993,6 @@ class AcceptedGiftTypes(JsonDeserializable, JsonSerializable):
         self.premium_subscription: bool = premium_subscription
         self.gifts_from_channels: bool = gifts_from_channels
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         data = {
             'unlimited_gifts': self.unlimited_gifts,
@@ -12869,7 +13036,7 @@ class StarAmount(JsonDeserializable):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class OwnedGift(JsonDeserializable, ABC):
     """
     This object describes a gift received and owned by a user or a chat. Currently, it can be one of
@@ -12895,7 +13062,7 @@ class OwnedGift(JsonDeserializable, ABC):
             raise ValueError(f"Unknown gift type: {obj['type']}.")
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class OwnedGiftRegular(OwnedGift):
     """
     Describes a regular gift owned by a user or a chat.
@@ -12984,7 +13151,7 @@ class OwnedGiftRegular(OwnedGift):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class OwnedGiftUnique(OwnedGift):
     """
     Describes a unique gift received and owned by a user or a chat.
@@ -13241,7 +13408,7 @@ class EmojiType(JsonDeserializable, ABC):
             raise ValueError('Unknown type of EmojiType: {0}'.format(obj['type']))
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class EmojiTypeEmoji(EmojiType):
     """
     A regular emoji.
@@ -13268,7 +13435,7 @@ class EmojiTypeEmoji(EmojiType):
         self.emoji: str = emoji
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class EmojiTypeCustomEmoji(EmojiType):
     """
     A custom emoji.
@@ -13319,7 +13486,7 @@ class ChatShareTheme(JsonDeserializable, ABC):
             raise ValueError('Unknown type of ChatShareTheme: {0}'.format(obj['type']))
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class ChatShareThemeEmoji(ChatShareTheme):
     """
     The theme with emoji placed on a background.
@@ -13352,7 +13519,7 @@ class ChatShareThemeEmoji(ChatShareTheme):
         self.background_backdrop_id: Optional[int] = background_backdrop_id
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class ChatShareThemeUniqueGift(ChatShareTheme):
     """
     The theme based on a unique gift owned by the user or the chat.
@@ -13464,7 +13631,7 @@ class UniqueGift(JsonDeserializable):
     :param is_from_blockchain: Optional. True, if the gift is assigned from the TON blockchain and can't be resold or transferred in Telegram
     :type is_from_blockchain: :obj:`bool`
 
-    :param is_premium: Optional. True, if the original regular gift was exclusively purchaseable by Telegram Premium subscribers
+    :param is_premium: Optional. True, if the original regular gift was exclusively purchasable by Telegram Premium subscribers
     :type is_premium: :obj:`bool`
 
     :param is_burned: Optional. True, if the gift was used to craft another gift and isn't available anymore
@@ -13560,7 +13727,7 @@ class UniqueGiftSymbol(JsonDeserializable):
     :param sticker: The sticker that represents the unique gift
     :type sticker: :class:`Sticker`
 
-    :param rarity_per_mille: The number of unique gifts that receive this model for every 1000 gifts upgraded
+    :param rarity_per_mille: The number of unique gifts that receive this symbol for every 1000 gifts upgraded
     :type rarity_per_mille: :obj:`int`
 
     :return: Instance of the class
@@ -13645,7 +13812,7 @@ class UniqueGiftBackdrop(JsonDeserializable):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class InputStoryContent(JsonSerializable, ABC):
     """
     This object describes the content of a story to post. Currently, it can be one of
@@ -13678,9 +13845,6 @@ class InputStoryContentPhoto(InputStoryContent):
         self.photo: InputFile = photo
         self._photo_name = service_utils.generate_random_token()
         self._photo_dic = "attach://{}".format(self._photo_name)
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
@@ -13728,9 +13892,6 @@ class InputStoryContentVideo(InputStoryContent):
         self.duration: Optional[float] = duration
         self.cover_frame_timestamp: Optional[float] = cover_frame_timestamp
         self.is_animation: Optional[bool] = is_animation
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
@@ -13791,9 +13952,6 @@ class AreaPosition(JsonDeserializable, JsonSerializable):
         self.rotation_angle: float = rotation_angle
         self.corner_radius_percentage: float = corner_radius_percentage
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         data = {
             'x_percentage': self.x_percentage,
@@ -13846,9 +14004,6 @@ class LocationAddress(JsonSerializable):
         self.city: Optional[str] = city
         self.street: Optional[str] = street
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         data = {
             'country_code': self.country_code
@@ -13862,7 +14017,7 @@ class LocationAddress(JsonSerializable):
         return data
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class StoryAreaType(JsonSerializable, ABC):
     """
     Describes the type of a clickable area on a story. Currently, it can be one of
@@ -13909,9 +14064,6 @@ class StoryAreaTypeLocation(StoryAreaType):
         self.longitude: float = longitude
         self.address: Optional[LocationAddress] = address
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         data = {
             'type': self.type,
@@ -13938,7 +14090,7 @@ class StoryAreaTypeSuggestedReaction(StoryAreaType):
     :param is_dark: Optional. Pass True if the reaction area has a dark background
     :type is_dark: :obj:`bool`
 
-    :param is_flipped: Optional. Pass True if reaction area corner is flipped
+    :param is_flipped: Optional. Pass True if the reaction area corner is flipped
     :type is_flipped: :obj:`bool`
 
     :return: Instance of the class
@@ -13950,9 +14102,6 @@ class StoryAreaTypeSuggestedReaction(StoryAreaType):
         self.reaction_type: ReactionType = reaction_type
         self.is_dark: Optional[bool] = is_dark
         self.is_flipped: Optional[bool] = is_flipped
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
@@ -13985,9 +14134,6 @@ class StoryAreaTypeLink(StoryAreaType):
         super().__init__(type="link")
         self.url: str = url
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         data = {
             'type': self.type,
@@ -14005,7 +14151,7 @@ class StoryAreaTypeWeather(StoryAreaType):
     :param type: Type of the area, always “weather”
     :type type: :obj:`str`
 
-    :param temperature: Temperature, in degree Celsius
+    :param temperature: Temperature, in degrees Celsius
     :type temperature: :obj:`float`
 
     :param emoji: Emoji representing the weather
@@ -14022,9 +14168,6 @@ class StoryAreaTypeWeather(StoryAreaType):
         self.temperature: float = temperature
         self.emoji: str = emoji
         self.background_color: int = background_color
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
@@ -14055,9 +14198,6 @@ class StoryAreaTypeUniqueGift(StoryAreaType):
         super().__init__(type="unique_gift")
         self.name: str = name
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         data = {
             'type': self.type,
@@ -14067,7 +14207,7 @@ class StoryAreaTypeUniqueGift(StoryAreaType):
         return data
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class StoryArea(JsonSerializable):
     """
     Describes a clickable area on a story media.
@@ -14086,9 +14226,6 @@ class StoryArea(JsonSerializable):
     def __init__(self, position: AreaPosition, type: StoryAreaType, **kwargs):
         self.position: AreaPosition = position
         self.type: StoryAreaType = type
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
@@ -14297,9 +14434,6 @@ class InputProfilePhotoStatic(InputProfilePhoto):
         self._photo_name = service_utils.generate_random_token()
         self._photo_dic = "attach://{}".format(self._photo_name)
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         data = {
             'type': self.type,
@@ -14337,9 +14471,6 @@ class InputProfilePhotoAnimated(InputProfilePhoto):
         self._animation_dic = "attach://{}".format(self._animation_name)
         self.main_frame_timestamp: Optional[float] = main_frame_timestamp
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-
     def to_dict(self):
         data = {
             'type': self.type,
@@ -14353,7 +14484,7 @@ class InputProfilePhotoAnimated(InputProfilePhoto):
         return self.to_json(), {self._animation_name: self.animation}
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class ChecklistTask(JsonDeserializable):
     """
     Describes a task in a checklist.
@@ -14449,7 +14580,7 @@ class Checklist(JsonDeserializable):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class InputChecklistTask(JsonSerializable):
     """
     Describes a task to add to a checklist.
@@ -14477,9 +14608,6 @@ class InputChecklistTask(JsonSerializable):
         self.text: str = text
         self.parse_mode: Optional[str] = parse_mode
         self.text_entities: Optional[List[MessageEntity]] = text_entities
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
@@ -14531,9 +14659,6 @@ class InputChecklist(JsonSerializable):
         self.title_entities: Optional[List[MessageEntity]] = title_entities
         self.others_can_add_tasks: Optional[bool] = others_can_add_tasks
         self.others_can_mark_tasks_as_done: Optional[bool] = others_can_mark_tasks_as_done
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     def to_dict(self):
         data = {
@@ -14691,7 +14816,7 @@ class DirectMessagesTopic(JsonDeserializable):
 
     Telegram documentation: https://core.telegram.org/bots/api#directmessagestopic
 
-    :param topic_id: Unique identifier of the topic. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type are safe for storing this identifier.
+    :param topic_id: Unique identifier of the topic. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a 64-bit integer or double-precision float type is safe for storing this identifier.
     :type topic_id: :obj:`int`
 
     :param user: Optional. Information about the user that created the topic. Currently, it is always present
@@ -14732,9 +14857,6 @@ class SuggestedPostPrice(JsonSerializable, JsonDeserializable):
         self.currency: str = currency
         self.amount: int = amount
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-    
     def to_dict(self):
         data = {
             'currency': self.currency,
@@ -14758,7 +14880,7 @@ class SuggestedPostParameters(JsonSerializable):
     :param price: Optional. Proposed price for the post. If the field is omitted, then the post is unpaid.
     :type price: :class:`SuggestedPostPrice`
 
-    :param send_date: Optional. Proposed send date of the post. If specified, then the date must be between 300 second and 2678400 seconds (30 days) in the future. If the field is omitted, then the post can be published at any time within 30 days at the sole discretion of the user who approves it.
+    :param send_date: Optional. Proposed send date of the post. If specified, then the date must be between 300 seconds and 2678400 seconds (30 days) in the future. If the field is omitted, then the post can be published at any time within 30 days at the sole discretion of the user who approves it.
     :type send_date: :obj:`int`
 
     :return: Instance of the class
@@ -14767,9 +14889,6 @@ class SuggestedPostParameters(JsonSerializable):
     def __init__(self, price: Optional[SuggestedPostPrice] = None, send_date: Optional[int] = None, **kwargs):
         self.price: Optional[SuggestedPostPrice] = price
         self.send_date: Optional[int] = send_date
-    
-    def to_json(self):
-        return json.dumps(self.to_dict())
     
     def to_dict(self):
         data = {}
@@ -15012,7 +15131,7 @@ class UserRating(JsonDeserializable):
 
     Telegram documentation: https://core.telegram.org/bots/api#userrating
 
-    :param level: Current level of the user, indicating their reliability when purchasing digital goods and services. A higher level suggests a more trustworthy customer; a negative level is likely reason for concern.
+    :param level: Current level of the user, indicating their reliability when purchasing digital goods and services. A higher level suggests a more trustworthy customer; a negative level is likely a reason for concern.
     :type level: :obj:`int`
 
     :param rating: Numerical value of the user's rating; the higher the rating, the better
@@ -15109,7 +15228,7 @@ class VideoQuality(JsonDeserializable):
     :param codec: Codec that was used to encode the video, for example, “h264”, “h265”, or “av01”
     :type codec: :obj:`str`
 
-    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.
+    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.
     :type file_size: :obj:`int`
 
     :return: Instance of the class
@@ -15173,7 +15292,7 @@ class KeyboardButtonRequestManagedBot(JsonSerializable):
     :param suggested_name: Optional. Suggested name for the bot
     :type suggested_name: :obj:`str`
 
-    :param suggested_username: Optional. Suggested username for the bot. The username must end with “bot”. If the user creating the bot has a Telegram Premium subscription, then the username can also end with “agent”, “ai”, “app”, “game”, or “gay”; in this case, the username will be assigned to the bot as a secondary username, and a regular username ending with “bot” will be assigned to the bot automatically. Users with a Telegram Premium subscription can assign such secondary usernames to up to 2 owned bots.
+    :param suggested_username: Optional. Suggested username for the bot. The username must end with “bot”. If the user creating the bot has a Telegram Premium subscription, then the username can also end with “agent”, “ai”, “app”, “game”, or “gay”; in this case, the username will be assigned to the bot as a secondary username, and a regular username ending with “bot” will be assigned to the bot automatically.
     :type suggested_username: :obj:`str`
 
     :return: Instance of the class
@@ -15187,9 +15306,6 @@ class KeyboardButtonRequestManagedBot(JsonSerializable):
         self.suggested_name: Optional[str] = suggested_name
         self.suggested_username: Optional[str] = suggested_username
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-    
     def to_dict(self):
         data = {
             'request_id': self.request_id
@@ -15233,7 +15349,7 @@ class ManagedBotUpdated(JsonDeserializable):
     :param user: User that created the bot
     :type user: :class:`User`
 
-    :param bot: Information about the bot. Token of the bot can be fetched using the method getManagedBotToken.
+    :param bot: Information about the bot. The token of the bot can be fetched using the method getManagedBotToken.
     :type bot: :class:`User`
 
     :return: Instance of the class
@@ -15253,7 +15369,7 @@ class ManagedBotUpdated(JsonDeserializable):
         return cls(**obj)
 
 
-# noinspection PyShadowingBuiltins
+# noinspection
 class PreparedKeyboardButton(JsonDeserializable):
     """
     Describes a keyboard button to be used by a user of a Mini App.
@@ -15496,9 +15612,6 @@ class InputMediaLink(InputMedia):
         super().__init__(type='link', **kwargs)
         self.url: str = url
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
-    
     def to_dict(self):
         data = super().to_dict()
         data['url'] = self.url
@@ -15542,7 +15655,7 @@ class LivePhoto(JsonDeserializable):
     :param mime_type: Optional. MIME type of the file as defined by the sender
     :type mime_type: :obj:`str`
 
-    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this value.
+    :param file_size: Optional. File size in bytes. It can be bigger than 2^31 and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this value.
     :type file_size: :obj:`int`
 
     :return: Instance of the class
@@ -16561,7 +16674,7 @@ class RichTextAnchorLink(RichText):
     :param text: The link text
     :type text: :class:`RichText`
 
-    :param anchor_name: The name of the anchor. If the name is empty, then the link brings back to the top of the message.
+    :param anchor_name: The name of the anchor. If the name is empty, then the link brings the user back to the top of the message.
     :type anchor_name: :obj:`str`
 
     :return: Instance of the class
@@ -16992,7 +17105,9 @@ class RichBlockFooter(RichBlock):
 
     Telegram documentation: https://core.telegram.org/bots/api#richblockfooter
 
-    :param type: Type of the block, always “footer” 
+    :param type: Type of the block, always “footer”
+    :type type: :obj:`str`
+
     :param text: Text of the block
     :type text: :class:`RichText`
 
@@ -17335,7 +17450,7 @@ class RichBlockMap(RichBlock):
     :param location: Location of the center of the map
     :type location: :class:`Location`
 
-    :param zoom: Map zoom level; 13-20
+    :param zoom: Map zoom level
     :type zoom: :obj:`int`
 
     :param width: Expected width of the map
@@ -17551,7 +17666,7 @@ class RichBlockThinking(RichBlock):
     :param type: Type of the block, always “thinking”
     :type type: :obj:`str`
 
-    :param text: Text of the block. See https://t.me/addemoji/AIActions for examples of custom emoji, which are recommended for usage in the block.
+    :param text: Text of the block. See https://t.me/addemoji/AIActions for examples of custom emoji that are recommended for usage in the block.
     :type text: :class:`RichText`
 
     :return: Instance of the class
@@ -17596,20 +17711,20 @@ class RichMessage(JsonDeserializable):
         return cls(**obj)
 
 
-class InputRichMessage(Dictionaryable):
+class InputRichMessage(JsonSerializable):
     """
-    This object represents a rich message to be sent. Exactly one of the fields html or markdown must be used.
+    This object represents a rich message to be sent. Telegram requires exactly one of the fields html, markdown, or blocks.
 
     :param blocks: Optional. Content of the rich message to send described as a list of blocks
     :type blocks: :obj:`list` of :class:`InputRichBlock`
 
-    :param html: Optional. Content of the rich message to send described using HTML formatting. See rich message formatting options for more details.
+    :param html: Optional. Content of the rich message to send described using HTML formatting. See rich message formatting options for more details. Use the media field to specify the media used in the message.
     :type html: :obj:`str`
 
-    :param markdown: Optional. Content of the rich message to send described using Markdown formatting. See rich message formatting options for more details.
+    :param markdown: Optional. Content of the rich message to send described using Markdown formatting. See rich message formatting options for more details. Use the media field to specify the media used in the message.
     :type markdown: :obj:`str`
 
-    :param media: Optional. List of media that are specified in the markdown or html fields using tg://photo?id=, tg://video?id=, and tg://audio?id= links
+    :param media: Optional. List of media that are specified in the markdown or html fields using tg://photo?id=, tg://video?id=, tg://document?id=, and tg://audio?id= links
     :type media: :obj:`list` of :class:`InputRichMessageMedia`
 
     :param is_rtl: Optional. Pass True if the rich message must be shown right-to-left
@@ -17645,9 +17760,6 @@ class InputRichMessage(Dictionaryable):
         if self.blocks is not None:
             data['blocks'] = [b.to_dict() for b in self.blocks]
         return data
-    
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict())
     
     def convert_input_rich_message(self):
         """
@@ -17738,24 +17850,24 @@ class InputMediaVoiceNote(InputMedia):
 
 
 # noinspection shadowing-builtins
-class InputRichMessageMedia(Dictionaryable, JsonSerializable):
+class InputRichMessageMedia(JsonSerializable):
     """
     This object represents a media element embedded in an outgoing rich message.
 
     Telegram documentation: https://core.telegram.org/bots/api#inputrichmessagemedia
 
-    :param id: Unique identifier of the media used in a tg://photo?id=, tg://video?id=, or tg://audio?id= link. 1-64 characters, only A-Z, a-z, 0-9, _ and - are allowed.
+    :param id: Unique identifier of the media used in a tg://photo?id=, tg://video?id=, tg://document?id=, or tg://audio?id= link. 1-64 characters, only A-Z, a-z, 0-9, _ and - are allowed.
     :type id: :obj:`str`
 
     :param media: The media to be sent. Everything except the media itself and its properties is ignored.
-    :type media: :obj:`InputMediaAnimation` or :obj:`InputMediaAudio` or :obj:`InputMediaPhoto` or :obj:`InputMediaVideo` or :obj:`InputMediaVoiceNote`
+    :type media: :obj:`InputMediaAnimation` or :obj:`InputMediaAudio` or :obj:`InputMediaDocument` or :obj:`InputMediaPhoto` or :obj:`InputMediaVideo` or :obj:`InputMediaVoiceNote`
 
     :return: Instance of the class
     :rtype: :class:`InputRichMessageMedia`
     """
-    def __init__(self, id: str, media: Union[InputMediaAnimation, InputMediaAudio, InputMediaPhoto, InputMediaVideo, InputMediaVoiceNote], **kwargs):
+    def __init__(self, id: str, media: Union[InputMediaAnimation, InputMediaAudio, InputMediaDocument, InputMediaPhoto, InputMediaVideo, InputMediaVoiceNote], **kwargs):
         self.id: str = id
-        self.media: Union[InputMediaAnimation, InputMediaAudio, InputMediaPhoto, InputMediaVideo, InputMediaVoiceNote] = media
+        self.media: Union[InputMediaAnimation, InputMediaAudio, InputMediaDocument, InputMediaPhoto, InputMediaVideo, InputMediaVoiceNote] = media
 
     def to_dict(self) -> dict:
         data = {
@@ -17764,12 +17876,9 @@ class InputRichMessageMedia(Dictionaryable, JsonSerializable):
         }
         return data
 
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict())
-
 
 # noinspection shadowing-builtins
-class InputRichBlockListItem(Dictionaryable, JsonSerializable):
+class InputRichBlockListItem(JsonSerializable):
     """
     An item of a list to be sent.
 
@@ -17815,12 +17924,9 @@ class InputRichBlockListItem(Dictionaryable, JsonSerializable):
             data['type'] = self.type
         return data
     
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict())
-
 
 # noinspection shadowing-builtins
-class InputRichBlock(Dictionaryable, JsonSerializable):
+class InputRichBlock(JsonSerializable):
     """
     This object represents a block in a rich formatted message to be sent.
     Currently, it can be any of the following types:
@@ -17857,9 +17963,6 @@ class InputRichBlock(Dictionaryable, JsonSerializable):
     def __init__(self, type: str, **kwargs):
         self.type: str = type
 
-    def to_json(self) -> str:
-        return json.dumps(self.to_dict())
-    
     def to_dict(self) -> dict:
         return {
             'type': self.type
@@ -18303,13 +18406,13 @@ class InputRichBlockMap(InputRichBlock):
     :param location: Location of the center of the map
     :type location: :class:`Location`
 
-    :param zoom: Map zoom level; 0-24
+    :param zoom: Optional. Map zoom level; 0-24
     :type zoom: :obj:`int`
 
-    :param width: Map width; 0-10000
+    :param width: Optional. Map width; 0-10000
     :type width: :obj:`int`
 
-    :param height: Map height; 0-10000
+    :param height: Optional. Map height; 0-10000
     :type height: :obj:`int`
 
     :param caption: Optional. Caption of the block
@@ -18321,25 +18424,28 @@ class InputRichBlockMap(InputRichBlock):
     def __init__(
         self,
         location: Location,
-        zoom: int,
-        width: int,
-        height: int,
+        zoom: Optional[int] = None,
+        width: Optional[int] = None,
+        height: Optional[int] = None,
         caption: Optional[RichBlockCaption] = None,
         **kwargs
     ):
         super().__init__(type='map', **kwargs)
         self.location: Location = location
-        self.zoom: int = zoom
-        self.width: int = width
-        self.height: int = height
+        self.zoom: Optional[int] = zoom
+        self.width: Optional[int] = width
+        self.height: Optional[int] = height
         self.caption: Optional[RichBlockCaption] = caption
 
     def to_dict(self) -> dict:
         data = super().to_dict()
         data['location'] = self.location.to_dict()
-        data['zoom'] = self.zoom
-        data['width'] = self.width
-        data['height'] = self.height
+        if self.zoom is not None:
+            data['zoom'] = self.zoom
+        if self.width is not None:
+            data['width'] = self.width
+        if self.height is not None:
+            data['height'] = self.height
         if self.caption is not None:
             data['caption'] = self.caption.to_dict()
         return data
@@ -18525,7 +18631,7 @@ class InputRichBlockThinking(InputRichBlock):
         return data
 
 
-class DisabledButton(Dictionaryable, JsonSerializable, JsonDeserializable):
+class DisabledButton(JsonSerializable, JsonDeserializable):
     """
     This object represents a disabled button which does nothing. Currently holds no information.
 
@@ -18542,13 +18648,10 @@ class DisabledButton(Dictionaryable, JsonSerializable, JsonDeserializable):
     def to_dict(self):
         return {}
 
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
-
-class EphemeralMessageParameters(Dictionaryable, JsonSerializable):
+class EphemeralMessageParameters(JsonSerializable):
     """
-    Describes the parameters of an ephemeral message.
+    Describes the parameters of an ephemeral message to be sent.
 
     Telegram documentation: https://core.telegram.org/bots/api#ephemeralmessageparameters
 
@@ -18579,9 +18682,6 @@ class EphemeralMessageParameters(Dictionaryable, JsonSerializable):
         if self.replace_callback_query_message is not None:
             data['replace_callback_query_message'] = self.replace_callback_query_message
         return data
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
 
 class MessageGenerationStopped(JsonDeserializable):
@@ -18615,7 +18715,7 @@ class MessageGenerationStopped(JsonDeserializable):
         return cls(**obj)
 
 
-class RichMessageButton(Dictionaryable, JsonSerializable, JsonDeserializable):
+class RichMessageButton(JsonSerializable, JsonDeserializable):
     """
     This object represents a button in a RichMessage. Exactly one of the fields other than text and style must be used to specify the type of the button.
 
@@ -18699,9 +18799,6 @@ class RichMessageButton(Dictionaryable, JsonSerializable, JsonDeserializable):
         if self.disabled is not None:
             data['disabled'] = self.disabled.to_dict()
         return data
-
-    def to_json(self):
-        return json.dumps(self.to_dict())
 
     @classmethod
     def de_json(cls, json_string):
@@ -18815,6 +18912,34 @@ class InputRichBlockButtons(InputRichBlock):
         return data
 
 
+def _normalize_expandable_quotation_blocks(blocks, text, block_type, paragraph_type):
+    if text is not None:
+        log_deprecation_warning('The parameter "text" is deprecated. Use "blocks" instead.')
+    using_deprecated_text = blocks is None and text is not None
+    if blocks is None:
+        blocks = text if using_deprecated_text else []
+    single_value = not isinstance(blocks, list)
+    if single_value:
+        blocks = [blocks]
+
+    if not using_deprecated_text and all(isinstance(block, block_type) for block in blocks):
+        return list(blocks)
+
+    def is_rich_text(value):
+        if isinstance(value, list):
+            return all(is_rich_text(item) for item in value)
+        return isinstance(value, (str, RichText))
+
+    if not is_rich_text(blocks):
+        raise TypeError(f'blocks must be a list of {block_type.__name__} objects or a legacy RichText value.')
+
+    if not using_deprecated_text:
+        log_deprecation_warning(
+            f'Passing text to an expandable block quotation is deprecated. Use List[{block_type.__name__}] instead.'
+        )
+    return [paragraph_type(blocks[0] if single_value else blocks)]
+
+
 class RichBlockExpandableBlockQuotation(RichBlock):
     """
     A block quotation, corresponding to the HTML tag <blockquote> with custom attribute "expandable".
@@ -18824,18 +18949,24 @@ class RichBlockExpandableBlockQuotation(RichBlock):
     :param type: Type of the block, always “expandable_blockquote”
     :type type: :obj:`str`
 
-    :param text: Content of the block
-    :type text: :class:`telebot.types.RichText`
+    :param blocks: Content of the block
+    :type blocks: :obj:`list` of :class:`telebot.types.RichBlock`
 
     :param credit: Optional. Credit of the block
     :type credit: :class:`telebot.types.RichText`
 
+    :param text: Deprecated. Use blocks instead.
+    :type text: :class:`telebot.types.RichText`
+
     :return: Instance of the class
     :rtype: :class:`telebot.types.RichBlockExpandableBlockQuotation`
     """
-    def __init__(self, text: RichText, credit: Optional[RichText] = None, **kwargs):
+    def __init__(self, blocks: Optional[List[RichBlock]] = None,
+                 credit: Optional[RichText] = None, *, text: Optional[RichText] = None, **kwargs):
         super().__init__(type='expandable_blockquote', **kwargs)
-        self.text: RichText = text
+        self.blocks: List[RichBlock] = _normalize_expandable_quotation_blocks(
+            blocks, text, RichBlock, RichBlockParagraph,
+        )
         self.credit: Optional[RichText] = credit
 
     @classmethod
@@ -18843,8 +18974,9 @@ class RichBlockExpandableBlockQuotation(RichBlock):
         if json_string is None:
             return None
         obj = cls.check_json(json_string)
-        obj['text'] = RichText.de_json(obj['text'])
-        obj['credit'] = RichText.de_json(obj['credit']) if obj.get('credit') else None
+        obj['blocks'] = [RichBlock.de_json(block) for block in obj['blocks']]
+        if 'credit' in obj:
+            obj['credit'] = RichText.de_json(obj['credit'])
         return cls(**obj)
 
 
@@ -18857,23 +18989,29 @@ class InputRichBlockExpandableBlockQuotation(InputRichBlock):
     :param type: Type of the block, always “expandable_blockquote”
     :type type: :obj:`str`
 
-    :param text: Content of the block
-    :type text: :class:`telebot.types.RichText`
+    :param blocks: Content of the block
+    :type blocks: :obj:`list` of :class:`telebot.types.InputRichBlock`
 
     :param credit: Optional. Credit of the block
     :type credit: :class:`telebot.types.RichText`
 
+    :param text: Deprecated. Use blocks instead.
+    :type text: :class:`telebot.types.RichText`
+
     :return: Instance of the class
     :rtype: :class:`telebot.types.InputRichBlockExpandableBlockQuotation`
     """
-    def __init__(self, text: RichText, credit: Optional[RichText] = None, **kwargs):
+    def __init__(self, blocks: Optional[List[InputRichBlock]] = None,
+                 credit: Optional[RichText] = None, *, text: Optional[RichText] = None, **kwargs):
         super().__init__(type='expandable_blockquote', **kwargs)
-        self.text: RichText = text
+        self.blocks: List[InputRichBlock] = _normalize_expandable_quotation_blocks(
+            blocks, text, InputRichBlock, InputRichBlockParagraph,
+        )
         self.credit: Optional[RichText] = credit
 
     def to_dict(self):
         data = super().to_dict()
-        data['text'] = RichText.richtext_to_dict(self.text)
+        data['blocks'] = [block.to_dict() for block in self.blocks]
         if self.credit is not None:
             data['credit'] = RichText.richtext_to_dict(self.credit)
         return data
@@ -18949,7 +19087,7 @@ class Community(JsonDeserializable):
 
     Telegram documentation: https://core.telegram.org/bots/api#community
 
-    :param id: Unique identifier for this community. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type are safe for storing this identifier.
+    :param id: Unique identifier for this community. This number may have more than 32 significant bits and some programming languages may have difficulty/silent defects in interpreting it. But it has at most 52 significant bits, so a signed 64-bit integer or double-precision float type is safe for storing this identifier.
     :type id: :obj:`int`
 
     :param name: Name of the community
@@ -18971,11 +19109,11 @@ class Community(JsonDeserializable):
 
 class CommunityChatAdded(JsonDeserializable):
     """
-    Describes a service message about a chat being added to a community.
+    Describes a service message about a chat or a bot being added to a community.
 
     Telegram documentation: https://core.telegram.org/bots/api#communitychatadded
 
-    :param community: The new community to which the chat belongs
+    :param community: The new community to which the chat or the bot belongs
     :type community: :class:`Community`
 
     :return: Instance of the class
@@ -18994,7 +19132,7 @@ class CommunityChatAdded(JsonDeserializable):
 
 class CommunityChatRemoved(JsonDeserializable):
     """
-    Describes a service message about a chat being removed from a community. Currently holds no information
+    Describes a service message about a chat or a bot being removed from a community. Currently holds no information.
 
     Telegram documentation: https://core.telegram.org/bots/api#communitychatremoved
 

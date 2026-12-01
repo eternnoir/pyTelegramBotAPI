@@ -2,8 +2,223 @@
 import json
 import sys
 
+import pytest
+
 sys.path.append('../')
 from telebot import types
+
+
+@pytest.mark.parametrize('paid_media_payload', [{}, {'paid_media_payload': 'order-42'}])
+def test_transaction_partner_user_preserves_paid_media_payload(paid_media_payload):
+    partner = types.TransactionPartner.de_json({
+        'type': 'user',
+        'transaction_type': 'paid_media_payment',
+        'user': {'id': 1, 'is_bot': False, 'first_name': 'Test'},
+        **paid_media_payload,
+    })
+
+    assert partner.paid_media_payload == paid_media_payload.get('paid_media_payload')
+
+
+@pytest.mark.parametrize('dimensions', [
+    {},
+    {'zoom': 0},
+    {'width': 320, 'height': 240},
+    {'zoom': 0, 'width': 0, 'height': 0},
+])
+def test_input_rich_block_map_serializes_provided_dimensions(dimensions):
+    block = types.InputRichBlockMap(types.Location(10.0, 20.0), **dimensions)
+
+    assert json.loads(block.to_json()) == {
+        'type': 'map',
+        'location': {'latitude': 10.0, 'longitude': 20.0},
+        **dimensions,
+    }
+
+
+@pytest.mark.parametrize('accuracy', [{}, {'horizontal_accuracy': 0.0}])
+def test_inline_query_result_location_serializes_optional_accuracy(accuracy):
+    result = types.InlineQueryResultLocation('id', 'Title', 10.0, 20.0, **accuracy)
+
+    assert json.loads(result.to_json()) == {
+        'type': 'location',
+        'id': 'id',
+        'title': 'Title',
+        'latitude': 10.0,
+        'longitude': 20.0,
+        **accuracy,
+    }
+
+
+@pytest.mark.parametrize('token_args, expected', [
+    ({}, {}),
+    ({'provider_token': None}, {}),
+    ({'provider_token': ''}, {'provider_token': ''}),
+])
+def test_input_invoice_message_content_serializes_optional_provider_token(token_args, expected):
+    invoice = types.InputInvoiceMessageContent(
+        'Title', 'Description', 'order', currency='XTR',
+        prices=[types.LabeledPrice('Item', 10)], **token_args,
+    )
+
+    assert invoice.to_dict() == {
+        'title': 'Title',
+        'description': 'Description',
+        'payload': 'order',
+        'currency': 'XTR',
+        'prices': [{'label': 'Item', 'amount': 10}],
+        **expected,
+    }
+
+
+def test_input_invoice_message_content_accepts_positional_provider_token():
+    invoice = types.InputInvoiceMessageContent(
+        'Title', 'Description', 'order', 'token', 'USD', [types.LabeledPrice('Item', 10)],
+    )
+
+    assert invoice.to_dict()['provider_token'] == 'token'
+
+
+@pytest.mark.parametrize('missing', ['currency', 'prices'])
+def test_input_invoice_message_content_requires_currency_and_prices(missing):
+    args = {'currency': 'XTR', 'prices': [types.LabeledPrice('Item', 10)]}
+    del args[missing]
+
+    with pytest.raises(TypeError, match=missing):
+        types.InputInvoiceMessageContent('Title', 'Description', 'order', **args)
+
+
+@pytest.mark.parametrize(('result_type', 'media_type', 'file_id_key'), [
+    (types.InlineQueryResultCachedGif, 'gif', 'gif_file_id'),
+    (types.InlineQueryResultCachedMpeg4Gif, 'mpeg4_gif', 'mpeg4_file_id'),
+])
+def test_cached_gif_inline_result_has_no_description_parameter(result_type, media_type, file_id_key):
+    with pytest.raises(TypeError, match='description'):
+        result_type('id', 'file-id', description='Extra')
+
+    result = result_type('id', 'file-id', title='Title', caption='Caption')
+    assert result.to_dict() == {
+        'type': media_type,
+        'id': 'id',
+        'title': 'Title',
+        'caption': 'Caption',
+        file_id_key: 'file-id',
+    }
+
+
+@pytest.mark.parametrize(('scope_type', 'args', 'missing'), [
+    (types.BotCommandScopeChat, (), 'chat_id'),
+    (types.BotCommandScopeChatAdministrators, (), 'chat_id'),
+    (types.BotCommandScopeChatMember, (), 'chat_id'),
+    (types.BotCommandScopeChatMember, ('@group',), 'user_id'),
+])
+def test_chat_command_scopes_require_identifiers(scope_type, args, missing):
+    with pytest.raises(TypeError, match=missing):
+        scope_type(*args)
+
+
+@pytest.mark.parametrize(('scope', 'expected'), [
+    (types.BotCommandScopeChat(-123), {'type': 'chat', 'chat_id': -123}),
+    (types.BotCommandScopeChatAdministrators('@group'),
+     {'type': 'chat_administrators', 'chat_id': '@group'}),
+    (types.BotCommandScopeChatMember('@group', 42),
+     {'type': 'chat_member', 'chat_id': '@group', 'user_id': 42}),
+])
+def test_chat_command_scopes_serialize_identifiers(scope, expected):
+    assert json.loads(scope.to_json()) == expected
+
+
+@pytest.mark.parametrize('duration', [None, 5])
+def test_inline_query_result_mpeg4_gif_serializes_duration(duration):
+    result = types.InlineQueryResultMpeg4Gif(
+        'id', 'https://example.test/video.mp4', 'https://example.test/thumb.jpg',
+        mpeg4_duration=duration,
+    ).to_dict()
+
+    assert 'mpeg4_duration ' not in result
+    assert ('mpeg4_duration' in result) == (duration is not None)
+    assert result.get('mpeg4_duration') == duration
+
+
+@pytest.mark.parametrize('width', [None, 320])
+def test_inline_query_result_video_serializes_width(width):
+    result = types.InlineQueryResultVideo(
+        'id', 'https://example.test/video.mp4', 'video/mp4',
+        'https://example.test/thumb.jpg', 'Title',
+        video_width=width, video_height=240,
+    ).to_dict()
+
+    assert ('video_width' in result) == (width is not None)
+    assert result.get('video_width') == width
+    assert result['video_height'] == 240
+
+
+@pytest.mark.parametrize('subscription', [
+    {},
+    {'subscription_period': 2592000},
+    {'subscription_price': 10},
+    {'subscription_period': 2592000, 'subscription_price': 10},
+])
+def test_chat_invite_link_serializes_subscription_fields(subscription):
+    creator = types.User(1, False, 'Test')
+    result = types.ChatInviteLink(
+        'https://t.me/+test', creator, False, False, False, **subscription,
+    ).to_dict()
+
+    assert {key: value for key, value in result.items() if key.startswith('subscription_')} == subscription
+
+
+@pytest.mark.parametrize('value', [None, 0])
+@pytest.mark.parametrize(('field', 'make_value'), [
+    ('start_timestamp', lambda value: types.InputMediaVideo('file', start_timestamp=value)),
+    ('start_timestamp', lambda value: types.InputPaidMediaVideo('file', start_timestamp=value)),
+    ('pending_join_request_count', lambda value: types.ChatInviteLink(
+        'https://t.me/+test', types.User(1, False, 'Test'), False, False, False,
+        pending_join_request_count=value,
+    )),
+    ('max_tip_amount', lambda value: types.InputInvoiceMessageContent(
+        'Title', 'Description', 'order', currency='USD',
+        prices=[types.LabeledPrice('Item', 10)], max_tip_amount=value,
+    )),
+], ids=['input-media-video', 'input-paid-media-video', 'invite-link', 'invoice'])
+def test_to_dict_preserves_explicit_zero(field, make_value, value):
+    result = make_value(value).to_dict()
+
+    assert (field in result) == (value is not None)
+    assert result.get(field) == value
+
+
+@pytest.mark.parametrize('poll_type, expected', [(None, {}), ('quiz', {'type': 'quiz'})])
+def test_keyboard_button_poll_type_omits_none(poll_type, expected):
+    assert types.KeyboardButtonPollType(poll_type).to_dict() == expected
+
+
+def test_user_to_dict_omits_none_and_keeps_explicit_false():
+    user = types.User(1, False, 'Anna', username='anna', is_premium=False)
+
+    assert user.to_dict() == {
+        'id': 1, 'is_bot': False, 'first_name': 'Anna',
+        'username': 'anna', 'is_premium': False,
+    }
+
+
+def test_message_entity_omits_unset_optional_fields():
+    assert types.MessageEntity('bold', 0, 4).to_dict() == {
+        'type': 'bold', 'offset': 0, 'length': 4,
+    }
+
+
+def test_message_entity_serializes_user():
+    user = types.User(1, False, 'Anna')
+    assert types.MessageEntity('text_mention', 0, 4, user=user).to_dict() == {
+        'type': 'text_mention', 'offset': 0, 'length': 4,
+        'user': {'id': 1, 'is_bot': False, 'first_name': 'Anna'},
+    }
+
+
+@pytest.mark.parametrize('identifier', [{'message_id': 42}, {'ephemeral_message_id': 42}])
+def test_reply_parameters_serializes_only_provided_identifier(identifier):
+    assert types.ReplyParameters(**identifier).to_dict() == identifier
 
 
 def test_api_103_ephemeral_message_parameters():
@@ -40,17 +255,73 @@ def test_api_103_rich_blocks():
     })
     quotation = types.RichBlock.de_json({
         'type': 'expandable_blockquote',
-        'text': 'Quote',
+        'blocks': [{'type': 'paragraph', 'text': 'Quote'}],
     })
 
     assert isinstance(buttons, types.RichBlockButtons)
     assert buttons.buttons[0].callback_data == 'open'
     assert isinstance(quotation, types.RichBlockExpandableBlockQuotation)
-    assert quotation.text == 'Quote'
+    assert isinstance(quotation.blocks[0], types.RichBlockParagraph)
+    assert quotation.blocks[0].text == 'Quote'
     assert document.to_dict() == {
         'type': 'document',
         'document': {'type': 'document', 'media': 'document-id'},
     }
+
+
+def test_expandable_block_quotation_compatibility(monkeypatch):
+    warnings = []
+    monkeypatch.setattr(types, 'log_deprecation_warning', warnings.append)
+    bold = types.RichTextBold('Formatted')
+    for quotation, paragraph in (
+        (types.RichBlockExpandableBlockQuotation, types.RichBlockParagraph),
+        (types.InputRichBlockExpandableBlockQuotation, types.InputRichBlockParagraph),
+    ):
+        block = paragraph('Native')
+        assert quotation().blocks == []
+        assert quotation(block).blocks == [block]
+        assert not warnings
+        assert quotation([block, block]).blocks == [block, block]
+        legacy = ['Plain', [bold]]
+        result = quotation(legacy, 'Author')
+        assert len(result.blocks) == 1
+        assert isinstance(result.blocks[0], paragraph)
+        assert result.blocks[0].text is legacy
+        assert result.credit == 'Author'
+        assert len(warnings) == 1
+        if isinstance(result, types.InputRichBlockExpandableBlockQuotation):
+            assert result.to_dict()['blocks'] == [
+                {'type': 'paragraph', 'text': ['Plain', [{'type': 'bold', 'text': 'Formatted'}]]},
+            ]
+        warnings.clear()
+        assert quotation(text=legacy).blocks[0].text is legacy
+        assert len(warnings) == 1
+        warnings.clear()
+        for invalid in ([block, 'Text'], ['Text', 42], [[block]], [42]):
+            with pytest.raises(TypeError, match='blocks'):
+                quotation(invalid)
+        assert not warnings
+        assert quotation('Legacy', 'Author').blocks[0].text == 'Legacy'
+        assert len(warnings) == 1
+        warnings.clear()
+
+        assert quotation(text='').blocks[0].text == ''
+        assert len(warnings) == 1
+        warnings.clear()
+        assert quotation(blocks=None, text=bold).blocks[0].text is bold
+        assert len(warnings) == 1
+        warnings.clear()
+        assert quotation(blocks=[], text='Ignored').blocks == []
+        assert len(warnings) == 1
+        warnings.clear()
+
+    quote = types.RichBlock.de_json({
+        'type': 'expandable_blockquote', 'credit': {'type': 'bold', 'text': 'Author'},
+        'blocks': [{'type': 'expandable_blockquote', 'blocks': [{'type': 'paragraph', 'text': 'Nested'}]}],
+    })
+    assert quote.credit.text == 'Author'
+    assert quote.blocks[0].blocks[0].text == 'Nested'
+    assert not warnings
 
 
 def test_api_103_new_optional_fields():
@@ -133,77 +404,36 @@ def test_json_user():
     assert result.last_name == 'Doe'
     assert result.username == '@johndoe'
     assert result.language_code == 'en'
-    assert result.can_join_groups == True
-    assert result.can_read_all_group_messages == False
-    assert result.supports_inline_queries == True
+    assert result.can_join_groups is None
+    assert result.can_read_all_group_messages is None
+    assert result.supports_inline_queries is None
     assert result.is_premium == True
     assert result.added_to_attachment_menu == False
-    assert result.can_connect_to_business == True
-    assert result.has_main_web_app == False
-    assert result.has_topics_enabled == True
-    assert result.allows_users_to_create_topics == True
-    assert result.can_manage_bots == True
-    assert result.supports_guest_queries == True
-    assert result.supports_join_request_queries == True
+    assert result.can_connect_to_business is None
+    assert result.has_main_web_app is None
+    assert result.has_topics_enabled is None
+    assert result.allows_users_to_create_topics is None
+    assert result.can_manage_bots is None
+    assert result.supports_guest_queries is None
+    assert result.supports_join_request_queries is None
 
 
 def test_json_chat():
-        json_str = r'{"id": 12345, "type": "private", "title": "Test Chat", "username": "@testchat", "first_name": "John", "last_name": "Doe", "photo": {"small_file_id": "s", "small_file_unique_id": "su", "big_file_id": "b", "big_file_unique_id": "bu"}, "bio": "bio text", "has_private_forwards": true, "description": "chat description", "invite_link": "https://t.me/joinchat/ABC", "pinned_message": {"message_id": 1, "date": 1682189507, "chat": {"id": 1, "type": "private"}, "from": {"id": 1, "is_bot": false, "first_name": "User"}, "text": "pinned"}, "permissions": {"can_send_messages": true, "can_send_audios": true, "can_send_documents": true, "can_send_photos": true, "can_send_videos": true, "can_send_video_notes": true, "can_send_voice_notes": true, "can_send_polls": true, "can_send_other_messages": true, "can_add_web_page_previews": true, "can_change_info": true, "can_invite_users": true, "can_pin_messages": true, "can_manage_topics": true}, "slow_mode_delay": 30, "message_auto_delete_time": 86400, "has_protected_content": true, "sticker_set_name": "TestStickerSet", "can_set_sticker_set": false, "linked_chat_id": 2, "location": {"chat": {"id": 1, "type": "supergroup", "title": "Loc"}, "location": {"latitude": 50.45, "longitude": 30.52}, "address": "Main St"}, "join_to_send_messages": false, "join_by_request": true, "has_restricted_voice_and_video_messages": false, "is_forum": true, "max_reaction_count": 10, "active_usernames": ["test"], "emoji_status_custom_emoji_id": "custom_emoji", "has_hidden_members": false, "has_aggressive_anti_spam_enabled": false, "emoji_status_expiration_date": 1682275907, "available_reactions": ["emoji", "custom_emoji"], "accent_color_id": 1, "background_custom_emoji_id": "bg_emoji", "profile_accent_color_id": 2, "profile_background_custom_emoji_id": "profile_bg", "has_visible_history": true, "unrestrict_boost_count": 5, "custom_emoji_sticker_set_name": "custom_stickers", "business_intro": {"title": "Business", "description": "Business desc", "has_visible_history": true}, "business_location": {"address": "New York, NY", "has_active_address": true}, "business_opening_hours": {"time_zone_name": "America/New_York", "opening_hours": [{"opening_minute": 540, "closing_minute": 1020, "day_of_week": 1, "is_recurring": true}]}, "personal_chat": {"id": 3, "type": "private", "title": "Personal"}, "birthdate": {"day": "15", "month": "6"}, "can_send_paid_media": true, "accepted_gift_types": {"unlimited_gifts": false, "limited_gifts": false, "unique_gifts": true, "premium_subscription": false, "gifts_from_channels": false}, "is_direct_messages": true, "parent_chat": {"id": 4, "type": "supergroup", "title": "Parent"}, "rating": {"level": "test", "rating": "test", "current_level_rating": "test"}, "paid_message_star_count": 5, "first_profile_audio": {"file_id": "fa1", "file_unique_id": "fa1u", "duration": 30, "mime_type": "audio/ogg"}, "unique_gift_colors": {"model_custom_emoji_id": 1, "symbol_custom_emoji_id": 1, "light_theme_main_color": 333333, "light_theme_other_colors": [444444], "dark_theme_main_color": 555555, "dark_theme_other_colors": [666666]}, "guard_bot": {"id": 2, "is_bot": true, "first_name": "GuardBot"}, "community": {"id": 5, "name": "Community"}}'
-        result = types.Chat.de_json(json_str)
-        assert isinstance(result, types.Chat)
-        assert result.id == 12345
-        assert result.type == 'private'
-        assert result.title == 'Test Chat'
-        assert result.username == "@testchat"
-        assert result.first_name == "John"
-        assert result.last_name == "Doe"
-        assert isinstance(result.photo, types.ChatPhoto)
-        assert result.bio == "bio text"
-        assert result.has_private_forwards == True
-        assert result.description == "chat description"
-        assert result.invite_link == "https://t.me/joinchat/ABC"
-        assert isinstance(result.pinned_message, types.Message)
-        assert isinstance(result.permissions, types.ChatPermissions)
-        assert result.slow_mode_delay == 30
-        assert result.message_auto_delete_time == 86400
-        assert result.has_protected_content == True
-        assert result.sticker_set_name == "TestStickerSet"
-        assert result.can_set_sticker_set == False
-        assert result.linked_chat_id == 2
-        assert isinstance(result.location, types.ChatLocation)
-        assert result.join_to_send_messages == False
-        assert result.join_by_request == True
-        assert result.has_restricted_voice_and_video_messages == False
-        assert result.is_forum == True
-        assert result.max_reaction_count == 10
-        assert isinstance(result.active_usernames, list)
-        assert result.emoji_status_custom_emoji_id == "custom_emoji"
-        assert result.has_hidden_members == False
-        assert result.has_aggressive_anti_spam_enabled == False
-        assert result.emoji_status_expiration_date == 1682275907
-        assert isinstance(result.available_reactions, list)
-        assert result.accent_color_id == 1
-        assert result.background_custom_emoji_id == "bg_emoji"
-        assert result.profile_accent_color_id == 2
-        assert result.profile_background_custom_emoji_id == "profile_bg"
-        assert result.has_visible_history == True
-        assert result.unrestrict_boost_count == 5
-        assert result.custom_emoji_sticker_set_name == "custom_stickers"
-        assert isinstance(result.business_intro, types.BusinessIntro)
-        assert isinstance(result.business_location, types.BusinessLocation)
-        assert isinstance(result.business_opening_hours, types.BusinessOpeningHours)
-        assert isinstance(result.personal_chat, types.Chat)
-        assert isinstance(result.birthdate, types.Birthdate)
-        assert result.can_send_paid_media == True
-        assert isinstance(result.accepted_gift_types, types.AcceptedGiftTypes)
-        assert result.is_direct_messages == True
-        assert isinstance(result.parent_chat, types.Chat)
-        assert isinstance(result.rating, types.UserRating)
-        assert result.paid_message_star_count == 5
-        assert isinstance(result.unique_gift_colors, types.UniqueGiftColors)
-        assert isinstance(result.first_profile_audio, types.Audio)
-        assert isinstance(result.guard_bot, types.User)
-        assert isinstance(result.community, types.Community)
+    payload = {
+        'id': -12345,
+        'type': 'supergroup',
+        'title': 'Test Chat',
+        'username': 'testchat',
+        'first_name': 'John',
+        'last_name': 'Doe',
+        'is_forum': True,
+        'is_direct_messages': False,
+    }
+    result = types.Chat.de_json(json.dumps(dict(payload, accent_color_id=1)))
+
+    assert type(result) is types.Chat
+    assert not isinstance(result, types.ChatFullInfo)
+    assert vars(result) == payload
 
 
 # NOTE: Message has internal fields that are not covered by de_json tests:
@@ -1272,6 +1502,20 @@ def test_json_voicechatstarted():
     assert isinstance(result, types.VoiceChatStarted)
 
 
+def test_write_access_allowed_inviter():
+    payload = {'message_id': 1, 'date': 1, 'chat': {'id': 2, 'type': 'private'}}
+    inviter = {'id': 42, 'is_bot': False, 'first_name': 'Owner'}
+    message = types.Message.de_json({**payload, 'write_access_allowed': {'inviter': inviter}})
+    assert message.content_type == 'write_access_allowed'
+    assert isinstance(message.write_access_allowed.inviter, types.User)
+    assert message.write_access_allowed.inviter.id == 42
+
+    message = types.Message.de_json({**payload, 'write_access_allowed': {'from_request': True}})
+    assert message.content_type == 'write_access_allowed'
+    assert message.write_access_allowed.inviter is None
+    assert message.write_access_allowed.from_request is True
+
+
 def test_json_writeaccessallowed():
     json_str = r'{"from_request": true, "web_app_name": "TestApp", "from_attachment_menu": false}'
     result = types.WriteAccessAllowed.de_json(json_str)
@@ -2220,6 +2464,29 @@ def test_json_paidmessagepricechanged():
     assert hasattr(result, 'paid_message_star_count')
 
 
+def test_message_without_poll_has_none():
+    message = types.Message.de_json({
+        'message_id': 1, 'date': 1, 'chat': {'id': 2, 'type': 'private'},
+    })
+
+    assert message.poll is None
+
+
+def test_message_deserializes_poll():
+    message = types.Message.de_json({
+        'message_id': 1, 'date': 1, 'chat': {'id': 2, 'type': 'private'},
+        'poll': {
+            'id': 'poll1', 'question': 'Question', 'options': [],
+            'total_voter_count': 0, 'is_closed': False, 'is_anonymous': True,
+            'type': 'regular', 'allows_multiple_answers': False,
+            'allows_revoting': False, 'members_only': False,
+        },
+    })
+
+    assert isinstance(message.poll, types.Poll)
+    assert message.poll.id == 'poll1'
+
+
 def test_json_poll():
     # Poll.poll_type is deprecated in Telegram API, not covered
     json_str = r'{"id": "poll1", "question": "test question", "options": [{"text": "Opt1", "persistent_id": "opt1"}], "total_voter_count": 10, "is_closed": false, "is_anonymous": true, "type": "quiz", "allows_multiple_answers": false, "explanation": "explanation text", "explanation_entities": [{"type": "bold", "offset": 0, "length": 4}], "open_period": 3600, "close_date": 1682193107, "question_entities": [{"type": "bold", "offset": 0, "length": 5}], "correct_option_ids": [0], "allows_revoting": true, "description": "poll desc", "description_entities": [{"type": "italic", "offset": 0, "length": 9}], "members_only": true, "country_codes": ["US", "GB"], "explanation_media": {"file_id": "em1", "file_unique_id": "emu1", "mime_type": "image/jpeg", "file_name": "media.jpg"}}'
@@ -2843,6 +3110,93 @@ def test_json_uniquegiftsymbol():
 # update types (message_update, callback_query_update, etc.). Its __init__
 # only contains 'update_id' in practice; other 'update_type' fields are
 # handled by subclasses. Full field coverage is intentionally not required.
+@pytest.mark.parametrize('missing', ['accent_color_id', 'max_reaction_count', 'accepted_gift_types'])
+def test_chat_full_info_requires_full_chat_fields(missing):
+    fields = {
+        'id': 1,
+        'type': 'private',
+        'accent_color_id': 0,
+        'max_reaction_count': 0,
+        'accepted_gift_types': types.AcceptedGiftTypes(False, False, False, False, False),
+    }
+    del fields[missing]
+
+    with pytest.raises(TypeError, match=missing):
+        types.ChatFullInfo(**fields)
+
+
+def test_chat_accepts_short_api_payload():
+    chat = types.Chat.de_json({'id': 1, 'type': 'private'})
+
+    assert chat.id == 1
+    assert chat.type == 'private'
+    assert chat.title is None
+    assert chat.is_forum is None
+    assert chat.is_direct_messages is None
+
+
+def test_chat_full_info_accepts_required_fields_first():
+    gift_types = types.AcceptedGiftTypes(False, False, False, False, False)
+
+    chat = types.ChatFullInfo(1, 'private', 0, 0, gift_types, 'Title')
+
+    assert chat.accent_color_id == chat.max_reaction_count == 0
+    assert chat.accepted_gift_types is gift_types
+    assert chat.title == 'Title'
+
+
+def test_chat_accepts_positional_title():
+    assert types.Chat(1, 'private', 'Title').title == 'Title'
+
+
+@pytest.mark.parametrize('name', ['photo', 'accepted_gift_types', 'can_send_gift', 'share_theme'])
+def test_chat_warns_when_accessing_removed_full_info_fields(name, caplog):
+    chat = types.Chat(1, 'private')
+
+    with caplog.at_level('WARNING', logger='TeleBot'):
+        assert getattr(chat, name) is None
+    assert name not in vars(chat)
+    assert len(caplog.records) == 1
+    assert name in caplog.text
+    assert 'get_chat()' in caplog.text
+
+
+def test_chat_unknown_attribute_raises_without_deprecation_warning(caplog):
+    chat = types.Chat(1, 'private')
+
+    with caplog.at_level('WARNING', logger='TeleBot'):
+        with pytest.raises(AttributeError, match='unknown_field'):
+            chat.unknown_field
+    assert not caplog.records
+
+
+def test_update_constructor_accepts_only_update_id():
+    update = types.Update(42)
+
+    assert update.update_id == 42
+    assert update.message is None
+    assert update.edited_message is None
+    assert update.shared_widget_query is None
+
+
+@pytest.mark.parametrize('field', ['message', 'edited_message', 'guest_message'])
+def test_update_de_json_parses_only_present_message_field(field):
+    payload = {
+        'update_id': 42,
+        field: {'message_id': 1, 'date': 1, 'chat': {'id': 2, 'type': 'private'}},
+        'future_field': 'ignored',
+    }
+
+    update = types.Update.de_json(payload)
+
+    assert update.update_id == 42
+    assert isinstance(getattr(update, field), types.Message)
+    assert getattr(update, field).message_id == 1
+    assert all(getattr(update, other) is None
+               for other in ('message', 'edited_message', 'guest_message') if other != field)
+    assert isinstance(payload[field], dict)
+
+
 def test_json_update():
     json_str = r'{"update_id": 1}'
     result = types.Update.de_json(json_str)
