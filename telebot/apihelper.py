@@ -474,7 +474,7 @@ def get_chat_member_count(token, chat_id):
 
 
 # noinspection PyShadowingBuiltins
-def set_sticker_set_thumbnail(token, name, user_id, thumbnail, format):
+def set_sticker_set_thumbnail(token, name, user_id, format, thumbnail=None):
     method_url = r'setStickerSetThumbnail'
     payload = {'name': name, 'user_id': user_id, 'format': format}
     files = {}
@@ -1520,7 +1520,7 @@ def ban_chat_member(token, chat_id, user_id, until_date=None, revoke_messages=No
     return _make_request(token, method_url, params=payload, method='post')
 
 
-def unban_chat_member(token, chat_id, user_id, only_if_banned):
+def unban_chat_member(token, chat_id, user_id, only_if_banned=None):
     method_url = 'unbanChatMember'
     payload = {'chat_id': chat_id, 'user_id': user_id}
     if only_if_banned is not None:  # None / True / False
@@ -1538,7 +1538,7 @@ def restrict_chat_member(
         payload['use_independent_chat_permissions'] = use_independent_chat_permissions
     if until_date is not None:
         if isinstance(until_date, datetime):
-            payload['until_date'] = until_date.timestamp()
+            payload['until_date'] = int(until_date.timestamp())
         else:
             payload['until_date'] = until_date
     
@@ -1632,7 +1632,7 @@ def set_chat_permissions(token, chat_id, permissions, use_independent_chat_permi
     return _make_request(token, method_url, params=payload, method='post')
 
 
-def create_chat_invite_link(token, chat_id, name, expire_date, member_limit, creates_join_request):
+def create_chat_invite_link(token, chat_id, name=None, expire_date=None, member_limit=None, creates_join_request=None):
     method_url = 'createChatInviteLink'
     payload = {
         'chat_id': chat_id
@@ -1640,20 +1640,20 @@ def create_chat_invite_link(token, chat_id, name, expire_date, member_limit, cre
 
     if expire_date is not None:
         if isinstance(expire_date, datetime):
-            payload['expire_date'] = expire_date.timestamp()
+            payload['expire_date'] = int(expire_date.timestamp())
         else:
             payload['expire_date'] = expire_date
-    if member_limit:
+    if member_limit is not None:
         payload['member_limit'] = member_limit
     if creates_join_request is not None:
         payload['creates_join_request'] = creates_join_request
-    if name:
+    if name is not None:
         payload['name'] = name
 
     return _make_request(token, method_url, params=payload, method='post')
 
 
-def edit_chat_invite_link(token, chat_id, invite_link, name, expire_date, member_limit, creates_join_request):
+def edit_chat_invite_link(token, chat_id, invite_link, name=None, expire_date=None, member_limit=None, creates_join_request=None):
     method_url = 'editChatInviteLink'
     payload = {
         'chat_id': chat_id,
@@ -1662,13 +1662,13 @@ def edit_chat_invite_link(token, chat_id, invite_link, name, expire_date, member
 
     if expire_date is not None:
         if isinstance(expire_date, datetime):
-            payload['expire_date'] = expire_date.timestamp()
+            payload['expire_date'] = int(expire_date.timestamp())
         else:
             payload['expire_date'] = expire_date
 
     if member_limit is not None:
         payload['member_limit'] = member_limit
-    if name:
+    if name is not None:
         payload['name'] = name
     if creates_join_request is not None:
         payload['creates_join_request'] = creates_join_request
@@ -1694,7 +1694,7 @@ def edit_chat_subscription_invite_link(token, chat_id, invite_link, name=None):
         'chat_id': chat_id,
         'invite_link': invite_link
     }
-    if name:
+    if name is not None:
         payload['name'] = name
     return _make_request(token, method_url, params=payload, method='post')
 
@@ -1900,8 +1900,8 @@ def set_my_profile_photo(token, photo):
     return _make_request(token, method_url, params=payload, files=files, method='post')
 
 
-def delete_my_profile_photo(token):
-    method_url = r'deleteMyProfilePhoto'
+def remove_my_profile_photo(token):
+    method_url = r'removeMyProfilePhoto'
     return _make_request(token, method_url, method='post')
 
 
@@ -2002,7 +2002,7 @@ def delete_my_commands(token, scope=None, language_code=None):
     return _make_request(token, method_url, params=payload, method='post')
 
 
-def set_chat_description(token, chat_id, description):
+def set_chat_description(token, chat_id, description=None):
     method_url = 'setChatDescription'
     payload = {'chat_id': chat_id}
     if description is not None:  # Allow empty strings
@@ -2020,10 +2020,10 @@ def pin_chat_message(token, chat_id, message_id, disable_notification=None, busi
     return _make_request(token, method_url, params=payload, method='post')
 
 
-def unpin_chat_message(token, chat_id, message_id, business_connection_id=None):
+def unpin_chat_message(token, chat_id, message_id=None, business_connection_id=None):
     method_url = 'unpinChatMessage'
     payload = {'chat_id': chat_id}
-    if message_id:
+    if message_id is not None:
         payload['message_id'] = message_id
     if business_connection_id:
         payload['business_connection_id'] = business_connection_id
@@ -2273,7 +2273,7 @@ def get_game_high_scores(token, user_id, chat_id=None, message_id=None, inline_m
 # Payments (https://core.telegram.org/bots/api#payments)
 
 def send_invoice(
-        token, chat_id, title, description, invoice_payload, provider_token, currency, prices,
+        token, chat_id, title, description, invoice_payload, currency, prices, provider_token=None,
         start_parameter = None, photo_url=None, photo_size=None, photo_width=None, photo_height=None,
         need_name=None, need_phone_number=None, need_email=None, need_shipping_address=None,
         send_phone_number_to_provider = None, send_email_to_provider = None, is_flexible=None,
@@ -2521,7 +2521,7 @@ def get_custom_emoji_stickers(token, custom_emoji_ids):
 def set_sticker_keywords(token, sticker, keywords=None):
     method_url = 'setStickerKeywords'
     payload = {'sticker': sticker}
-    if keywords:
+    if keywords is not None:
         payload['keywords'] = json.dumps(keywords)
     return _make_request(token, method_url, params=payload, method='post')
 
@@ -2649,7 +2649,7 @@ def delete_business_messages(token, business_connection_id, message_ids):
 def set_business_account_name(token, business_connection_id, first_name, last_name=None):
     method_url = 'setBusinessAccountName'
     payload = {'business_connection_id': business_connection_id, 'first_name': first_name}
-    if last_name:
+    if last_name is not None:
         payload['last_name'] = last_name
     return _make_request(token, method_url, params=payload, method='post')
 
@@ -2657,7 +2657,7 @@ def set_business_account_name(token, business_connection_id, first_name, last_na
 def set_business_account_username(token, business_connection_id, username=None):
     method_url = 'setBusinessAccountUsername'
     payload = {'business_connection_id': business_connection_id}
-    if username:
+    if username is not None:
         payload['username'] = username
     return _make_request(token, method_url, params=payload, method='post')
 
@@ -2665,7 +2665,7 @@ def set_business_account_username(token, business_connection_id, username=None):
 def set_business_account_bio(token, business_connection_id, bio=None):
     method_url = 'setBusinessAccountBio'
     payload = {'business_connection_id': business_connection_id}
-    if bio:
+    if bio is not None:
         payload['bio'] = bio
     return _make_request(token, method_url, params=payload, method='post')
 
@@ -2976,8 +2976,8 @@ def save_prepared_keyboard_button(token, user_id, button):
     return _make_request(token, method_url, params=payload, method='post')
 
 
-def create_invoice_link(token, title, description, payload, provider_token,
-            currency, prices, max_tip_amount=None, suggested_tip_amounts=None, provider_data=None,
+def create_invoice_link(token, title, description, payload, currency, prices, provider_token=None,
+            max_tip_amount=None, suggested_tip_amounts=None, provider_data=None,
             photo_url=None, photo_size=None, photo_width=None, photo_height=None, need_name=None, need_phone_number=None,
             need_email=None, need_shipping_address=None, send_phone_number_to_provider=None,
             send_email_to_provider=None, is_flexible=None, subscription_period=None, business_connection_id=None):
@@ -3224,7 +3224,7 @@ def edit_ephemeral_message_caption(token, chat_id, receiver_user_id, ephemeral_m
         'receiver_user_id': receiver_user_id,
         'ephemeral_message_id': ephemeral_message_id
     }
-    if caption:
+    if caption is not None:
         payload['caption'] = caption
     if parse_mode:
         payload['parse_mode'] = parse_mode

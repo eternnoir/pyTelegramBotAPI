@@ -6951,7 +6951,7 @@ class AsyncTeleBot:
         :return: True on success
         :rtype: :obj:`bool`
         """
-        return await asyncio_helper.unban_chat_member(self.token, chat_id, user_id, only_if_banned)
+        return await asyncio_helper.unban_chat_member(self.token, chat_id, user_id, only_if_banned=only_if_banned)
 
     async def restrict_chat_member(
             self, chat_id: Union[int, str], user_id: int,
@@ -7038,7 +7038,8 @@ class AsyncTeleBot:
             )
             logger.warning('The parameters "can_..." are deprecated, use "permissions" instead.')
         return await asyncio_helper.restrict_chat_member(
-            self.token, chat_id, user_id, permissions, until_date, use_independent_chat_permissions)
+            self.token, chat_id, user_id, permissions, until_date=until_date,
+            use_independent_chat_permissions=use_independent_chat_permissions)
 
     async def promote_chat_member(
             self, chat_id: Union[int, str], user_id: int,
@@ -7310,7 +7311,9 @@ class AsyncTeleBot:
         :rtype: :class:`telebot.types.ChatInviteLink`
         """
         return types.ChatInviteLink.de_json(
-            await asyncio_helper.create_chat_invite_link(self.token, chat_id, name, expire_date, member_limit, creates_join_request)
+            await asyncio_helper.create_chat_invite_link(
+                self.token, chat_id, name=name, expire_date=expire_date,
+                member_limit=member_limit, creates_join_request=creates_join_request)
         )
 
     async def edit_chat_invite_link(
@@ -7349,7 +7352,9 @@ class AsyncTeleBot:
         :rtype: :class:`telebot.types.ChatInviteLink`
         """
         return types.ChatInviteLink.de_json(
-            await asyncio_helper.edit_chat_invite_link(self.token, chat_id, invite_link, name, expire_date, member_limit, creates_join_request)
+            await asyncio_helper.edit_chat_invite_link(
+                self.token, chat_id, invite_link, name=name, expire_date=expire_date,
+                member_limit=member_limit, creates_join_request=creates_join_request)
         )
 
     async def create_chat_subscription_invite_link(
@@ -8054,7 +8059,7 @@ class AsyncTeleBot:
         :return: True on success.
         :rtype: :obj:`bool`
         """
-        return await asyncio_helper.set_chat_description(self.token, chat_id, description)
+        return await asyncio_helper.set_chat_description(self.token, chat_id, description=description)
 
     async def pin_chat_message(
             self, chat_id: Union[int, str], message_id: int,
@@ -8108,7 +8113,8 @@ class AsyncTeleBot:
         :return: True on success.
         :rtype: :obj:`bool`
         """
-        return await asyncio_helper.unpin_chat_message(self.token, chat_id, message_id, business_connection_id)
+        return await asyncio_helper.unpin_chat_message(
+            self.token, chat_id, message_id=message_id, business_connection_id=business_connection_id)
 
     async def unpin_all_chat_messages(self, chat_id: Union[int, str]) -> bool:
         """
@@ -8565,7 +8571,7 @@ class AsyncTeleBot:
             use for your internal processes.
         :type invoice_payload: :obj:`str`
 
-        :param provider_token: Payments provider token, obtained via @Botfather; Pass None to omit the parameter
+        :param provider_token: Optional. Payment provider token obtained via @BotFather. Pass None to omit the parameter or an empty string for Telegram Stars.
             to use "XTR" currency
         :type provider_token: :obj:`str`
 
@@ -8696,12 +8702,15 @@ class AsyncTeleBot:
             reply_parameters.allow_sending_without_reply = self.allow_sending_without_reply
 
         result = await asyncio_helper.send_invoice(
-            self.token, chat_id, title, description, invoice_payload, provider_token,
-            currency, prices, start_parameter, photo_url, photo_size, photo_width,
-            photo_height, need_name, need_phone_number, need_email, need_shipping_address,
-            send_phone_number_to_provider, send_email_to_provider, is_flexible, disable_notification,
-            reply_markup, provider_data, timeout,
-            max_tip_amount, suggested_tip_amounts, protect_content, message_thread_id, reply_parameters,
+            self.token, chat_id, title, description, invoice_payload, currency, prices,
+            provider_token=provider_token, start_parameter=start_parameter, photo_url=photo_url,
+            photo_size=photo_size, photo_width=photo_width, photo_height=photo_height,
+            need_name=need_name, need_phone_number=need_phone_number, need_email=need_email,
+            need_shipping_address=need_shipping_address, send_phone_number_to_provider=send_phone_number_to_provider,
+            send_email_to_provider=send_email_to_provider, is_flexible=is_flexible,
+            disable_notification=disable_notification, reply_markup=reply_markup, provider_data=provider_data,
+            timeout=timeout, max_tip_amount=max_tip_amount, suggested_tip_amounts=suggested_tip_amounts,
+            protect_content=protect_content, message_thread_id=message_thread_id, reply_parameters=reply_parameters,
             message_effect_id=message_effect_id, allow_paid_broadcast=allow_paid_broadcast,
             direct_messages_topic_id=direct_messages_topic_id, suggested_post_parameters=suggested_post_parameters
         )
@@ -8747,7 +8756,7 @@ class AsyncTeleBot:
             use for your internal processes.
         :type payload: :obj:`str`
 
-        :param provider_token: Payments provider token, obtained via @Botfather; Pass None to omit the parameter
+        :param provider_token: Optional. Payment provider token obtained via @BotFather. Pass None to omit the parameter or an empty string for Telegram Stars.
             to use "XTR" currency
         :type provider_token: :obj:`str`
 
@@ -8814,11 +8823,13 @@ class AsyncTeleBot:
         :rtype: :obj:`str`
         """
         result = await asyncio_helper.create_invoice_link(
-            self.token, title, description, payload, provider_token,
-            currency, prices, max_tip_amount, suggested_tip_amounts, provider_data,
-            photo_url, photo_size, photo_width, photo_height, need_name, need_phone_number,
-            need_email, need_shipping_address, send_phone_number_to_provider,
-            send_email_to_provider, is_flexible, subscription_period=subscription_period, business_connection_id=business_connection_id)
+            self.token, title, description, payload, currency, prices, provider_token=provider_token,
+            max_tip_amount=max_tip_amount, suggested_tip_amounts=suggested_tip_amounts, provider_data=provider_data,
+            photo_url=photo_url, photo_size=photo_size, photo_width=photo_width, photo_height=photo_height,
+            need_name=need_name, need_phone_number=need_phone_number, need_email=need_email,
+            need_shipping_address=need_shipping_address, send_phone_number_to_provider=send_phone_number_to_provider,
+            send_email_to_provider=send_email_to_provider, is_flexible=is_flexible,
+            subscription_period=subscription_period, business_connection_id=business_connection_id)
         return result
 
     # noinspection PyShadowingBuiltins
@@ -9203,7 +9214,7 @@ class AsyncTeleBot:
         parse_mode = self.parse_mode if (parse_mode is None) else parse_mode
 
         return await asyncio_helper.edit_ephemeral_message_caption(
-            self.token, chat_id, receiver_user_id, ephemeral_message_id, caption,
+            self.token, chat_id, receiver_user_id, ephemeral_message_id, caption=caption,
             parse_mode=parse_mode, caption_entities=caption_entities, show_caption_above_media=show_caption_above_media,
             reply_markup=reply_markup)
 
@@ -9628,7 +9639,7 @@ class AsyncTeleBot:
         result = await asyncio_helper.get_user_chat_boosts(self.token, chat_id, user_id)
         return types.UserChatBoosts.de_json(result)
 
-    async def set_sticker_set_thumbnail(self, name: str, user_id: int, thumbnail: Union[Any, str]=None, format: Optional[str]=None) -> bool:
+    async def set_sticker_set_thumbnail(self, name: str, user_id: int, format: str=None, thumbnail: Union[Any, str]=None) -> bool:
         """
         Use this method to set the thumbnail of a sticker set.
         Animated thumbnails can be set for animated sticker sets only. Returns True on success.
@@ -9641,7 +9652,7 @@ class AsyncTeleBot:
         :param user_id: User identifier
         :type user_id: :obj:`int`
 
-        :param thumbnail: A .WEBP or .PNG image with the thumbnail, must be up to 128 kilobytes in size and have a width and height of exactly 100px, or a .TGS animation
+        :param thumbnail: Optional. A .WEBP or .PNG image with the thumbnail, must be up to 128 kilobytes in size and have a width and height of exactly 100px, or a .TGS animation
             with a thumbnail up to 32 kilobytes in size (see https://core.telegram.org/stickers#animated-sticker-requirements for animated sticker technical requirements),
             or a WEBM video with the thumbnail up to 32 kilobytes in size; see https://core.telegram.org/stickers#video-sticker-requirements for video sticker technical
             requirements. Pass a file_id as a String to send a file that already exists on the Telegram servers, pass an HTTP URL as a String for Telegram to get a file from
@@ -9658,7 +9669,7 @@ class AsyncTeleBot:
         if not format:
             logger.warning("Deprecation warning. 'format' parameter is required in set_sticker_set_thumbnail. Setting format to 'static'.")
             format = "static"
-        return await asyncio_helper.set_sticker_set_thumbnail(self.token, name, user_id, thumbnail, format)
+        return await asyncio_helper.set_sticker_set_thumbnail(self.token, name, user_id, format, thumbnail=thumbnail)
 
     @util.deprecated(deprecation_text="Use set_sticker_set_thumbnail instead")
     async def set_sticker_set_thumb(self, name: str, user_id: int, thumb: Union[Any, str]=None):
@@ -9681,7 +9692,7 @@ class AsyncTeleBot:
         :rtype: :obj:`bool`
         """
         # deprecated
-        return await self.set_sticker_set_thumbnail(name, user_id, thumb)
+        return await self.set_sticker_set_thumbnail(name, user_id, thumbnail=thumb)
 
     async def get_sticker_set(self, name: str) -> types.StickerSet:
         """
@@ -9713,7 +9724,7 @@ class AsyncTeleBot:
         :return: On success, True is returned.
         :rtype: :obj:`bool`
         """
-        return await asyncio_helper.set_sticker_keywords(self.token, sticker, keywords)
+        return await asyncio_helper.set_sticker_keywords(self.token, sticker, keywords=keywords)
 
     async def set_sticker_mask_position(self, sticker: str, mask_position: types.MaskPosition=None) -> bool:
         """

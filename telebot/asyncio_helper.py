@@ -459,7 +459,7 @@ async def replace_sticker_in_set(token, user_id, name, old_sticker, sticker):
     return await _process_request(token, method_url, params=payload, files=files, method='post')
 
 
-async def set_sticker_set_thumbnail(token, name, user_id, thumbnail, format):
+async def set_sticker_set_thumbnail(token, name, user_id, format, thumbnail=None):
     method_url = r'setStickerSetThumbnail'
     payload = {'name': name, 'user_id': user_id, 'format': format}
     files = {}
@@ -1522,7 +1522,7 @@ async def ban_chat_member(token, chat_id, user_id, until_date=None, revoke_messa
     return await _process_request(token, method_url, params=payload, method='post')
 
 
-async def unban_chat_member(token, chat_id, user_id, only_if_banned):
+async def unban_chat_member(token, chat_id, user_id, only_if_banned=None):
     method_url = 'unbanChatMember'
     payload = {'chat_id': chat_id, 'user_id': user_id}
     if only_if_banned is not None:  # None / True / False
@@ -1540,7 +1540,7 @@ async def restrict_chat_member(
         payload['use_independent_chat_permissions'] = use_independent_chat_permissions
     if until_date is not None:
         if isinstance(until_date, datetime):
-            payload['until_date'] = until_date.timestamp()
+            payload['until_date'] = int(until_date.timestamp())
         else:
             payload['until_date'] = until_date
     return await _process_request(token, method_url, params=payload, method='post')
@@ -1634,7 +1634,7 @@ async def set_chat_permissions(token, chat_id, permissions, use_independent_chat
     return await _process_request(token, method_url, params=payload, method='post')
 
 
-async def create_chat_invite_link(token, chat_id, name, expire_date, member_limit, creates_join_request):
+async def create_chat_invite_link(token, chat_id, name=None, expire_date=None, member_limit=None, creates_join_request=None):
     method_url = 'createChatInviteLink'
     payload = {
         'chat_id': chat_id
@@ -1642,20 +1642,20 @@ async def create_chat_invite_link(token, chat_id, name, expire_date, member_limi
 
     if expire_date is not None:
         if isinstance(expire_date, datetime):
-            payload['expire_date'] = expire_date.timestamp()
+            payload['expire_date'] = int(expire_date.timestamp())
         else:
             payload['expire_date'] = expire_date
-    if member_limit:
+    if member_limit is not None:
         payload['member_limit'] = member_limit
     if creates_join_request is not None:
         payload['creates_join_request'] = creates_join_request
-    if name:
+    if name is not None:
         payload['name'] = name
 
     return await _process_request(token, method_url, params=payload, method='post')
 
 
-async def edit_chat_invite_link(token, chat_id, invite_link, name, expire_date, member_limit, creates_join_request):
+async def edit_chat_invite_link(token, chat_id, invite_link, name=None, expire_date=None, member_limit=None, creates_join_request=None):
     method_url = 'editChatInviteLink'
     payload = {
         'chat_id': chat_id,
@@ -1664,13 +1664,13 @@ async def edit_chat_invite_link(token, chat_id, invite_link, name, expire_date, 
 
     if expire_date is not None:
         if isinstance(expire_date, datetime):
-            payload['expire_date'] = expire_date.timestamp()
+            payload['expire_date'] = int(expire_date.timestamp())
         else:
             payload['expire_date'] = expire_date
 
     if member_limit is not None:
         payload['member_limit'] = member_limit
-    if name:
+    if name is not None:
         payload['name'] = name
     if creates_join_request is not None:
         payload['creates_join_request'] = creates_join_request
@@ -1696,7 +1696,7 @@ async def edit_chat_subscription_invite_link(token, chat_id, invite_link, name=N
         'chat_id': chat_id,
         'invite_link': invite_link
     }
-    if name:
+    if name is not None:
         payload['name'] = name
     return await _process_request(token, method_url, params=payload, method='post')
 
@@ -2009,7 +2009,7 @@ async def delete_my_commands(token, scope=None, language_code=None):
     return await _process_request(token, method_url, params=payload, method='post')
 
 
-async def set_chat_description(token, chat_id, description):
+async def set_chat_description(token, chat_id, description=None):
     method_url = 'setChatDescription'
     payload = {'chat_id': chat_id}
     if description is not None:  # Allow empty strings
@@ -2027,10 +2027,10 @@ async def pin_chat_message(token, chat_id, message_id, disable_notification=None
     return await _process_request(token, method_url, params=payload, method='post')
 
 
-async def unpin_chat_message(token, chat_id, message_id, business_connection_id=None):
+async def unpin_chat_message(token, chat_id, message_id=None, business_connection_id=None):
     method_url = 'unpinChatMessage'
     payload = {'chat_id': chat_id}
-    if message_id:
+    if message_id is not None:
         payload['message_id'] = message_id
     if business_connection_id:
         payload['business_connection_id'] = business_connection_id
@@ -2280,7 +2280,7 @@ async def get_game_high_scores(token, user_id, chat_id=None, message_id=None, in
 # Payments (https://core.telegram.org/bots/api#payments)
 
 async def send_invoice(
-        token, chat_id, title, description, invoice_payload, provider_token, currency, prices,
+        token, chat_id, title, description, invoice_payload, currency, prices, provider_token=None,
         start_parameter = None, photo_url=None, photo_size=None, photo_width=None, photo_height=None,
         need_name=None, need_phone_number=None, need_email=None, need_shipping_address=None,
         send_phone_number_to_provider = None, send_email_to_provider = None, is_flexible=None,
@@ -2531,7 +2531,7 @@ async def get_custom_emoji_stickers(token, custom_emoji_ids):
 async def set_sticker_keywords(token, sticker, keywords=None):
     method_url = 'setStickerKeywords'
     payload = {'sticker': sticker}
-    if keywords:
+    if keywords is not None:
         payload['keywords'] = json.dumps(keywords)
 
     return await _process_request(token, method_url, params=payload, method='post')
@@ -2636,7 +2636,7 @@ async def delete_business_messages(token, business_connection_id, message_ids):
 async def set_business_account_name(token, business_connection_id, first_name, last_name=None):
     method_url = 'setBusinessAccountName'
     payload = {'business_connection_id': business_connection_id, 'first_name': first_name}
-    if last_name:
+    if last_name is not None:
         payload['last_name'] = last_name
     return await _process_request(token, method_url, params=payload, method='post')
 
@@ -2652,7 +2652,7 @@ async def set_business_account_username(token, business_connection_id, username=
 async def set_business_account_bio(token, business_connection_id, bio=None):
     method_url = 'setBusinessAccountBio'
     payload = {'business_connection_id': business_connection_id}
-    if bio:
+    if bio is not None:
         payload['bio'] = bio
     return await _process_request(token, method_url, params=payload, method='post')
 
@@ -2961,8 +2961,8 @@ async def delete_sticker_from_set(token, sticker):
     return await _process_request(token, method_url, params=payload, method='post')
 
 
-async def create_invoice_link(token, title, description, payload, provider_token,
-            currency, prices, max_tip_amount=None, suggested_tip_amounts=None, provider_data=None,
+async def create_invoice_link(token, title, description, payload, currency, prices, provider_token=None,
+            max_tip_amount=None, suggested_tip_amounts=None, provider_data=None,
             photo_url=None, photo_size=None, photo_width=None, photo_height=None, need_name=None, need_phone_number=None,
             need_email=None, need_shipping_address=None, send_phone_number_to_provider=None,
             send_email_to_provider=None, is_flexible=None, subscription_period=None, business_connection_id=None):
@@ -3362,7 +3362,7 @@ async def delete_ephemeral_message(token, chat_id, receiver_user_id, ephemeral_m
     return await _process_request(token, method_url, params=payload)
 
 
-async def edit_ephemeral_message_caption(token, chat_id, receiver_user_id, ephemeral_message_id, caption,
+async def edit_ephemeral_message_caption(token, chat_id, receiver_user_id, ephemeral_message_id, caption=None,
                                     parse_mode=None, caption_entities=None, show_caption_above_media=None,
                                     reply_markup=None):
     method_url = r'editEphemeralMessageCaption'
@@ -3371,7 +3371,7 @@ async def edit_ephemeral_message_caption(token, chat_id, receiver_user_id, ephem
         'receiver_user_id': receiver_user_id,
         'ephemeral_message_id': ephemeral_message_id
     }
-    if caption:
+    if caption is not None:
         payload['caption'] = caption
     if parse_mode:
         payload['parse_mode'] = parse_mode
@@ -3384,7 +3384,7 @@ async def edit_ephemeral_message_caption(token, chat_id, receiver_user_id, ephem
     return await _process_request(token, method_url, params=payload)
 
 
-async def edit_ephemeral_message_reply_markup(token, chat_id, receiver_user_id, ephemeral_message_id, reply_markup):
+async def edit_ephemeral_message_reply_markup(token, chat_id, receiver_user_id, ephemeral_message_id, reply_markup=None):
     method_url = r'editEphemeralMessageReplyMarkup'
     payload = {
         'chat_id': chat_id,
