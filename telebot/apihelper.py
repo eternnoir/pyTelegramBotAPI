@@ -46,7 +46,7 @@ FILE_URL = None
 CONNECT_TIMEOUT = 15
 READ_TIMEOUT = 30
 
-LONG_POLLING_TIMEOUT = 10 # Should be positive, short polling should be used for testing purposes only (https://core.telegram.org/bots/api#getupdates)
+LONG_POLLING_TIMEOUT = 20 # Should be positive, short polling should be used for testing purposes only (https://core.telegram.org/bots/api#getupdates)
 
 SESSION_TIME_TO_LIVE = 600  # In seconds. None - live forever, 0 - one-time
 
@@ -400,7 +400,8 @@ def get_updates(token, offset=None, limit=None, timeout=None, allowed_updates=No
         payload['limit'] = limit
     if timeout:
         payload['timeout'] = timeout
-    payload['long_polling_timeout'] = long_polling_timeout if long_polling_timeout else LONG_POLLING_TIMEOUT
+    if long_polling_timeout is not None:
+        payload['long_polling_timeout'] = long_polling_timeout
     if allowed_updates is not None:  # Empty lists should pass
         payload['allowed_updates'] = json.dumps(allowed_updates)
     return _make_request(token, method_url, params=payload)

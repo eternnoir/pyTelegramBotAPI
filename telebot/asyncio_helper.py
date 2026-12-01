@@ -25,6 +25,7 @@ session = None
 FILE_URL = None
 
 REQUEST_TIMEOUT = 300
+LONG_POLLING_TIMEOUT = 20
 RETRY_ON_ERROR = False
 RETRY_TIMEOUT = 2
 MAX_RETRIES = 3
@@ -258,7 +259,7 @@ async def get_updates(token, offset=None, limit=None,
         params['offset'] = offset
     if limit:
         params['limit'] = limit
-    if timeout:
+    if timeout is not None:
         params['timeout'] = timeout
     if allowed_updates is not None:  # Empty lists should pass
         params['allowed_updates'] = json.dumps(allowed_updates)

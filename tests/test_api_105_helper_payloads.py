@@ -1,6 +1,7 @@
 import inspect
 
 import pytest
+from requests import Response
 
 from telebot import TeleBot, apihelper, asyncio_helper, types
 from telebot.async_telebot import AsyncTeleBot
@@ -40,6 +41,45 @@ def test_send_paid_media_passes_optional_message_thread_id(monkeypatch, is_async
 
 def test_sync_copy_messages_does_not_accept_show_caption_above_media():
     assert 'show_caption_above_media' not in inspect.signature(apihelper.copy_messages).parameters
+
+
+@pytest.mark.parametrize('poll_timeout', [None, 0, 7])
+def test_sync_get_updates_preserves_poll_timeout(monkeypatch, poll_timeout):
+    captured = {}
+
+    def request(method, url, **kwargs):
+        captured.update(kwargs)
+        response = Response()
+        response.status_code = 200
+        response._content = b'{"ok": true, "result": []}'
+        return response
+
+    monkeypatch.setattr(apihelper, 'CUSTOM_REQUEST_SENDER', request)
+    bot = TeleBot('1:fake', validate_token=False, threaded=False)
+
+    assert bot.get_updates(timeout=20, long_polling_timeout=poll_timeout) == []
+    expected_params = None if poll_timeout is None else {'timeout': poll_timeout}
+    assert captured['params'] == expected_params
+    assert captured['timeout'] == (20, 20)
+
+
+@pytest.mark.parametrize('poll_timeout', [None, 0, 7])
+def test_async_get_updates_preserves_poll_timeout(monkeypatch, poll_timeout):
+    captured = {}
+
+    async def request(token, method_url, params=None, request_timeout=None):
+        captured.update(params=params, request_timeout=request_timeout)
+        return []
+
+    monkeypatch.setattr(asyncio_helper, '_process_request', request)
+    bot = AsyncTeleBot('1:fake', validate_token=False)
+
+    with pytest.raises(StopIteration) as completed:
+        bot.get_updates(timeout=poll_timeout, request_timeout=20).send(None)
+
+    assert completed.value.value == []
+    assert captured['params'] == ({} if poll_timeout is None else {'timeout': poll_timeout})
+    assert captured['request_timeout'] == 20
 
 
 @pytest.mark.parametrize('is_async', [False, True])

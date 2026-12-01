@@ -642,7 +642,7 @@ class TeleBot:
 
     def get_updates(self, offset: Optional[int]=None, limit: Optional[int]=None,
             timeout: Optional[int]=20, allowed_updates: Optional[List[str]]=None,
-            long_polling_timeout: int=20) -> List[types.Update]:
+            long_polling_timeout: Optional[int]=apihelper.LONG_POLLING_TIMEOUT) -> List[types.Update]:
         """
         Use this method to receive incoming updates using long polling (wiki). An Array of Update objects is returned.
 
@@ -664,7 +664,7 @@ class TeleBot:
         :param allowed_updates: Array of string. List the types of updates you want your bot to receive.
         :type allowed_updates: :obj:`list`, optional
 
-        :param long_polling_timeout: Timeout in seconds for long polling.
+        :param long_polling_timeout: Timeout in seconds for long polling. Pass 0 for short polling or None to omit the parameter.
         :type long_polling_timeout: :obj:`int`, optional
 
         :return: An Array of Update objects is returned.

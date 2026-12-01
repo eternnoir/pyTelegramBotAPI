@@ -221,7 +221,8 @@ class AsyncTeleBot:
         await asyncio_helper.session_manager.session.close()
 
     async def get_updates(self, offset: Optional[int]=None, limit: Optional[int]=None,
-        timeout: Optional[int]=20, allowed_updates: Optional[List]=None, request_timeout: Optional[int]=None) -> List[types.Update]:
+        timeout: Optional[int]=asyncio_helper.LONG_POLLING_TIMEOUT, allowed_updates: Optional[List]=None,
+        request_timeout: Optional[int]=None) -> List[types.Update]:
         """
         Use this method to receive incoming updates using long polling (wiki). An Array of Update objects is returned.
 
@@ -237,19 +238,21 @@ class AsyncTeleBot:
         :param limit: Limits the number of updates to be retrieved. Values between 1-100 are accepted. Defaults to 100.
         :type limit: :obj:`int`, optional
 
-        :param timeout: Request connection timeout
+        :param timeout: Timeout in seconds for long polling. Pass 0 for short polling or None to omit the parameter.
         :type timeout: :obj:`int`, optional
 
         :param allowed_updates: Array of string. List the types of updates you want your bot to receive.
         :type allowed_updates: :obj:`list`, optional
 
-        :param request_timeout: Timeout in seconds for request.
+        :param request_timeout: HTTP request timeout in seconds.
         :type request_timeout: :obj:`int`, optional
 
         :return: An Array of Update objects is returned.
         :rtype: :obj:`list` of :class:`telebot.types.Update`
         """
-        json_updates = await asyncio_helper.get_updates(self.token, offset, limit, timeout, allowed_updates, request_timeout)
+        json_updates = await asyncio_helper.get_updates(
+            self.token, offset=offset, limit=limit, timeout=timeout, allowed_updates=allowed_updates,
+            request_timeout=request_timeout)
         return [types.Update.de_json(ju) for ju in json_updates]
 
     def _setup_change_detector(self, path_to_watch: str) -> None:
