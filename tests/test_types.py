@@ -829,7 +829,7 @@ def test_json_gifts():
 
 def test_json_richtextbold():
     json_str = r'{"type": "bold", "text": "Test"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextBold)
     assert result.text == 'Test'
 
@@ -837,7 +837,7 @@ def test_json_richtextbold():
 def test_json_richtext_plain_text_that_looks_like_json():
     # issue #2634: a "[56]" footnote mark is plain text, not a JSON array
     json_str = r'{"type": "url", "text": {"type": "superscript", "text": "[56]"}, "url": "https://example.com/#cite_note-56"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextUrl)
     assert isinstance(result.text, types.RichTextSuperscript)
     assert result.text.text == '[56]'
@@ -847,15 +847,16 @@ def test_json_richtext_plain_text_that_looks_like_json():
 
 def test_json_richtext_plain_json_object_stays_text():
     # issue #2646: a preformatted block whose text is a JSON object is still text
-    for text in ['{"foo": "bar"}', '{}', '{"a": [1, 2]}', '{"type": "not_a_richtext"}']:
+    for text in ['{"foo": "bar"}', '{}', '{"a": [1, 2]}', '{"type": "not_a_richtext"}',
+                 '{"type": "bold", "text": "hi"}', '{"type": "bold", "text": 5}']:
         block = types.RichBlockPreformatted.de_json({'text': text, 'language': 'json'})
         assert block.text == text
         assert types.RichText.de_json(text) == text
 
-    # a serialized RichText still deserializes
-    bold = types.RichText.de_json('{"type": "bold", "text": "hi"}')
+    payload = {'type': 'bold', 'text': ['a', {'type': 'italic', 'text': 'b'}]}
+    bold = types.RichText.de_json(payload)
     assert isinstance(bold, types.RichTextBold)
-    assert bold.text == 'hi'
+    assert bold.to_dict() == payload
 
 
 def test_json_richtext_partial_json_object_does_not_crash():
@@ -867,70 +868,70 @@ def test_json_richtext_partial_json_object_does_not_crash():
 
 def test_json_richtextitalic():
     json_str = r'{"type": "italic", "text": "Test"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextItalic)
     assert result.text == 'Test'
 
 
 def test_json_richtextunderline():
     json_str = r'{"type": "underline", "text": "Test"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextUnderline)
     assert result.text == 'Test'
 
 
 def test_json_richtextstrikethrough():
     json_str = r'{"type": "strikethrough", "text": "Test"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextStrikethrough)
     assert result.text == 'Test'
 
 
 def test_json_richtextspoiler():
     json_str = r'{"type": "spoiler", "text": "Test"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextSpoiler)
     assert result.text == 'Test'
 
 
 def test_json_richtextsubscript():
     json_str = r'{"type": "subscript", "text": "sub"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextSubscript)
     assert result.text == 'sub'
 
 
 def test_json_richtextsuperscript():
     json_str = r'{"type": "superscript", "text": "sup"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextSuperscript)
     assert result.text == 'sup'
 
 
 def test_json_richtextmarked():
     json_str = r'{"type": "marked", "text": "marked"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextMarked)
     assert result.text == 'marked'
 
 
 def test_json_richtextcode():
     json_str = r'{"type": "code", "text": "code"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextCode)
     assert result.text == 'code'
 
 
 def test_json_richtextanchor():
     json_str = r'{"type": "anchor", "name": "anchor"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextAnchor)
     assert result.name == 'anchor'
 
 
 def test_json_richtextdatetime():
     json_str = r'{"type": "date_time", "text": "2024-01-01", "unix_time": 1704067200, "date_time_format": "YYYY-MM-DD"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextDateTime)
     assert result.text == '2024-01-01'
     assert result.unix_time == 1704067200
@@ -939,7 +940,7 @@ def test_json_richtextdatetime():
 
 def test_json_richtexttextmention():
     json_str = r'{"type": "text_mention", "text": "test text", "user": {"id": 12345, "is_bot": false, "first_name": "Test"}}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextTextMention)
     assert result.text == 'test text'
     assert isinstance(result.user, types.User)
@@ -947,7 +948,7 @@ def test_json_richtexttextmention():
 
 def test_json_richtextanchorlink():
     json_str = r'{"type": "anchor_link", "text": "Link", "anchor_name": "anchor"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextAnchorLink)
     assert result.text == 'Link'
     assert result.anchor_name == 'anchor'
@@ -955,7 +956,7 @@ def test_json_richtextanchorlink():
 
 def test_json_richtexturl():
     json_str = r'{"type": "url", "text": "click here", "url": "https://example.com"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextUrl)
     assert result.text == 'click here'
     assert result.url == 'https://example.com'
@@ -963,7 +964,7 @@ def test_json_richtexturl():
 
 def test_json_richtextemailaddress():
     json_str = r'{"type": "email_address", "text": "test@example.com", "email_address": "test@example.com"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextEmailAddress)
     assert result.text == 'test@example.com'
     assert result.email_address == 'test@example.com'
@@ -971,7 +972,7 @@ def test_json_richtextemailaddress():
 
 def test_json_richtextphonenumber():
     json_str = r'{"type": "phone_number", "text": "+123****7890", "phone_number": "+123****7890"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextPhoneNumber)
     assert result.text == '+123****7890'
     assert result.phone_number == '+123****7890'
@@ -979,7 +980,7 @@ def test_json_richtextphonenumber():
 
 def test_json_richtexttonaddress():
     payload = {'type': 'ton_address', 'text': {'type': 'bold', 'text': 'Wallet'}, 'address': 'EQ-address'}
-    result = types.RichText.de_json(json.dumps(payload))
+    result = types.RichText.de_json(payload)
     assert isinstance(result, types.RichTextTonAddress)
     assert isinstance(result.text, types.RichTextBold)
     assert result.address == 'EQ-address'
@@ -989,7 +990,7 @@ def test_json_richtexttonaddress():
 
 def test_json_richtextbankcardnumber():
     json_str = r'{"type": "bank_card_number", "text": "1234 5678 9012 3456", "bank_card_number": "1234 5678 9012 3456"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextBankCardNumber)
     assert result.text == '1234 5678 9012 3456'
     assert result.bank_card_number == '1234 5678 9012 3456'
@@ -1565,7 +1566,7 @@ def test_json_richblocktablecell():
 
 def test_json_richtextbotcommand():
     json_str = r'{"type": "bot_command", "text": "Test", "bot_command": "test"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextBotCommand)
     assert result.text == 'Test'
     assert result.bot_command == 'test'
@@ -1573,7 +1574,7 @@ def test_json_richtextbotcommand():
 
 def test_json_richtextcashtag():
     json_str = r'{"type": "cashtag", "text": "Test", "cashtag": "test"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextCashtag)
     assert result.text == 'Test'
     assert result.cashtag == 'test'
@@ -1581,7 +1582,7 @@ def test_json_richtextcashtag():
 
 def test_json_richtextcustomemoji():
     json_str = r'{"type": "custom_emoji", "custom_emoji_id": "test", "alternative_text": "test"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextCustomEmoji)
     assert result.custom_emoji_id == 'test'
     assert result.alternative_text == 'test'
@@ -1589,7 +1590,7 @@ def test_json_richtextcustomemoji():
 
 def test_json_richtexthashtag():
     json_str = r'{"type": "hashtag", "text": "Test", "hashtag": "test"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextHashtag)
     assert result.text == 'Test'
     assert result.hashtag == 'test'
@@ -1597,14 +1598,14 @@ def test_json_richtexthashtag():
 
 def test_json_richtextmathematicalexpression():
     json_str = r'{"type": "mathematical_expression", "expression": "test"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextMathematicalExpression)
     assert result.expression == 'test'
 
 
 def test_json_richtextmention():
     json_str = r'{"type": "mention", "text": "Test", "username": "test"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextMention)
     assert result.text == 'Test'
     assert result.username == 'test'
@@ -1612,7 +1613,7 @@ def test_json_richtextmention():
 
 def test_json_richtextreference():
     json_str = r'{"type": "reference", "text": "Test", "name": "Test"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextReference)
     assert result.text == 'Test'
     assert result.name == 'Test'
@@ -1620,7 +1621,7 @@ def test_json_richtextreference():
 
 def test_json_richtextreferencelink():
     json_str = r'{"type": "reference_link", "text": "Test", "reference_name": "test"}'
-    result = types.RichText.de_json(json_str)
+    result = types.RichText.de_json(json.loads(json_str))
     assert isinstance(result, types.RichTextReferenceLink)
     assert result.text == 'Test'
     assert result.reference_name == 'test'
