@@ -271,7 +271,8 @@ def mcode(content: str, language: str="", escape: Optional[bool]=True) -> str:
     :param language: The programming language of the code. Defaults to an empty string.
     :type language: :obj:`str`
 
-    :param escape: True if you need to escape special characters. Defaults to True.
+    :param escape: If True, escape backslashes and backticks in the code content according to
+        MarkdownV2 rules. If False, insert the content as provided. Defaults to True.
     :type escape: :obj:`bool`
 
     :return: The formatted string.
