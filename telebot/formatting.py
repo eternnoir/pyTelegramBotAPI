@@ -271,16 +271,13 @@ def mcode(content: str, language: str="", escape: Optional[bool]=True) -> str:
     :param language: The programming language of the code. Defaults to an empty string.
     :type language: :obj:`str`
 
-    :param escape: If True, escape backslashes and backticks in the code content according to
-        MarkdownV2 rules. If False, insert the content as provided. Defaults to True.
+    :param escape: True if you need to escape special characters. Defaults to True.
     :type escape: :obj:`bool`
 
     :return: The formatted string.
     :rtype: :obj:`str`
     """
-    if escape:
-        content = re.sub(r"([`\\])", r"\\\1", content)
-    return '```{}\n{}```'.format(language, content)
+    return '```{}\n{}```'.format(language, escape_markdown(content) if escape else content)
 
 
 def hcode(content: str, escape: Optional[bool]=True) -> str:
@@ -442,19 +439,19 @@ def apply_html_entities(text: str, entities: Optional[List]=None, custom_subs: O
         # If no matching entity type, return text as is
         return content
 
-    def process_entities(byte_text, entity_list, start_pos=0, end_pos=None):
+    def process_entities(byte_text, entity_spans, start_pos=0, end_pos=None):
         if end_pos is None:
             end_pos = len(byte_text)
 
-        if not entity_list or start_pos >= end_pos:
+        if not entity_spans or start_pos >= end_pos:
             return escape_entity(byte_text[start_pos:end_pos])
 
-        current_entity = entity_list[0]
-        current_start = current_entity.offset * 2
-        current_end = current_start + current_entity.length * 2
+        current_start, current_end, current_entity = entity_spans[0]
+        current_start = max(current_start, start_pos)
+        current_end = min(current_end, end_pos)
 
-        if current_end <= start_pos or current_start >= end_pos:
-            return escape_entity(byte_text[start_pos:end_pos])
+        if current_start >= current_end:
+            return process_entities(byte_text, entity_spans[1:], start_pos, end_pos)
 
         result = []
 
@@ -463,15 +460,27 @@ def apply_html_entities(text: str, entities: Optional[List]=None, custom_subs: O
 
         nested_entities = []
         remaining_entities = []
+        nested_split = False
+        remaining_split = False
 
-        for entity in entity_list[1:]:
-            entity_start = entity.offset * 2
-            # entity_end = entity_start + entity.length * 2
+        for entity_start, entity_end, entity in entity_spans[1:]:
+            if entity_end <= current_start or entity_start >= end_pos:
+                continue
 
-            if current_start <= entity_start < current_end:
-                nested_entities.append(entity)
+            if entity_start < current_end:
+                nested_end = min(entity_end, current_end)
+                nested_entities.append((max(entity_start, current_start), nested_end, entity))
+                if entity_end > current_end:
+                    nested_split = True
+                    remaining_entities.append((current_end, min(entity_end, end_pos), entity))
+                    remaining_split = True
             else:
-                remaining_entities.append(entity)
+                remaining_entities.append((entity_start, min(entity_end, end_pos), entity))
+
+        if nested_split:
+            nested_entities.sort(key=lambda item: (item[0], -(item[1] - item[0])))
+        if remaining_split:
+            remaining_entities.sort(key=lambda item: (item[0], -(item[1] - item[0])))
 
         if nested_entities:
             inner_content = process_entities(
@@ -497,6 +506,10 @@ def apply_html_entities(text: str, entities: Optional[List]=None, custom_subs: O
 
         return "".join(result)
 
-    html_result = process_entities(utf16_text, sorted_entities)
+    entity_spans = [
+        (e.offset * 2, (e.offset + e.length) * 2, e)
+        for e in sorted_entities
+    ]
+    html_result = process_entities(utf16_text, entity_spans)
 
     return html_result
