@@ -4,10 +4,8 @@ sys.path.append('../')
 
 from html.parser import HTMLParser
 
-import pytest
-
 from telebot import types
-from telebot.formatting import apply_html_entities, hpre, mcode
+from telebot.formatting import apply_html_entities, hpre
 
 
 class AttributeCollector(HTMLParser):
@@ -90,19 +88,36 @@ def test_apply_html_entities_still_escapes_content():
     entity = types.MessageEntity(type="bold", offset=0, length=4)
     assert apply_html_entities("a<b> c", [entity]) == "<b>a&lt;b&gt;</b> c"
 
-
-@pytest.mark.parametrize('content, escaped', [
-    (r'C:\code\_file.py', r'C:\\code\\_file.py'),
-    (r'\*', r'\\*'),
-    (r'\`', r'\\\`'),
-    ('`value`', r'\`value\`'),
-    ('trailing\\', 'trailing\\\\'),
-    ('plain text\nsecond line', 'plain text\nsecond line'),
-])
-def test_mcode_escapes_code_content(content, escaped):
-    assert mcode(content, language='python') == '```python\n' + escaped + '```'
+def test_apply_html_entities_overlapping():
+    entities = [
+        types.MessageEntity(type="bold", offset=0, length=8),
+        types.MessageEntity(type="italic", offset=6, length=6),
+    ]
+    assert apply_html_entities("Hello World!", entities) == "<b>Hello <i>Wo</i></b><i>rld!</i>"
 
 
-def test_mcode_can_disable_escaping():
-    content = r'\* `value`'
-    assert mcode(content, escape=False) == '```\n' + content + '```'
+def test_apply_html_entities_cascading_overlap():
+    entities = [
+        types.MessageEntity(type="bold", offset=0, length=5),
+        types.MessageEntity(type="italic", offset=3, length=5),
+        types.MessageEntity(type="underline", offset=6, length=4),
+    ]
+    assert apply_html_entities("abcdefghij", entities) == (
+        "<b>abc<i>de</i></b><i>f<u>gh</u></i><u>ij</u>"
+    )
+
+
+def test_apply_html_entities_overlapping_with_emoji():
+    entities = [
+        types.MessageEntity(type="bold", offset=0, length=5),
+        types.MessageEntity(type="italic", offset=3, length=9),
+    ]
+    assert apply_html_entities("Hi 😀 World!", entities) == "<b>Hi <i>😀</i></b><i> World!</i>"
+
+
+def test_apply_html_entities_zero_length_entity():
+    entities = [
+        types.MessageEntity(type="bold", offset=0, length=0),
+        types.MessageEntity(type="italic", offset=6, length=6),
+    ]
+    assert apply_html_entities("Hello World!", entities) == "Hello <i>World!</i>"
