@@ -15748,6 +15748,11 @@ class RichText(JsonDeserializable, Dictionaryable, ABC):
 
     Telegram documentation: https://core.telegram.org/bots/api#richtext
 
+    Unlike the base deserializer, :meth:`de_json` expects an already decoded
+    RichText value from the Telegram response. Pass a dict for a typed object
+    or a list for an array. Strings are plain text and are returned unchanged,
+    even when they contain JSON. Decode the raw response before calling it.
+
     :return: Instance of the class
     :rtype: :class:`RichText`
     """
@@ -15756,38 +15761,14 @@ class RichText(JsonDeserializable, Dictionaryable, ABC):
 
     @classmethod
     def de_json(cls, json_string):
-        if json_string is None: return None
-        if isinstance(json_string, str):
-            # "...can be either a String for plain text..."
-            # Only a JSON object that resolves to a known RichText is serialized
-            # RichText. Plain text can look like JSON too, e.g. a "[56]" footnote
-            # mark or a {"foo": "bar"} code sample, and has to stay text.
-            original = json_string
-            if not (json_string.startswith('{') and json_string.endswith('}')):
-                return original
-            try:
-                parsed = json.loads(json_string)
-            except (ValueError, TypeError):
-                return original
-            if not isinstance(parsed, dict):
-                return original
-            try:
-                result = cls._from_dict(parsed)
-            except (KeyError, TypeError, AttributeError):
-                # A JSON object whose "type" happens to match a RichText but
-                # whose shape does not is still plain text, not a crash.
-                return original
-            return original if result is None else result
-        elif isinstance(json_string, list):
-            # "...an Array of :class:`RichText`..."
+        """Deserialize an already decoded RichText value."""
+        if json_string is None or isinstance(json_string, str):
+            return json_string
+        if isinstance(json_string, list):
             return [RichText.de_json(item) for item in json_string]
-        return cls._from_dict(json_string)
-
-    @classmethod
-    def _from_dict(cls, json_string):
-        """Resolve a parsed RichText dict, or None when its type is unknown."""
-        # "...or any of the following types..."
-        obj = cls.check_json(json_string)
+        if not isinstance(json_string, dict):
+            raise ValueError("RichText must be a string, list or dict.")
+        obj = json_string.copy()
         type = obj.pop('type', None)
         if type == 'bold':
             return RichTextBold.de_json(obj)
