@@ -126,6 +126,7 @@ def _make_request(token, method_name, method='get', params=None, files=None):
             read_timeout = max(long_polling_timeout + 5, read_timeout)
 
     params = params or None # Set params to None if empty
+    request_payload = {'data': params} if method.lower() == 'post' else {'params': params}
     result = None
 
     if CUSTOM_REQUEST_SENDER:
@@ -140,8 +141,8 @@ def _make_request(token, method_name, method='get', params=None, files=None):
             current_try+=1
             try:
                 result = _get_req_session().request(
-                    method, request_url, params=params, files=files,
-                    timeout=(connect_timeout, read_timeout), proxies=proxy)
+                    method, request_url, files=files,
+                    timeout=(connect_timeout, read_timeout), proxies=proxy, **request_payload)
                 got_result = True
             except HTTPError:
                 logger.debug("HTTP Error on {0} method (Try #{1})".format(method_name, current_try))
@@ -154,8 +155,8 @@ def _make_request(token, method_name, method='get', params=None, files=None):
                 time.sleep(RETRY_TIMEOUT)
         if not got_result:
             result = _get_req_session().request(
-                    method, request_url, params=params, files=files,
-                    timeout=(connect_timeout, read_timeout), proxies=proxy)
+                    method, request_url, files=files,
+                    timeout=(connect_timeout, read_timeout), proxies=proxy, **request_payload)
     elif RETRY_ON_ERROR and RETRY_ENGINE == 2:
         http = _get_req_session()
         # noinspection PyUnresolvedReferences
@@ -169,12 +170,12 @@ def _make_request(token, method_name, method='get', params=None, files=None):
         for prefix in ('http://', 'https://'):
             http.mount(prefix, adapter)
         result = http.request(
-            method, request_url, params=params, files=files,
-            timeout=(connect_timeout, read_timeout), proxies=proxy)
+            method, request_url, files=files,
+            timeout=(connect_timeout, read_timeout), proxies=proxy, **request_payload)
     else:
         result = _get_req_session().request(
-            method, request_url, params=params, files=files,
-            timeout=(connect_timeout, read_timeout), proxies=proxy)
+            method, request_url, files=files,
+            timeout=(connect_timeout, read_timeout), proxies=proxy, **request_payload)
     
     logger.debug("The server returned: '{0}'".format(result.text.encode('utf8')))
     
@@ -574,7 +575,7 @@ def copy_message(token, chat_id, from_chat_id, message_id, caption=None, parse_m
         payload['suggested_post_parameters'] = suggested_post_parameters.to_json()
     if message_effect_id:
         payload['message_effect_id'] = message_effect_id
-    return _make_request(token, method_url, params=payload)
+    return _make_request(token, method_url, params=payload, method='post')
 
 
 def send_widget(token, chat_id, html, message_thread_id=None, width=None, height=None,
@@ -671,7 +672,7 @@ def send_checklist(
         payload['reply_parameters'] = reply_parameters.to_json()
     if reply_markup:
         payload['reply_markup'] = _convert_markup(reply_markup)
-    return _make_request(token, method_url, params=payload)
+    return _make_request(token, method_url, params=payload, method='post')
 
 
 def edit_message_checklist(
@@ -682,7 +683,7 @@ def edit_message_checklist(
     payload = {'chat_id': chat_id, 'message_id': message_id, 'checklist': checklist.to_json(), 'business_connection_id': business_connection_id}
     if reply_markup:
         payload['reply_markup'] = _convert_markup(reply_markup)
-    return _make_request(token, method_url, params=payload)
+    return _make_request(token, method_url, params=payload, method='post')
 
 
 def send_dice(
@@ -871,7 +872,7 @@ def send_paid_media(
         _payload['suggested_post_parameters'] = suggested_post_parameters.to_json()
     return _make_request(
         token, method_url, params=_payload,
-        method='post' if files else 'get',
+        method='post',
         files=files if files else None)
 
 
@@ -903,7 +904,7 @@ def send_media_group(
         payload['direct_messages_topic_id'] = direct_messages_topic_id
     return _make_request(
         token, method_url, params=payload,
-        method='post' if files else 'get',
+        method='post',
         files=files if files else None)
 
 
@@ -1108,7 +1109,7 @@ def send_message_draft(
         payload['can_stop'] = can_stop
     if keep_on_stop is not None:
         payload['keep_on_stop'] = keep_on_stop
-    return _make_request(token, method_url, params=payload)
+    return _make_request(token, method_url, params=payload, method='post')
 
 
 def send_chat_action(token, chat_id, action, timeout=None, message_thread_id=None, business_connection_id=None):
@@ -2140,7 +2141,7 @@ def edit_message_media(
         payload['business_connection_id'] = business_connection_id
     if timeout:
         payload['timeout'] = timeout
-    return _make_request(token, method_url, params=payload, files=file, method='post' if file else 'get')
+    return _make_request(token, method_url, params=payload, files=file, method='post')
 
 
 def edit_message_reply_markup(
@@ -3193,9 +3194,7 @@ def edit_ephemeral_message_text(token, chat_id, receiver_user_id, ephemeral_mess
         payload['link_preview_options'] = link_preview_options.to_json()
     if reply_markup:
         payload['reply_markup'] = _convert_markup(reply_markup)
-    if files:
-        return _make_request(token, method_url, params=payload, files=files, method='post')
-    return _make_request(token, method_url, params=payload)
+    return _make_request(token, method_url, params=payload, files=files, method='post')
 
 
 def edit_ephemeral_message_media(token, chat_id, receiver_user_id, ephemeral_message_id, media, reply_markup=None):
@@ -3209,7 +3208,7 @@ def edit_ephemeral_message_media(token, chat_id, receiver_user_id, ephemeral_mes
     }
     if reply_markup:
         payload['reply_markup'] = _convert_markup(reply_markup)
-    return _make_request(token, method_url, params=payload, files=files)
+    return _make_request(token, method_url, params=payload, files=files, method='post')
 
 
 def edit_ephemeral_message_caption(token, chat_id, receiver_user_id, ephemeral_message_id, caption=None,
@@ -3230,7 +3229,7 @@ def edit_ephemeral_message_caption(token, chat_id, receiver_user_id, ephemeral_m
         payload['show_caption_above_media'] = show_caption_above_media
     if reply_markup:
         payload['reply_markup'] = _convert_markup(reply_markup)
-    return _make_request(token, method_url, params=payload)
+    return _make_request(token, method_url, params=payload, method='post')
 
 
 def edit_ephemeral_message_reply_markup(token, chat_id, receiver_user_id, ephemeral_message_id, reply_markup=None):
