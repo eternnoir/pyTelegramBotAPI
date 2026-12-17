@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import os
 import time
 from datetime import datetime
 
@@ -252,6 +253,120 @@ def download_file(token, file_path):
         raise ApiHTTPException('Download file', result)
         
     return result.content
+
+
+def _write_response_chunks(response, destination, chunk_size):
+    total_bytes = 0
+    for chunk in response.iter_content(chunk_size=chunk_size):
+        if chunk:
+            destination.write(chunk)
+            total_bytes += len(chunk)
+    return total_bytes
+
+
+def _write_response_chunks_to_path(response, destination, chunk_size):
+    file = None
+    total_bytes = 0
+    try:
+        for chunk in response.iter_content(chunk_size=chunk_size):
+            if chunk:
+                if file is None:
+                    file = open(destination, 'wb')
+                file.write(chunk)
+                total_bytes += len(chunk)
+        if file is None:
+            file = open(destination, 'wb')
+        return total_bytes
+    except BaseException:
+        if file is not None:
+            file.close()
+            try:
+                os.unlink(destination)
+            except OSError:
+                pass
+        raise
+    finally:
+        if file is not None and not file.closed:
+            file.close()
+
+
+def download_file_to(token, file_path, destination, chunk_size=65536):
+    """
+    Downloads a file and streams its content into `destination` chunk by chunk.
+
+    When `destination` is a path, the file is opened lazily on the first
+    received chunk. If an error occurs after writing has started, the partial
+    file is removed. A successful empty response creates an empty file.
+
+    :param token: The bot's API token.
+    :param file_path: Path where the file is stored on Telegram servers.
+    :param destination: A filesystem path (str or os.PathLike) or a writable
+        binary file-like object.
+    :param chunk_size: Maximum number of bytes to write at a time.
+    :return: Total number of bytes written.
+    """
+    if chunk_size <= 0:
+        raise ValueError('chunk_size must be greater than 0')
+    if FILE_URL is None:
+        url = f"https://api.telegram.org/file/bot{token}/{file_path}"
+    else:
+        # noinspection PyUnresolvedReferences
+        url = FILE_URL.format(token, file_path)
+
+    session = _get_req_session()
+    owns_session = SESSION_TIME_TO_LIVE == 0
+    response = None
+    try:
+        response = session.get(url, proxies=proxy, stream=True)
+        if response.status_code != 200:
+            raise ApiHTTPException('Download file', response)
+        if isinstance(destination, (str, os.PathLike)):
+            return _write_response_chunks_to_path(
+                response, destination, chunk_size
+            )
+        return _write_response_chunks(response, destination, chunk_size)
+    finally:
+        if response is not None:
+            response.close()
+        if owns_session:
+            session.close()
+
+
+def iter_download_file(token, file_path, chunk_size=65536):
+    """
+    Downloads a file and yields its content in chunks.
+
+    The underlying HTTP response (and a one-time request session, if used) is
+    closed when the iterator finishes or is closed early.
+
+    :param token: The bot's API token.
+    :param file_path: Path where the file is stored on Telegram servers.
+    :param chunk_size: Maximum number of bytes to yield at a time.
+    :return: Iterator of bytes chunks.
+    """
+    if chunk_size <= 0:
+        raise ValueError('chunk_size must be greater than 0')
+    if FILE_URL is None:
+        url = f"https://api.telegram.org/file/bot{token}/{file_path}"
+    else:
+        # noinspection PyUnresolvedReferences
+        url = FILE_URL.format(token, file_path)
+
+    session = _get_req_session()
+    owns_session = SESSION_TIME_TO_LIVE == 0
+    response = None
+    try:
+        response = session.get(url, proxies=proxy, stream=True)
+        if response.status_code != 200:
+            raise ApiHTTPException('Download file', response)
+        for chunk in response.iter_content(chunk_size=chunk_size):
+            if chunk:
+                yield chunk
+    finally:
+        if response is not None:
+            response.close()
+        if owns_session:
+            session.close()
 
 
 def send_message(
