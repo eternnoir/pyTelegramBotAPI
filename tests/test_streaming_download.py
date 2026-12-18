@@ -229,11 +229,17 @@ def test_sync_download_file_to_error_before_first_chunk_keeps_destination(
     _install_sync(monkeypatch, response)
     destination = tmp_path / 'file.bin'
     destination.write_bytes(b'unchanged')
+    missing_destination = tmp_path / 'missing.bin'
 
     with pytest.raises(ConnectionError):
         apihelper.download_file_to('1:fake', 'file.bin', destination)
 
     assert destination.read_bytes() == b'unchanged'
+
+    with pytest.raises(ConnectionError):
+        apihelper.download_file_to('1:fake', 'file.bin', missing_destination)
+
+    assert not missing_destination.exists()
     assert response.closed is True
 
 
@@ -448,14 +454,22 @@ def test_async_download_file_to_error_before_first_chunk_keeps_destination(
     _install_async(monkeypatch, response)
     destination = tmp_path / 'file.bin'
     destination.write_bytes(b'unchanged')
+    missing_destination = tmp_path / 'missing.bin'
 
-    async def run():
-        await asyncio_helper.download_file_to('1:fake', 'file.bin', destination)
+    async def run(destination_path):
+        await asyncio_helper.download_file_to(
+            '1:fake', 'file.bin', destination_path
+        )
 
     with pytest.raises(ConnectionError):
-        asyncio.run(run())
+        asyncio.run(run(destination))
 
     assert destination.read_bytes() == b'unchanged'
+
+    with pytest.raises(ConnectionError):
+        asyncio.run(run(missing_destination))
+
+    assert not missing_destination.exists()
     assert response.closed is True
 
 
