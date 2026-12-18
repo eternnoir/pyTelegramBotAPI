@@ -2,12 +2,13 @@
 from datetime import datetime
 
 import logging
+import os
 import re
 import sys
 import threading
 import time
 import traceback
-from typing import Any, Callable, List, Optional, Union, Dict
+from typing import Any, BinaryIO, Callable, List, Optional, Union, Dict
 
 # these imports are used to avoid circular import error
 import telebot.util
@@ -1553,6 +1554,49 @@ class TeleBot:
         :rtype: :obj:`bytes`
         """
         return apihelper.download_file(self.token, file_path)
+
+
+    def download_file_to(
+            self,
+            file_path: str,
+            destination: Union[str, os.PathLike, BinaryIO],
+            chunk_size: int = 65536) -> int:
+        """
+        Downloads a file chunk by chunk into a destination path or writable
+        binary file-like object.
+
+        When `destination` is a path, the file is opened lazily on the first
+        received chunk. If an error occurs after writing has started, the
+        partial file is removed. A successful empty response creates an empty
+        file.
+
+        :param file_path: Path where the file is stored on Telegram servers.
+        :type file_path: str
+        :param destination: Destination filesystem path (str or os.PathLike)
+            or a writable binary file-like object.
+        :param chunk_size: Maximum number of bytes to write at a time.
+        :type chunk_size: int
+        :return: Total number of bytes written.
+        :rtype: :obj:`int`
+        """
+        return apihelper.download_file_to(
+            self.token, file_path, destination, chunk_size=chunk_size
+        )
+
+
+    def iter_download_file(self, file_path: str, chunk_size: int = 65536):
+        """
+        Downloads a file and yields its content in chunks.
+
+        :param file_path: Path where the file is stored on Telegram servers.
+        :type file_path: str
+        :param chunk_size: Maximum number of bytes to yield at a time.
+        :type chunk_size: int
+        :return: Iterator of bytes chunks.
+        """
+        return apihelper.iter_download_file(
+            self.token, file_path, chunk_size=chunk_size
+        )
 
 
     def log_out(self) -> bool:
