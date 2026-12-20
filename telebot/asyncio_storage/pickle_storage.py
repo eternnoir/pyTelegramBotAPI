@@ -91,6 +91,9 @@ class StatePickleStorage(StateStorageBase):
         message_thread_id: Optional[int] = None,
         bot_id: Optional[int] = None,
     ) -> bool:
+        if hasattr(state, "name"):
+            state = state.name
+
         _key = self._get_key(
             chat_id,
             user_id,

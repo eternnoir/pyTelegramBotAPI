@@ -1,7 +1,9 @@
+import asyncio
 import os
 
 import pytest
 
+from telebot.states import State, StatesGroup
 from telebot.storage import StatePickleStorage
 
 
@@ -20,3 +22,28 @@ def test_async_state_pickle_storage_accepts_filename_without_directory(tmp_path,
     AsyncStatePickleStorage(file_path="states.pkl")
 
     assert os.path.isfile("states.pkl")
+
+
+class MyStates(StatesGroup):
+    name = State()
+
+
+def test_state_pickle_storage_stores_the_name_of_a_state_object(tmp_path):
+    storage = StatePickleStorage(file_path=str(tmp_path / "states.pkl"))
+
+    storage.set_state(1, 2, MyStates.name)
+
+    assert storage.get_state(1, 2) == "MyStates:name"
+
+
+def test_async_state_pickle_storage_stores_the_name_of_a_state_object(tmp_path):
+    pytest.importorskip("aiofiles")
+    from telebot.asyncio_storage import StatePickleStorage as AsyncStatePickleStorage
+
+    storage = AsyncStatePickleStorage(file_path=str(tmp_path / "states.pkl"))
+
+    async def scenario():
+        await storage.set_state(1, 2, MyStates.name)
+        return await storage.get_state(1, 2)
+
+    assert asyncio.run(scenario()) == "MyStates:name"
