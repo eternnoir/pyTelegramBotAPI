@@ -3405,6 +3405,8 @@ class ApiException(Exception):
     def __init__(self, msg, function_name, result, token=None):
         if token:
             msg = msg.replace(token, '{TOKEN}')
+            for encoded_separator in ('%3A', '%3a'):
+                msg = msg.replace(token.replace(':', encoded_separator), '{TOKEN}')
         super(ApiException, self).__init__("A request to the Telegram API was unsuccessful. {0}".format(msg))
         self.function_name = function_name
         self.result = result
