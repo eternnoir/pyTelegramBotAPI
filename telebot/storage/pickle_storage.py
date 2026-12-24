@@ -170,12 +170,10 @@ class StatePickleStorage(StateStorageBase):
             bot_id,
         )
         data = self._read_from_file()
-        state_data = data.get(_key, {})
-        state_data["data"][key] = value
-
         if _key not in data:
             raise RuntimeError(f"PickleStorage: key {_key} does not exist.")
 
+        data[_key]["data"][key] = value
         self._write_to_file(data)
         return True
 

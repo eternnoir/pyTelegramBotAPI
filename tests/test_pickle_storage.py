@@ -73,3 +73,45 @@ def test_async_state_pickle_storage_reads_a_stored_state_object(tmp_path):
     write_file_of_earlier_version(path, storage)
 
     assert asyncio.run(storage.get_state(1, 2)) == "MyStates:name"
+
+
+def test_state_pickle_storage_set_data_missing_key_raises_runtime_error(tmp_path):
+    storage = StatePickleStorage(file_path=str(tmp_path / "states.pkl"))
+
+    with pytest.raises(RuntimeError, match="does not exist"):
+        storage.set_data(1, 2, "foo", "bar")
+
+
+def test_state_pickle_storage_set_data_existing_key(tmp_path):
+    storage = StatePickleStorage(file_path=str(tmp_path / "states.pkl"))
+    storage.set_state(1, 2, "active")
+
+    assert storage.set_data(1, 2, "foo", "bar") is True
+    assert storage.get_data(1, 2) == {"foo": "bar"}
+
+
+def test_async_state_pickle_storage_set_data_missing_key_raises_runtime_error(tmp_path):
+    pytest.importorskip("aiofiles")
+    from telebot.asyncio_storage import StatePickleStorage as AsyncStatePickleStorage
+
+    storage = AsyncStatePickleStorage(file_path=str(tmp_path / "states.pkl"))
+
+    async def scenario():
+        with pytest.raises(RuntimeError, match="does not exist"):
+            await storage.set_data(1, 2, "foo", "bar")
+
+    asyncio.run(scenario())
+
+
+def test_async_state_pickle_storage_set_data_existing_key(tmp_path):
+    pytest.importorskip("aiofiles")
+    from telebot.asyncio_storage import StatePickleStorage as AsyncStatePickleStorage
+
+    storage = AsyncStatePickleStorage(file_path=str(tmp_path / "states.pkl"))
+
+    async def scenario():
+        await storage.set_state(1, 2, "active")
+        assert await storage.set_data(1, 2, "foo", "bar") is True
+        return await storage.get_data(1, 2)
+
+    assert asyncio.run(scenario()) == {"foo": "bar"}
