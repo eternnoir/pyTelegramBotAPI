@@ -1,4 +1,5 @@
 import asyncio # for future uses
+import re
 import ssl
 import threading
 import aiohttp
@@ -11,6 +12,19 @@ except ImportError:
     import json
 import os
 API_URL = 'https://api.telegram.org/bot{0}/{1}'
+
+_BOT_TOKEN_URL_RE = re.compile(r'(/bot[^:/\s\'")>]+:)[^/\s\'")>]+')
+
+
+def _redact_token(value) -> str:
+    return _BOT_TOKEN_URL_RE.sub(r'\1{TOKEN}', str(value))
+
+
+async def _read_response_text(result: aiohttp.ClientResponse):
+    try:
+        return await result.text(errors='replace')
+    except Exception:
+        return None
 
 from datetime import datetime
 
@@ -203,7 +217,7 @@ async def download_file(token, file_path):
     session = await session_manager.get_session()
     async with session.get(url, proxy=proxy) as response:
         if response.status != 200:
-            raise ApiHTTPException('Download file', response)
+            raise ApiHTTPException('Download file', response, await _read_response_text(response))
         result = await response.read()
     
     return result
@@ -282,10 +296,11 @@ async def _check_result(method_name, result: aiohttp.ClientResponse):
     try:
         result_json = await result.json(encoding="utf-8")
     except:
+        response_body = await _read_response_text(result)
         if result.status != 200:
-            raise ApiHTTPException(method_name, result)
+            raise ApiHTTPException(method_name, result, response_body)
         else:
-            raise ApiInvalidJSONException(method_name, result)
+            raise ApiInvalidJSONException(method_name, result, response_body)
     else:    
         if not result_json['ok']:
             raise ApiTelegramException(method_name, result, result_json)
@@ -3410,10 +3425,11 @@ class ApiHTTPException(ApiException):
     This class represents an Exception thrown when a call to the 
     Telegram API server returns HTTP code that is not 200.
     """
-    def __init__(self, function_name, result: aiohttp.ClientResponse):
+    def __init__(self, function_name, result: aiohttp.ClientResponse, response_body=None):
+        body = _redact_token(result.request_info if response_body is None else response_body)
         super(ApiHTTPException, self).__init__(
             "The server returned HTTP {0} {1}. Response body:\n[{2}]" \
-            .format(result.status, result.reason, result.request_info),
+            .format(result.status, result.reason, body),
             function_name,
             result)
     
@@ -3422,10 +3438,11 @@ class ApiInvalidJSONException(ApiException):
     This class represents an Exception thrown when a call to the 
     Telegram API server returns invalid json.
     """
-    def __init__(self, function_name, result):
+    def __init__(self, function_name, result, response_body=None):
+        body = _redact_token(result if response_body is None else response_body)
         super(ApiInvalidJSONException, self).__init__(
             "The server returned an invalid JSON response. Response body:\n[{0}]" \
-            .format(result),
+            .format(body),
             function_name,
             result)
     
