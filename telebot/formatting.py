@@ -328,7 +328,7 @@ def hide_link(url: str) -> str:
     :return: The hidden url.
     :rtype: :obj:`str`
     """
-    return f'<a href="{url}">&#8288;</a>'
+    return f'<a href="{escape_html(url)}">&#8288;</a>'
 
 
 def mcite(content: str, escape: Optional[bool] = True, expandable: Optional[bool] = False) -> str:
