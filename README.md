@@ -588,18 +588,20 @@ apihelper.API_URL = "http://localhost:4200/bot{0}/{1}"
 New: There is an asynchronous implementation of telebot.
 To enable this behaviour, create an instance of AsyncTeleBot instead of TeleBot.
 ```python
-tb = telebot.AsyncTeleBot("TOKEN")
+from telebot.async_telebot import AsyncTeleBot
+
+tb = AsyncTeleBot("TOKEN")
 ```
 Now, every function that calls the Telegram API is executed in a separate asynchronous task.
 Using AsyncTeleBot allows you to do the following:
 ```python
-import telebot
+from telebot.async_telebot import AsyncTeleBot
 
-tb = telebot.AsyncTeleBot("TOKEN")
+tb = AsyncTeleBot("TOKEN")
 
 @tb.message_handler(commands=['start'])
 async def start_message(message):
-	await bot.send_message(message.chat.id, 'Hello!')
+	await tb.send_message(message.chat.id, 'Hello!')
 
 ```
 
