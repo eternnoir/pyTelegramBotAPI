@@ -209,6 +209,106 @@ async def download_file(token, file_path):
     return result
 
 
+async def _write_async_response_chunks(response, destination, chunk_size):
+    total_bytes = 0
+    async for chunk in response.content.iter_chunked(chunk_size):
+        if chunk:
+            destination.write(chunk)
+            total_bytes += len(chunk)
+    return total_bytes
+
+
+async def _write_async_response_chunks_to_path(response, destination, chunk_size):
+    file = None
+    total_bytes = 0
+    try:
+        async for chunk in response.content.iter_chunked(chunk_size):
+            if chunk:
+                if file is None:
+                    file = await asyncio.to_thread(open, destination, 'wb')
+                file.write(chunk)
+                total_bytes += len(chunk)
+        if file is None:
+            file = await asyncio.to_thread(open, destination, 'wb')
+        return total_bytes
+    except BaseException:
+        if file is not None:
+            file.close()
+            try:
+                os.unlink(destination)
+            except OSError:
+                pass
+        raise
+    finally:
+        if file is not None and not file.closed:
+            file.close()
+
+
+async def download_file_to(token, file_path, destination, chunk_size=65536):
+    """
+    Downloads a file and streams its content into `destination` chunk by chunk.
+
+    When `destination` is a path, the file is opened lazily on the first
+    received chunk. If an error occurs after writing has started, the partial
+    file is removed. A successful empty response creates an empty file.
+
+    :param token: The bot's API token.
+    :param file_path: Path where the file is stored on Telegram servers.
+    :param destination: A filesystem path (str or os.PathLike) or a writable
+        binary file-like object.
+    :param chunk_size: Maximum number of bytes to write at a time.
+    :return: Total number of bytes written.
+    """
+    if chunk_size <= 0:
+        raise ValueError('chunk_size must be greater than 0')
+    if FILE_URL is None:
+        url = f"https://api.telegram.org/file/bot{token}/{file_path}"
+    else:
+        # noinspection PyUnresolvedReferences
+        url = FILE_URL.format(token, file_path)
+
+    session = await session_manager.get_session()
+    async with session.get(url, proxy=proxy) as response:
+        if response.status != 200:
+            raise ApiHTTPException('Download file', response)
+        if isinstance(destination, (str, os.PathLike)):
+            return await _write_async_response_chunks_to_path(
+                response, destination, chunk_size
+            )
+        return await _write_async_response_chunks(
+            response, destination, chunk_size
+        )
+
+
+async def iter_download_file(token, file_path, chunk_size=65536):
+    """
+    Downloads a file and yields its content in chunks.
+
+    The underlying HTTP response is closed when the iterator finishes or is
+    closed early.
+
+    :param token: The bot's API token.
+    :param file_path: Path where the file is stored on Telegram servers.
+    :param chunk_size: Maximum number of bytes to yield at a time.
+    :return: Async iterator of bytes chunks.
+    """
+    if chunk_size <= 0:
+        raise ValueError('chunk_size must be greater than 0')
+    if FILE_URL is None:
+        url = f"https://api.telegram.org/file/bot{token}/{file_path}"
+    else:
+        # noinspection PyUnresolvedReferences
+        url = FILE_URL.format(token, file_path)
+
+    session = await session_manager.get_session()
+    async with session.get(url, proxy=proxy) as response:
+        if response.status != 200:
+            raise ApiHTTPException('Download file', response)
+        async for chunk in response.content.iter_chunked(chunk_size):
+            if chunk:
+                yield chunk
+
+
 async def set_webhook(token, url=None, certificate=None, max_connections=None, allowed_updates=None, ip_address=None,
                 drop_pending_updates = None, timeout=None, secret_token=None):
     method_url = r'setWebhook'
