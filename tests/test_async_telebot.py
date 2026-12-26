@@ -12,6 +12,7 @@ import pytest
 from telebot import types
 import telebot.async_telebot as async_telebot
 from telebot.async_telebot import AsyncTeleBot
+from telebot.asyncio_handler_backends import BaseMiddleware
 
 
 def _make_fake_me() -> types.User:
@@ -118,6 +119,101 @@ def test_process_polling_retains_update_processing_tasks():
     assert bot._pending_tasks == set(), (
         "Completed processing tasks must be discarded from _pending_tasks"
     )
+
+
+@pytest.mark.parametrize("fail_in, reporting_fails", [
+    (None, False),
+    ("pre", False),
+    ("post", False),
+    ("pre", True),
+])
+def test_polling_preserves_batch_dispatch_when_middleware_fails(fail_in, reporting_fails):
+    error = OSError("middleware failed")
+    reported = []
+    notifications = []
+    handled = []
+    callback_observations = []
+
+    class Middleware(BaseMiddleware):
+        def __init__(self):
+            super().__init__()
+            self.update_types = ["message"]
+
+        async def pre_process(self, message, data):
+            if fail_in == "pre" and message.message_id == 1:
+                raise error
+
+        async def post_process(self, message, data, exception):
+            if fail_in == "post" and message.message_id == 1:
+                raise error
+
+    class ExceptionHandler:
+        async def handle(self, exception):
+            reported.append(exception)
+            if reporting_fails:
+                raise RuntimeError("error reporting failed")
+            return True
+
+    bot = AsyncTeleBot("1:fake", exception_handler=ExceptionHandler())
+    bot.setup_middleware(Middleware())
+    user = {"id": 1, "is_bot": False, "first_name": "Test"}
+    messages = [
+        types.Update.de_json({
+            "update_id": number,
+            "message": {
+                "message_id": number, "date": 0, "from": user,
+                "chat": {"id": 1, "type": "private"}, "text": "test",
+            },
+        })
+        for number in (1, 2)
+    ]
+    callback = types.Update.de_json({
+        "update_id": 3,
+        "callback_query": {"id": "test", "from": user, "chat_instance": "1", "data": "test"},
+    })
+
+    @bot.message_handler()
+    async def on_message(message):
+        await asyncio.sleep(0)
+        handled.append(message.message_id)
+
+    @bot.callback_query_handler(func=lambda query: True)
+    async def on_callback(query):
+        callback_observations.append(sorted(handled))
+
+    async def listener(batch):
+        notifications.append([message.message_id for message in batch])
+
+    async def get_me():
+        return _make_fake_me()
+
+    async def get_updates(**kwargs):
+        bot._polling = False
+        return [*messages, callback]
+
+    async def close_session():
+        pass
+
+    async def scenario():
+        if fail_in:
+            with pytest.raises(OSError) as exc_info:
+                await bot.process_new_updates(messages[:1])
+            assert exc_info.value is error
+            assert reported == []
+            handled.clear()
+
+        bot.set_update_listener(listener)
+        bot.get_me = get_me
+        bot.get_updates = get_updates
+        bot.close_session = close_session
+        await bot._process_polling(non_stop=True, timeout=0)
+        await asyncio.wait_for(asyncio.gather(*bot._pending_tasks), timeout=5)
+
+    asyncio.run(scenario())
+
+    assert notifications == [[1, 2]]
+    assert reported == ([error] if fail_in else [])
+    assert callback_observations == ([[2]] if fail_in == "pre" else [[1, 2]])
 
 
 def _fake_429(retry_after: int):
