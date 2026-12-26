@@ -145,6 +145,77 @@ def test_memory_handler_backend_clear_next_step_handler(telegram_bot, private_ch
     assert update_type.message.text == 'entered start'
 
 
+def text_update(update_id, user, chat_id, text):
+    message = types.Message(message_id=update_id, from_user=user, date=None, chat=types.Chat(chat_id, 'private'),
+                            content_type='text', options={'text': text}, json_string="")
+    return types.Update(update_id=update_id, message=message)
+
+
+def test_next_step_handlers_of_several_users_in_one_batch(telegram_bot, user):
+    calls = []
+
+    @telegram_bot.message_handler(func=lambda message: True)
+    def any_message(message):
+        calls.append(('message_handler', message.chat.id, message.text))
+
+    def get_name(message):
+        calls.append(('next_step', message.chat.id, message.text))
+
+    for chat_id in (1, 2, 3):
+        telegram_bot.register_next_step_handler_by_chat_id(chat_id, get_name)
+
+    telegram_bot.process_new_updates([
+        text_update(1, user, 1, 'Ann'), text_update(2, user, 2, 'Bob'), text_update(3, user, 3, 'Eve'),
+        text_update(4, user, 4, 'hello'), text_update(5, user, 1, 'thanks')
+    ])
+
+    assert calls == [
+        ('next_step', 1, 'Ann'), ('next_step', 2, 'Bob'), ('next_step', 3, 'Eve'),
+        ('message_handler', 4, 'hello'), ('message_handler', 1, 'thanks')
+    ]
+    assert telegram_bot.next_step_backend.handlers == {}
+
+
+def test_next_step_registered_by_next_step_in_one_batch(telegram_bot, user):
+    calls = []
+
+    @telegram_bot.message_handler(func=lambda message: True)
+    def any_message(message):
+        calls.append(('message_handler', message.text))
+
+    def first_step(message):
+        calls.append(('first_step', message.text))
+        telegram_bot.register_next_step_handler(message, second_step)
+
+    def second_step(message):
+        calls.append(('second_step', message.text))
+
+    telegram_bot.register_next_step_handler_by_chat_id(1, first_step)
+
+    telegram_bot.process_new_updates([
+        text_update(1, user, 1, 'one'), text_update(2, user, 1, 'two'), text_update(3, user, 1, 'three')
+    ])
+
+    assert calls == [('first_step', 'one'), ('second_step', 'two'), ('message_handler', 'three')]
+
+
+def test_next_step_backend_returning_empty_iterator(user):
+    class IteratorBackend(MemoryHandlerBackend):
+        def get_handlers(self, handler_group_id):
+            return iter(super().get_handlers(handler_group_id) or [])
+
+    bot = telebot.TeleBot('1234:test', threaded=False, next_step_backend=IteratorBackend())
+    calls = []
+
+    @bot.message_handler(func=lambda message: True)
+    def any_message(message):
+        calls.append(message.text)
+
+    bot.process_new_updates([text_update(1, user, 1, 'hello')])
+
+    assert calls == ['hello']
+
+
 def test_memory_handler_backend_register_reply_handler(telegram_bot, private_chat, update_type,
                                                        reply_to_message_update_type):
     @telegram_bot.message_handler(commands=['start'])
