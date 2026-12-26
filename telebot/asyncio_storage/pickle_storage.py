@@ -10,6 +10,7 @@ import asyncio
 from typing import Optional, Union, Callable, Any
 
 from telebot.asyncio_storage.base_storage import StateStorageBase, StateDataContext
+from telebot.states import State
 
 
 def with_lock(func: Callable) -> Callable:
@@ -91,6 +92,9 @@ class StatePickleStorage(StateStorageBase):
         message_thread_id: Optional[int] = None,
         bot_id: Optional[int] = None,
     ) -> bool:
+        if hasattr(state, "name"):
+            state = state.name
+
         _key = self._get_key(
             chat_id,
             user_id,
@@ -127,7 +131,9 @@ class StatePickleStorage(StateStorageBase):
             bot_id,
         )
         data = await self._read_from_file()
-        return data.get(_key, {}).get("state")
+        state = data.get(_key, {}).get("state")
+        # Files written by earlier versions can hold a State object instead of its name
+        return state.name if isinstance(state, State) else state
 
     @with_lock
     async def delete_state(
