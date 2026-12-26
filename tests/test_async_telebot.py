@@ -216,6 +216,84 @@ def test_polling_preserves_batch_dispatch_when_middleware_fails(fail_in, reporti
     assert callback_observations == ([[2]] if fail_in == "pre" else [[1, 2]])
 
 
+def test_polling_continues_when_exception_handler_fails_on_handler_error():
+    handler_error = ValueError("handler failed")
+    reporting_error = RuntimeError("error reporting failed")
+    handled = []
+    post_processed = []
+
+    class Middleware(BaseMiddleware):
+        def __init__(self):
+            super().__init__()
+            self.update_types = ["message"]
+
+        async def pre_process(self, message, data):
+            pass
+
+        async def post_process(self, message, data, exception):
+            post_processed.append((message.message_id, exception))
+
+    class ExceptionHandler:
+        async def handle(self, exception):
+            raise reporting_error
+
+    bot = AsyncTeleBot("1:fake", exception_handler=ExceptionHandler())
+    bot.setup_middleware(Middleware())
+    user = {"id": 1, "is_bot": False, "first_name": "Test"}
+    messages = [
+        types.Update.de_json({
+            "update_id": number,
+            "message": {
+                "message_id": number, "date": 0, "from": user,
+                "chat": {"id": 1, "type": "private"}, "text": "test",
+            },
+        })
+        for number in (1, 2)
+    ]
+    callback = types.Update.de_json({
+        "update_id": 3,
+        "callback_query": {"id": "test", "from": user, "chat_instance": "1", "data": "test"},
+    })
+
+    @bot.message_handler()
+    async def on_message(message):
+        if message.message_id == 1:
+            raise handler_error
+        handled.append("message")
+
+    @bot.callback_query_handler(func=lambda query: True)
+    async def on_callback(query):
+        handled.append("callback")
+
+    async def get_me():
+        return _make_fake_me()
+
+    async def get_updates(**kwargs):
+        bot._polling = False
+        return [*messages, callback]
+
+    async def close_session():
+        pass
+
+    async def scenario():
+        # A direct call still raises the error to the caller
+        with pytest.raises(RuntimeError) as exc_info:
+            await bot.process_new_updates(messages[:1])
+        assert exc_info.value is reporting_error
+        assert post_processed == []
+
+        bot.get_me = get_me
+        bot.get_updates = get_updates
+        bot.close_session = close_session
+        await bot._process_polling(non_stop=True, timeout=0)
+        await asyncio.wait_for(asyncio.gather(*bot._pending_tasks), timeout=5)
+
+    asyncio.run(scenario())
+
+    assert handled == ["message", "callback"]
+    assert sorted(post_processed, key=lambda item: item[0]) == [(1, handler_error), (2, None)]
+
+
 def _fake_429(retry_after: int):
     from telebot.asyncio_helper import ApiTelegramException
 

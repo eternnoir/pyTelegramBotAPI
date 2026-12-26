@@ -629,10 +629,18 @@ class AsyncTeleBot:
                         break
             except Exception as e:
                 handler_error = e
-                handled = await self._handle_exception(e)
-                if not handled:
-                    logger.error(str(e))
-                    logger.debug("Exception traceback:\n%s", traceback.format_exc())
+                try:
+                    handled = await self._handle_exception(e)
+                except Exception as error:
+                    # Same as for middlewares: do not let it stop the rest of the polled batch
+                    if not isolate_middleware_errors:
+                        raise
+                    logger.error("Unhandled exception in handler: %r", e, exc_info=e)
+                    logger.error("Exception handler failed: %r", error, exc_info=error)
+                else:
+                    if not handled:
+                        logger.error(str(e))
+                        logger.debug("Exception traceback:\n%s", traceback.format_exc())
 
         if middlewares:
             try:
