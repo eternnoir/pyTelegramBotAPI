@@ -741,15 +741,15 @@ def test_json_messageentitytextmention():
 
 
 def test_json_chatshared():
-    json_str = r'{"request_id": 1, "chat_id": 12345, "title": "Chat Title", "photo": [{"small_file_id": "s", "small_file_unique_id": "su", "big_file_id": "b", "big_file_unique_id": "bu"}], "username": "chatuser"}'
+    json_str = r'{"request_id": 1, "chat_id": 12345, "title": "Chat Title", "photo": [{"file_id": "s", "file_unique_id": "su", "width": 160, "height": 160}], "username": "chatuser"}'
     result = types.ChatShared.de_json(json_str)
     assert isinstance(result, types.ChatShared)
     assert result.request_id == 1
     assert result.chat_id == 12345
     assert result.title == 'Chat Title'
     assert isinstance(result.photo, list)
-    assert isinstance(result.photo[0], dict)
-    assert result.photo[0]['small_file_id'] == 's'
+    assert isinstance(result.photo[0], types.PhotoSize)
+    assert result.photo[0].file_id == 's'
     assert result.username == 'chatuser'
 
 
@@ -1250,6 +1250,22 @@ def test_json_inlinekeyboardbutton():
     assert result.style == 'primary'
 
 
+def test_message_proximity_alert_triggered_users():
+    data = {
+        'message_id': 1, 'date': 0, 'chat': {'id': 1, 'type': 'supergroup'},
+        'proximity_alert_triggered': {
+            'traveler': {'id': 10, 'is_bot': False, 'first_name': 'Ann'},
+            'watcher': {'id': 20, 'is_bot': False, 'first_name': 'Bob'},
+            'distance': 50,
+        },
+    }
+    alert = types.Message.de_json(data).proximity_alert_triggered
+    assert isinstance(alert.traveler, types.User)
+    assert isinstance(alert.watcher, types.User)
+    assert (alert.traveler.first_name, alert.watcher.id, alert.distance) == ('Ann', 20, 50)
+    assert isinstance(data['proximity_alert_triggered']['traveler'], dict)
+
+
 def test_json_menubuttoncommands():
     json_str = r'{"type": "commands", "default_width": 100}'
     result = types.MenuButtonCommands.de_json(json_str)
@@ -1270,7 +1286,9 @@ def test_json_menubuttonwebapp():
     assert isinstance(result, types.MenuButtonWebApp)
     assert result.type == 'web_app'
     assert result.text == 'Open App'
-    assert isinstance(result.web_app, dict)
+    assert isinstance(result.web_app, types.WebAppInfo)
+    assert result.web_app.url == 'https://example.com'
+    assert json.loads(result.to_json()) == json.loads(json_str)
 
 
 def test_json_pollanswer():
@@ -1486,7 +1504,7 @@ def test_json_switchinlinequerychosenchat():
 
 
 def test_json_transactionpartnertelegramads():
-    result = types.TransactionPartnerTelegramAds(type='telegram_ads')
+    result = types.TransactionPartner.de_json({'type': 'telegram_ads'})
     assert result.type == 'telegram_ads'
     assert isinstance(result, types.TransactionPartnerTelegramAds)
 
@@ -1709,7 +1727,8 @@ def test_json_backgroundtypepattern():
     assert isinstance(result, types.BackgroundTypePattern)
     assert result.type == 'pattern'
     assert isinstance(result.document, types.Document)
-    assert isinstance(result.fill, dict) or result.fill is None
+    assert isinstance(result.fill, types.BackgroundFillSolid)
+    assert result.fill.color == 123456
     assert result.intensity == 0
     assert result.is_inverted == True
     assert result.is_moving == True
@@ -2585,8 +2604,8 @@ def test_json_proximityalerttriggered():
     json_str = r'{"traveler": {"id": 1, "is_bot": false, "first_name": "Test"}, "watcher": {"id": 1, "is_bot": false, "first_name": "Test"}, "distance": "test"}'
     result = types.ProximityAlertTriggered.de_json(json_str)
     assert isinstance(result, types.ProximityAlertTriggered)
-    assert isinstance(result.traveler, dict)
-    assert isinstance(result.watcher, dict)
+    assert isinstance(result.traveler, types.User)
+    assert isinstance(result.watcher, types.User)
     assert result.distance == 'test'
 
 
@@ -2811,8 +2830,8 @@ def test_json_startransaction():
     assert result.amount == 100
     assert result.date == 1682189507
     assert isinstance(result.source, types.TransactionPartnerFragment)
-    assert isinstance(result.receiver, dict)
-    assert result.receiver['type'] == 'telegram_ads'
+    assert isinstance(result.receiver, types.TransactionPartnerTelegramAds)
+    assert result.receiver.type == 'telegram_ads'
     assert result.nanostar_amount == 10000000
 
 

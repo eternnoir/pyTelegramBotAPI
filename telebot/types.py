@@ -8775,7 +8775,9 @@ class ProximityAlertTriggered(JsonDeserializable):
     @classmethod
     def de_json(cls, json_string):
         if json_string is None: return None
-        obj = cls.check_json(json_string, dict_copy=False)
+        obj = cls.check_json(json_string)
+        obj['traveler'] = User.de_json(obj['traveler'])
+        obj['watcher'] = User.de_json(obj['watcher'])
         return cls(**obj)
 
     def __init__(self, traveler: User, watcher: User, distance: int, **kwargs):
@@ -8942,6 +8944,8 @@ class MenuButton(JsonDeserializable, JsonSerializable):
     def de_json(cls, json_string):
         if json_string is None: return None
         obj = cls.check_json(json_string)
+        if 'web_app' in obj:
+            obj['web_app'] = WebAppInfo.de_json(obj['web_app'])
         types = {
             'commands': MenuButtonCommands,
             'web_app': MenuButtonWebApp,
@@ -9455,6 +9459,8 @@ class ChatShared(JsonDeserializable):
     def de_json(cls, json_string):
         if json_string is None: return None
         obj = cls.check_json(json_string)
+        if 'photo' in obj:
+            obj['photo'] = [PhotoSize.de_json(photo) for photo in obj['photo']]
         return cls(**obj)
 
     def __init__(self, request_id: int, chat_id: int, title: Optional[str]=None, photo: Optional[List[PhotoSize]]=None,
@@ -11692,6 +11698,7 @@ class BackgroundTypePattern(BackgroundFill):
         if json_string is None: return None
         obj = cls.check_json(json_string)
         obj['document'] = Document.de_json(obj['document'])
+        obj['fill'] = BackgroundFill.de_json(obj['fill'])
         return cls(**obj)
 
     def __init__(self, type: str, document: Document, fill: BackgroundFill, intensity: int,
@@ -12059,7 +12066,7 @@ class TransactionPartnerTelegramAds(TransactionPartner):
     def de_json(cls, json_string):
         if json_string is None: return None
         obj = cls.check_json(json_string)
-        return obj
+        return cls(**obj)
 
 
 # noinspection
