@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from contextvars import ContextVar
 from copy import copy
 from datetime import datetime
 
@@ -25,6 +26,10 @@ import asyncio
 from telebot import asyncio_filters
 
 logger = logging.getLogger('TeleBot')
+
+# The policy applies only to the exact batch or update group passed by polling.
+# Matching by identity keeps nested direct calls out of that policy.
+_polling_updates = ContextVar('polling_updates', default=(None, None))
 
 REPLY_MARKUP_TYPES = Union[
     types.InlineKeyboardMarkup, types.ReplyKeyboardMarkup,
@@ -468,7 +473,7 @@ class AsyncTeleBot:
                     if updates:
                         self.offset = updates[-1].update_id + 1
                         # Retain a strong reference so the task isn't GC'd mid-execution.
-                        task = asyncio.create_task(self.process_new_updates(updates))
+                        task = asyncio.create_task(self._process_polled_updates(updates))
                         self._pending_tasks.add(task)
                         task.add_done_callback(self._pending_tasks.discard)
                     if interval: await asyncio.sleep(interval)
@@ -522,6 +527,13 @@ class AsyncTeleBot:
             await self.close_session()
             logger.warning('Polling is stopped.')
 
+    async def _process_polled_updates(self, updates):
+        token = _polling_updates.set((self, updates))
+        try:
+            await self.process_new_updates(updates)
+        finally:
+            _polling_updates.reset(token)
+
     @staticmethod
     def _loop_create_task(coro):
         return asyncio.create_task(coro)
@@ -535,12 +547,19 @@ class AsyncTeleBot:
         :return:
         """
         tasks = []
+        bot, polled_group = _polling_updates.get()
+        isolate_middleware_errors = bot is self and polled_group is messages
         middlewares = await self._get_middlewares(update_type)
         for message in messages:
-            tasks.append(self._run_middlewares_and_handlers(message, handlers, middlewares, update_type))
+            tasks.append(self._run_middlewares_and_handlers(
+                message, handlers, middlewares, update_type,
+                isolate_middleware_errors=isolate_middleware_errors,
+            ))
         await asyncio.gather(*tasks)
 
-    async def _run_middlewares_and_handlers(self, message, handlers, middlewares, update_type):
+    async def _run_middlewares_and_handlers(
+        self, message, handlers, middlewares, update_type, isolate_middleware_errors=False,
+    ):
         """
         This method is made to run handlers and middlewares in queue.
 
@@ -556,19 +575,25 @@ class AsyncTeleBot:
         skip_handlers = False
 
         if middlewares:
-            for middleware in middlewares:
-                if middleware.update_sensitive:
-                    if hasattr(middleware, f'pre_process_{update_type}'):
-                        middleware_result = await getattr(middleware, f'pre_process_{update_type}')(message, data)
+            try:
+                for middleware in middlewares:
+                    if middleware.update_sensitive:
+                        if hasattr(middleware, f'pre_process_{update_type}'):
+                            middleware_result = await getattr(middleware, f'pre_process_{update_type}')(message, data)
+                        else:
+                            logger.error('Middleware {} does not have pre_process_{} method. pre_process function execution was skipped.'.format(middleware.__class__.__name__, update_type))
+                            middleware_result = None
                     else:
-                        logger.error('Middleware {} does not have pre_process_{} method. pre_process function execution was skipped.'.format(middleware.__class__.__name__, update_type))
-                        middleware_result = None
-                else:
-                    middleware_result = await middleware.pre_process(message, data)
-                if isinstance(middleware_result, CancelUpdate):
-                    return
-                elif isinstance(middleware_result, SkipHandler):
-                    skip_handlers = True
+                        middleware_result = await middleware.pre_process(message, data)
+                    if isinstance(middleware_result, CancelUpdate):
+                        return
+                    elif isinstance(middleware_result, SkipHandler):
+                        skip_handlers = True
+            except Exception as error:
+                if not isolate_middleware_errors:
+                    raise
+                await self._handle_polling_middleware_error(error)
+                return
 
         if handlers and (not skip_handlers):
             try:
@@ -610,13 +635,29 @@ class AsyncTeleBot:
                     logger.debug("Exception traceback:\n%s", traceback.format_exc())
 
         if middlewares:
-            for middleware in middlewares:
-                if middleware.update_sensitive:
-                    if hasattr(middleware, f'post_process_{update_type}'):
-                        await getattr(middleware, f'post_process_{update_type}')(message, data, handler_error)
-                    else:
-                        logger.error('Middleware {} does not have post_process_{} method. post_process function execution was skipped.'.format(middleware.__class__.__name__, update_type))
-                else: await middleware.post_process(message, data, handler_error)
+            try:
+                for middleware in middlewares:
+                    if middleware.update_sensitive:
+                        if hasattr(middleware, f'post_process_{update_type}'):
+                            await getattr(middleware, f'post_process_{update_type}')(message, data, handler_error)
+                        else:
+                            logger.error('Middleware {} does not have post_process_{} method. post_process function execution was skipped.'.format(middleware.__class__.__name__, update_type))
+                    else: await middleware.post_process(message, data, handler_error)
+            except Exception as error:
+                if not isolate_middleware_errors:
+                    raise
+                await self._handle_polling_middleware_error(error)
+
+    async def _handle_polling_middleware_error(self, error):
+        try:
+            handled = await self._handle_exception(error)
+        except Exception as handler_error:
+            logger.error("Unhandled exception in middleware: %r", error, exc_info=error)
+            logger.error("Exception handler failed: %r", handler_error, exc_info=handler_error)
+            return
+        if not handled:
+            logger.error("Unhandled exception in middleware (full traceback for debug level): %r", error)
+            logger.debug("Exception traceback:\n%s", traceback.format_exc())
 
     async def process_new_updates(self, updates: List[types.Update]):
         """
@@ -629,6 +670,19 @@ class AsyncTeleBot:
 
         :return: None
         """
+        bot, polled_batch = _polling_updates.get()
+        is_polled_batch = bot is self and polled_batch is updates
+
+        async def dispatch(process_group, group):
+            if not is_polled_batch:
+                await process_group(group)
+                return
+            token = _polling_updates.set((self, group))
+            try:
+                await process_group(group)
+            finally:
+                _polling_updates.reset(token)
+
         upd_count = len(updates)
         logger.info('Received {0} new updates'.format(upd_count))
         if upd_count == 0: return
@@ -756,63 +810,63 @@ class AsyncTeleBot:
 
 
         if new_messages:
-            await self.process_new_messages(new_messages)
+            await dispatch(self.process_new_messages, new_messages)
         if new_edited_messages:
-            await self.process_new_edited_messages(new_edited_messages)
+            await dispatch(self.process_new_edited_messages, new_edited_messages)
         if new_channel_posts:
-            await self.process_new_channel_posts(new_channel_posts)
+            await dispatch(self.process_new_channel_posts, new_channel_posts)
         if new_edited_channel_posts:
-            await self.process_new_edited_channel_posts(new_edited_channel_posts)
+            await dispatch(self.process_new_edited_channel_posts, new_edited_channel_posts)
         if new_inline_queries:
-            await self.process_new_inline_query(new_inline_queries)
+            await dispatch(self.process_new_inline_query, new_inline_queries)
         if new_chosen_inline_results:
-            await self.process_new_chosen_inline_query(new_chosen_inline_results)
+            await dispatch(self.process_new_chosen_inline_query, new_chosen_inline_results)
         if new_callback_queries:
-            await self.process_new_callback_query(new_callback_queries)
+            await dispatch(self.process_new_callback_query, new_callback_queries)
         if new_shipping_queries:
-            await self.process_new_shipping_query(new_shipping_queries)
+            await dispatch(self.process_new_shipping_query, new_shipping_queries)
         if new_pre_checkout_queries:
-            await self.process_new_pre_checkout_query(new_pre_checkout_queries)
+            await dispatch(self.process_new_pre_checkout_query, new_pre_checkout_queries)
         if new_polls:
-            await self.process_new_poll(new_polls)
+            await dispatch(self.process_new_poll, new_polls)
         if new_poll_answers:
-            await self.process_new_poll_answer(new_poll_answers)
+            await dispatch(self.process_new_poll_answer, new_poll_answers)
         if new_my_chat_members:
-            await self.process_new_my_chat_member(new_my_chat_members)
+            await dispatch(self.process_new_my_chat_member, new_my_chat_members)
         if new_chat_members:
-            await self.process_new_chat_member(new_chat_members)
+            await dispatch(self.process_new_chat_member, new_chat_members)
         if chat_join_request:
-            await self.process_chat_join_request(chat_join_request)
+            await dispatch(self.process_chat_join_request, chat_join_request)
         if new_message_reactions:
-            await self.process_new_message_reaction(new_message_reactions)
+            await dispatch(self.process_new_message_reaction, new_message_reactions)
         if new_message_reaction_count_handlers:
-            await self.process_new_message_reaction_count(new_message_reaction_count_handlers)
+            await dispatch(self.process_new_message_reaction_count, new_message_reaction_count_handlers)
         if chat_boost_handlers:
-            await self.process_new_chat_boost(chat_boost_handlers)
+            await dispatch(self.process_new_chat_boost, chat_boost_handlers)
         if removed_chat_boost_handlers:
-            await self.process_new_removed_chat_boost(removed_chat_boost_handlers)
+            await dispatch(self.process_new_removed_chat_boost, removed_chat_boost_handlers)
         if new_business_connections:
-            await self.process_new_business_connection(new_business_connections)
+            await dispatch(self.process_new_business_connection, new_business_connections)
         if new_business_messages:
-            await self.process_new_business_message(new_business_messages)
+            await dispatch(self.process_new_business_message, new_business_messages)
         if new_edited_business_messages:
-            await self.process_new_edited_business_message(new_edited_business_messages)
+            await dispatch(self.process_new_edited_business_message, new_edited_business_messages)
         if new_deleted_business_messages:
-            await self.process_new_deleted_business_messages(new_deleted_business_messages)
+            await dispatch(self.process_new_deleted_business_messages, new_deleted_business_messages)
         if new_purchased_paid_media:
-            await self.process_new_purchased_paid_media(new_purchased_paid_media)
+            await dispatch(self.process_new_purchased_paid_media, new_purchased_paid_media)
         if new_managed_bots:
-            await self.process_new_managed_bots(new_managed_bots)
+            await dispatch(self.process_new_managed_bots, new_managed_bots)
         if new_guest_messages:
-            await self.process_new_guest_message(new_guest_messages)
+            await dispatch(self.process_new_guest_message, new_guest_messages)
         if new_subscriptions:
-            await self.process_new_subscriptions(new_subscriptions)
+            await dispatch(self.process_new_subscriptions, new_subscriptions)
         if new_stopped_message_generations:
-            await self.process_new_stopped_message_generation(new_stopped_message_generations)
+            await dispatch(self.process_new_stopped_message_generation, new_stopped_message_generations)
         if new_widget_queries:
-            await self.process_new_widget_query(new_widget_queries)
+            await dispatch(self.process_new_widget_query, new_widget_queries)
         if new_shared_widget_queries:
-            await self.process_new_shared_widget_query(new_shared_widget_queries)
+            await dispatch(self.process_new_shared_widget_query, new_shared_widget_queries)
 
     async def process_new_messages(self, new_messages):
         """
