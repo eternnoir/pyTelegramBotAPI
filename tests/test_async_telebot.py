@@ -301,29 +301,74 @@ def _make_bot_with_middleware(middleware_class, fail_in, error, exception_handle
     return bot, calls
 
 
+def _poll_batch(bot, updates):
+    """Deliver `updates` as one batch through polling and wait until they are processed."""
+    async def get_me():
+        return _make_fake_me()
+
+    async def get_updates(*args, **kwargs):
+        bot._polling = False
+        return updates
+
+    async def close_session():
+        return None
+
+    bot.get_me = get_me
+    bot.get_updates = get_updates
+    bot.close_session = close_session
+
+    async def driver():
+        await bot._process_polling(non_stop=True, timeout=0)
+        await asyncio.wait_for(asyncio.gather(*bot._pending_tasks), timeout=5)
+
+    asyncio.run(driver())
+
+
 class _RecordingExceptionHandler(ExceptionHandler):
-    def __init__(self, result):
+    def __init__(self, result=None, error=None):
         self.result = result
+        self.error = error
         self.exceptions = []
 
     async def handle(self, exception):
         self.exceptions.append(exception)
+        if self.error:
+            raise self.error
         return self.result
 
 
 @pytest.mark.parametrize('middleware_class', [_FailingMiddleware, _FailingSensitiveMiddleware])
 @pytest.mark.parametrize('fail_in', ['pre_process', 'post_process'])
 @pytest.mark.parametrize('handled', [True, False, None])
-def test_middleware_exception_goes_to_exception_handler(middleware_class, fail_in, handled, caplog):
-    error = RuntimeError('middleware failed')
+def test_polling_passes_middleware_exception_to_exception_handler(middleware_class, fail_in, handled, caplog):
+    error = OSError('middleware failed')
     exception_handler = _RecordingExceptionHandler(handled)
     bot, calls = _make_bot_with_middleware(middleware_class, fail_in, error, exception_handler)
 
     with caplog.at_level(logging.ERROR, logger='TeleBot'):
-        asyncio.run(bot.process_new_updates(_make_updates()))
+        _poll_batch(bot, _make_updates())
 
     assert exception_handler.exceptions == [error]
     assert ('middleware failed' in caplog.text) is (not handled)
+    _assert_only_first_update_failed(calls, fail_in)
+
+
+@pytest.mark.parametrize('fail_in', ['pre_process', 'post_process'])
+def test_polling_continues_if_exception_handler_fails(fail_in, caplog):
+    error = OSError('database unavailable')
+    exception_handler = _RecordingExceptionHandler(error=RuntimeError('reporting unavailable'))
+    bot, calls = _make_bot_with_middleware(_FailingMiddleware, fail_in, error, exception_handler)
+
+    with caplog.at_level(logging.ERROR, logger='TeleBot'):
+        _poll_batch(bot, _make_updates())
+
+    assert exception_handler.exceptions == [error]
+    logged = [record.exc_info[1] for record in caplog.records if record.exc_info]
+    assert logged == [error, exception_handler.error]
+    _assert_only_first_update_failed(calls, fail_in)
+
+
+def _assert_only_first_update_failed(calls, fail_in):
     # The failed update stops where the middleware failed
     failed_update_calls = [name for name, user_id in calls if user_id == 1]
     assert failed_update_calls == ([] if fail_in == 'pre_process' else ['handler', 'post_process'])
@@ -333,24 +378,62 @@ def test_middleware_exception_goes_to_exception_handler(middleware_class, fail_i
         assert ('post_process', user_id) in calls
 
 
-def test_middleware_exception_is_logged_without_exception_handler(caplog):
+def test_polling_logs_middleware_exception_without_exception_handler(caplog):
     # NotImplementedError() has an empty message, the log must still tell what happened
     bot, calls = _make_bot_with_middleware(_FailingMiddleware, 'pre_process', NotImplementedError())
 
     with caplog.at_level(logging.ERROR, logger='TeleBot'):
-        asyncio.run(bot.process_new_updates(_make_updates()))
+        _poll_batch(bot, _make_updates())
 
     assert 'NotImplementedError' in caplog.text
-    assert ('handler', 2) in calls
-    assert ('handler', 3) in calls
+    _assert_only_first_update_failed(calls, 'pre_process')
 
 
-def test_middleware_cancellation_is_not_suppressed():
-    exception_handler = _RecordingExceptionHandler(True)
-    bot, _ = _make_bot_with_middleware(
-        _FailingMiddleware, 'pre_process', asyncio.CancelledError(), exception_handler)
+@pytest.mark.parametrize('error, handler_error', [
+    (asyncio.CancelledError(), None),
+    (OSError('database unavailable'), asyncio.CancelledError()),
+])
+def test_polling_does_not_suppress_cancellation(error, handler_error):
+    exception_handler = _RecordingExceptionHandler(True, handler_error)
+    bot, _ = _make_bot_with_middleware(_FailingMiddleware, 'pre_process', error, exception_handler)
 
     with pytest.raises(asyncio.CancelledError):
-        asyncio.run(bot.process_new_updates(_make_updates()))
+        _poll_batch(bot, _make_updates())
 
+    assert exception_handler.exceptions == ([error] if handler_error else [])
+
+
+@pytest.mark.parametrize('fail_in', ['pre_process', 'post_process'])
+def test_direct_call_propagates_middleware_exception(fail_in):
+    """A webhook that awaits process_new_updates() must be able to answer with an error."""
+    error = OSError('database unavailable')
+    exception_handler = _RecordingExceptionHandler(True)
+    bot, _ = _make_bot_with_middleware(_FailingMiddleware, fail_in, error, exception_handler)
+
+    async def webhook():
+        try:
+            await bot.process_new_updates(_make_updates()[:1])
+        except OSError as e:
+            return 503, e
+        return 200, None
+
+    assert asyncio.run(webhook()) == (503, error)
     assert exception_handler.exceptions == []
+
+
+def test_direct_call_from_polled_handler_propagates_middleware_exception():
+    error = OSError('database unavailable')
+    bot, _ = _make_bot_with_middleware(_FailingMiddleware, 'pre_process', error)
+    caught = []
+
+    async def handler(call):
+        try:
+            await bot.process_new_updates(_make_updates()[:1])
+        except OSError as e:
+            caught.append(e)
+
+    bot.callback_query_handlers.clear()
+    bot.register_callback_query_handler(handler, func=lambda call: True)
+    _poll_batch(bot, _make_updates()[2:])
+
+    assert caught == [error]

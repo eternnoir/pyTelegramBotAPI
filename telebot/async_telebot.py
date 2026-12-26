@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from contextvars import ContextVar
 from copy import copy
 from datetime import datetime
 
@@ -39,6 +40,9 @@ import ssl
 """
 Module : telebot
 """
+
+# Set while a batch received by polling is processed, see AsyncTeleBot._process_polled_updates()
+_isolate_middleware_errors: ContextVar[bool] = ContextVar('isolate_middleware_errors', default=False)
 
 
 class Handler:
@@ -468,7 +472,7 @@ class AsyncTeleBot:
                     if updates:
                         self.offset = updates[-1].update_id + 1
                         # Retain a strong reference so the task isn't GC'd mid-execution.
-                        task = asyncio.create_task(self.process_new_updates(updates))
+                        task = asyncio.create_task(self._process_polled_updates(updates))
                         self._pending_tasks.add(task)
                         task.add_done_callback(self._pending_tasks.discard)
                     if interval: await asyncio.sleep(interval)
@@ -522,6 +526,14 @@ class AsyncTeleBot:
             await self.close_session()
             logger.warning('Polling is stopped.')
 
+    async def _process_polled_updates(self, updates: List[types.Update]):
+        """
+        Process a batch received by polling. The offset has already moved, so a middleware error
+        in one update must not stop processing of the others.
+        """
+        _isolate_middleware_errors.set(True)
+        await self.process_new_updates(updates)
+
     @staticmethod
     def _loop_create_task(coro):
         return asyncio.create_task(coro)
@@ -551,6 +563,10 @@ class AsyncTeleBot:
         :return:
         """
 
+        isolate_errors = _isolate_middleware_errors.get()
+        # A handler or middleware may call process_new_updates() itself, that is a direct call
+        _isolate_middleware_errors.set(False)
+
         handler_error = None
         data = {}
         skip_handlers = False
@@ -571,6 +587,8 @@ class AsyncTeleBot:
                     elif isinstance(middleware_result, SkipHandler):
                         skip_handlers = True
             except Exception as e:
+                if not isolate_errors:
+                    raise
                 await self._handle_middleware_exception(e)
                 return
 
@@ -623,14 +641,21 @@ class AsyncTeleBot:
                             logger.error('Middleware {} does not have post_process_{} method. post_process function execution was skipped.'.format(middleware.__class__.__name__, update_type))
                     else: await middleware.post_process(message, data, handler_error)
             except Exception as e:
+                if not isolate_errors:
+                    raise
                 await self._handle_middleware_exception(e)
 
     async def _handle_middleware_exception(self, exception: Exception):
         """
         Pass an exception raised in a middleware to the exception handler, log it if it was not handled.
-        An error in one update must not stop processing of the other updates of the batch.
+        Exceptions of the exception handler itself are logged too.
         """
-        handled = await self._handle_exception(exception)
+        try:
+            handled = await self._handle_exception(exception)
+        except Exception as handler_exception:
+            logger.error('Unhandled exception in middleware: %r', exception, exc_info=exception)
+            logger.error('Exception handler failed: %r', handler_exception, exc_info=handler_exception)
+            return
         if not handled:
             # repr: some exceptions, like NotImplementedError of BaseMiddleware, have no message
             logger.error('Unhandled exception in middleware (full traceback for debug level): %r', exception)
@@ -641,6 +666,9 @@ class AsyncTeleBot:
         Process new updates.
         Just pass list of updates - each update should be
         instance of Update object.
+
+        Exceptions raised in middlewares are propagated to the caller, so a webhook can answer with an error
+        and get the update again. Polling passes them to the exception handler instead.
 
         :param updates: list of updates
         :type updates: :obj:`list` of :obj:`telebot.types.Update`
