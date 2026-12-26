@@ -1051,8 +1051,14 @@ class AsyncTeleBot:
     async def __notify_update(self, new_messages):
         if len(self.update_listener) == 0:
             return
-        for listener in self.update_listener:
-            self._loop_create_task(listener(new_messages))
+        # A listener task inherits the context. The listener may call process_new_updates() itself,
+        # that is a direct call, so the isolation is off while the tasks are created
+        token = _isolate_middleware_errors.set(False)
+        try:
+            for listener in self.update_listener:
+                self._loop_create_task(listener(new_messages))
+        finally:
+            _isolate_middleware_errors.reset(token)
 
     async def _test_message_handler(self, message_handler, message):
         """

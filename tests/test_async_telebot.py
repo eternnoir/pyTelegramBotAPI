@@ -301,8 +301,8 @@ def _make_bot_with_middleware(middleware_class, fail_in, error, exception_handle
     return bot, calls
 
 
-def _poll_batch(bot, updates):
-    """Deliver `updates` as one batch through polling and wait until they are processed."""
+def _poll_batch(bot, updates, done=None):
+    """Deliver `updates` as one batch through polling, wait until they are processed and `done` is set."""
     async def get_me():
         return _make_fake_me()
 
@@ -320,6 +320,8 @@ def _poll_batch(bot, updates):
     async def driver():
         await bot._process_polling(non_stop=True, timeout=0)
         await asyncio.wait_for(asyncio.gather(*bot._pending_tasks), timeout=5)
+        if done:
+            await asyncio.wait_for(done.wait(), timeout=5)
 
     asyncio.run(driver())
 
@@ -437,3 +439,46 @@ def test_direct_call_from_polled_handler_propagates_middleware_exception():
     _poll_batch(bot, _make_updates()[2:])
 
     assert caught == [error]
+
+
+def test_direct_call_from_update_listener_propagates_middleware_exception():
+    error = OSError('database unavailable')
+    exception_handler = _RecordingExceptionHandler(True)
+    bot, calls = _make_bot_with_middleware(_FailingMiddleware, 'pre_process', error, exception_handler)
+    direct_update, polled_update, _ = _make_updates()
+    caught = []
+    listener_done = asyncio.Event()
+
+    async def listener(messages):
+        if messages[0].from_user.id != 2:
+            return  # notified about its own direct call
+        try:
+            await bot.process_new_updates([direct_update])
+        except OSError as e:
+            caught.append(e)
+        finally:
+            listener_done.set()
+
+    bot.set_update_listener(listener)
+    _poll_batch(bot, [polled_update], listener_done)
+
+    assert len(caught) == 1 and caught[0] is error
+    assert exception_handler.exceptions == []
+    assert ('handler', 2) in calls
+
+
+def test_polling_isolates_middleware_exception_with_update_listener():
+    error = OSError('database unavailable')
+    exception_handler = _RecordingExceptionHandler(True)
+    bot, calls = _make_bot_with_middleware(_FailingMiddleware, 'pre_process', error, exception_handler)
+    notified = []
+
+    async def listener(messages):
+        notified.extend(message.from_user.id for message in messages)
+
+    bot.set_update_listener(listener)
+    _poll_batch(bot, _make_updates())
+
+    assert notified == [1, 2]
+    assert exception_handler.exceptions == [error]
+    _assert_only_first_update_failed(calls, 'pre_process')
