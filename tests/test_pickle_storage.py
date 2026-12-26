@@ -115,3 +115,82 @@ def test_async_state_pickle_storage_set_data_existing_key(tmp_path):
         return await storage.get_data(1, 2)
 
     assert asyncio.run(scenario()) == {"foo": "bar"}
+
+
+def test_state_pickle_storage_save_missing_key_returns_false(tmp_path):
+    storage = StatePickleStorage(file_path=str(tmp_path / "states.pkl"))
+
+    assert storage.save(1, 2, {"foo": "bar"}) is False
+    assert storage.get_state(1, 2) is None
+    assert storage.get_data(1, 2) == {}
+
+
+def test_state_pickle_storage_save_existing_key(tmp_path):
+    storage = StatePickleStorage(file_path=str(tmp_path / "states.pkl"))
+    storage.set_state(1, 2, "active")
+
+    assert storage.save(1, 2, {"foo": "bar"}) is True
+    assert storage.get_data(1, 2) == {"foo": "bar"}
+
+
+def test_state_pickle_storage_deleted_state_in_context_is_not_restored(tmp_path):
+    storage = StatePickleStorage(file_path=str(tmp_path / "states.pkl"))
+    storage.set_state(1, 2, "active")
+    storage.set_data(1, 2, "foo", "bar")
+
+    with storage.get_interactive_data(1, 2) as data:
+        data["baz"] = "qux"
+        storage.delete_state(1, 2)
+
+    assert storage.get_state(1, 2) is None
+    storage.set_state(1, 2, "active")
+    assert storage.get_data(1, 2) == {}
+
+
+def test_async_state_pickle_storage_save_missing_key_returns_false(tmp_path):
+    pytest.importorskip("aiofiles")
+    from telebot.asyncio_storage import StatePickleStorage as AsyncStatePickleStorage
+
+    storage = AsyncStatePickleStorage(file_path=str(tmp_path / "states.pkl"))
+
+    async def scenario():
+        assert await storage.save(1, 2, {"foo": "bar"}) is False
+        assert await storage.get_state(1, 2) is None
+        assert await storage.get_data(1, 2) == {}
+
+    asyncio.run(scenario())
+
+
+def test_async_state_pickle_storage_save_existing_key(tmp_path):
+    pytest.importorskip("aiofiles")
+    from telebot.asyncio_storage import StatePickleStorage as AsyncStatePickleStorage
+
+    storage = AsyncStatePickleStorage(file_path=str(tmp_path / "states.pkl"))
+
+    async def scenario():
+        await storage.set_state(1, 2, "active")
+        assert await storage.save(1, 2, {"foo": "bar"}) is True
+        return await storage.get_data(1, 2)
+
+    assert asyncio.run(scenario()) == {"foo": "bar"}
+
+
+def test_async_state_pickle_storage_deleted_state_in_context_is_not_restored(tmp_path):
+    pytest.importorskip("aiofiles")
+    from telebot.asyncio_storage import StatePickleStorage as AsyncStatePickleStorage
+
+    storage = AsyncStatePickleStorage(file_path=str(tmp_path / "states.pkl"))
+
+    async def scenario():
+        await storage.set_state(1, 2, "active")
+        await storage.set_data(1, 2, "foo", "bar")
+
+        async with storage.get_interactive_data(1, 2) as data:
+            data["baz"] = "qux"
+            await storage.delete_state(1, 2)
+
+        assert await storage.get_state(1, 2) is None
+        await storage.set_state(1, 2, "active")
+        return await storage.get_data(1, 2)
+
+    assert asyncio.run(scenario()) == {}
