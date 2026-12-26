@@ -11,7 +11,8 @@ import pytest
 
 from telebot import types
 import telebot.async_telebot as async_telebot
-from telebot.async_telebot import AsyncTeleBot
+from telebot.async_telebot import AsyncTeleBot, ExceptionHandler
+from telebot.asyncio_handler_backends import BaseMiddleware
 
 
 def _make_fake_me() -> types.User:
@@ -238,3 +239,118 @@ def test_async_antiflood_final_attempt_propagates_after_budget_exhausted():
     assert calls["n"] == budget, (
         f"Expected {budget} total attempts, got {calls['n']}"
     )
+
+
+def _make_updates():
+    """Messages of users 1 and 2 and a callback query of user 3, as one getUpdates response."""
+    def user(user_id):
+        return {"id": user_id, "is_bot": False, "first_name": "User"}
+
+    def message(user_id):
+        return {
+            "message_id": user_id, "date": 1, "text": "hi", "from": user(user_id),
+            "chat": {"id": user_id, "type": "private"},
+        }
+
+    return [
+        types.Update.de_json({"update_id": 1, "message": message(1)}),
+        types.Update.de_json({"update_id": 2, "message": message(2)}),
+        types.Update.de_json({"update_id": 3, "callback_query": {
+            "id": "3", "from": user(3), "chat_instance": "1", "data": "data",
+        }}),
+    ]
+
+
+class _FailingMiddleware(BaseMiddleware):
+    """Raises `error` for the updates of user 1 in the `fail_in` method."""
+
+    def __init__(self, calls, fail_in, error):
+        super().__init__()
+        self.update_types = ['message', 'callback_query']
+        self.calls = calls
+        self.fail_in = fail_in
+        self.error = error
+
+    async def pre_process(self, message, data):
+        if self.fail_in == 'pre_process' and message.from_user.id == 1:
+            raise self.error
+
+    async def post_process(self, message, data, exception):
+        self.calls.append(('post_process', message.from_user.id))
+        if self.fail_in == 'post_process' and message.from_user.id == 1:
+            raise self.error
+
+
+class _FailingSensitiveMiddleware(_FailingMiddleware):
+    update_sensitive = True
+
+    pre_process_message = pre_process_callback_query = _FailingMiddleware.pre_process
+    post_process_message = post_process_callback_query = _FailingMiddleware.post_process
+
+
+def _make_bot_with_middleware(middleware_class, fail_in, error, exception_handler=None):
+    calls = []
+    bot = AsyncTeleBot('1:fake', validate_token=False, exception_handler=exception_handler)
+    bot.setup_middleware(middleware_class(calls, fail_in, error))
+
+    async def handler(update):
+        calls.append(('handler', update.from_user.id))
+
+    bot.register_message_handler(handler)
+    bot.register_callback_query_handler(handler, func=lambda call: True)
+    return bot, calls
+
+
+class _RecordingExceptionHandler(ExceptionHandler):
+    def __init__(self, result):
+        self.result = result
+        self.exceptions = []
+
+    async def handle(self, exception):
+        self.exceptions.append(exception)
+        return self.result
+
+
+@pytest.mark.parametrize('middleware_class', [_FailingMiddleware, _FailingSensitiveMiddleware])
+@pytest.mark.parametrize('fail_in', ['pre_process', 'post_process'])
+@pytest.mark.parametrize('handled', [True, False, None])
+def test_middleware_exception_goes_to_exception_handler(middleware_class, fail_in, handled, caplog):
+    error = RuntimeError('middleware failed')
+    exception_handler = _RecordingExceptionHandler(handled)
+    bot, calls = _make_bot_with_middleware(middleware_class, fail_in, error, exception_handler)
+
+    with caplog.at_level(logging.ERROR, logger='TeleBot'):
+        asyncio.run(bot.process_new_updates(_make_updates()))
+
+    assert exception_handler.exceptions == [error]
+    assert ('middleware failed' in caplog.text) is (not handled)
+    # The failed update stops where the middleware failed
+    failed_update_calls = [name for name, user_id in calls if user_id == 1]
+    assert failed_update_calls == ([] if fail_in == 'pre_process' else ['handler', 'post_process'])
+    # The other updates of the batch are not affected
+    for user_id in (2, 3):
+        assert ('handler', user_id) in calls
+        assert ('post_process', user_id) in calls
+
+
+def test_middleware_exception_is_logged_without_exception_handler(caplog):
+    # NotImplementedError() has an empty message, the log must still tell what happened
+    bot, calls = _make_bot_with_middleware(_FailingMiddleware, 'pre_process', NotImplementedError())
+
+    with caplog.at_level(logging.ERROR, logger='TeleBot'):
+        asyncio.run(bot.process_new_updates(_make_updates()))
+
+    assert 'NotImplementedError' in caplog.text
+    assert ('handler', 2) in calls
+    assert ('handler', 3) in calls
+
+
+def test_middleware_cancellation_is_not_suppressed():
+    exception_handler = _RecordingExceptionHandler(True)
+    bot, _ = _make_bot_with_middleware(
+        _FailingMiddleware, 'pre_process', asyncio.CancelledError(), exception_handler)
+
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(bot.process_new_updates(_make_updates()))
+
+    assert exception_handler.exceptions == []

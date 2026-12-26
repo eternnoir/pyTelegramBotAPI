@@ -556,19 +556,23 @@ class AsyncTeleBot:
         skip_handlers = False
 
         if middlewares:
-            for middleware in middlewares:
-                if middleware.update_sensitive:
-                    if hasattr(middleware, f'pre_process_{update_type}'):
-                        middleware_result = await getattr(middleware, f'pre_process_{update_type}')(message, data)
+            try:
+                for middleware in middlewares:
+                    if middleware.update_sensitive:
+                        if hasattr(middleware, f'pre_process_{update_type}'):
+                            middleware_result = await getattr(middleware, f'pre_process_{update_type}')(message, data)
+                        else:
+                            logger.error('Middleware {} does not have pre_process_{} method. pre_process function execution was skipped.'.format(middleware.__class__.__name__, update_type))
+                            middleware_result = None
                     else:
-                        logger.error('Middleware {} does not have pre_process_{} method. pre_process function execution was skipped.'.format(middleware.__class__.__name__, update_type))
-                        middleware_result = None
-                else:
-                    middleware_result = await middleware.pre_process(message, data)
-                if isinstance(middleware_result, CancelUpdate):
-                    return
-                elif isinstance(middleware_result, SkipHandler):
-                    skip_handlers = True
+                        middleware_result = await middleware.pre_process(message, data)
+                    if isinstance(middleware_result, CancelUpdate):
+                        return
+                    elif isinstance(middleware_result, SkipHandler):
+                        skip_handlers = True
+            except Exception as e:
+                await self._handle_middleware_exception(e)
+                return
 
         if handlers and (not skip_handlers):
             try:
@@ -610,13 +614,27 @@ class AsyncTeleBot:
                     logger.debug("Exception traceback:\n%s", traceback.format_exc())
 
         if middlewares:
-            for middleware in middlewares:
-                if middleware.update_sensitive:
-                    if hasattr(middleware, f'post_process_{update_type}'):
-                        await getattr(middleware, f'post_process_{update_type}')(message, data, handler_error)
-                    else:
-                        logger.error('Middleware {} does not have post_process_{} method. post_process function execution was skipped.'.format(middleware.__class__.__name__, update_type))
-                else: await middleware.post_process(message, data, handler_error)
+            try:
+                for middleware in middlewares:
+                    if middleware.update_sensitive:
+                        if hasattr(middleware, f'post_process_{update_type}'):
+                            await getattr(middleware, f'post_process_{update_type}')(message, data, handler_error)
+                        else:
+                            logger.error('Middleware {} does not have post_process_{} method. post_process function execution was skipped.'.format(middleware.__class__.__name__, update_type))
+                    else: await middleware.post_process(message, data, handler_error)
+            except Exception as e:
+                await self._handle_middleware_exception(e)
+
+    async def _handle_middleware_exception(self, exception: Exception):
+        """
+        Pass an exception raised in a middleware to the exception handler, log it if it was not handled.
+        An error in one update must not stop processing of the other updates of the batch.
+        """
+        handled = await self._handle_exception(exception)
+        if not handled:
+            # repr: some exceptions, like NotImplementedError of BaseMiddleware, have no message
+            logger.error('Unhandled exception in middleware (full traceback for debug level): %r', exception)
+            logger.debug("Exception traceback:\n%s", traceback.format_exc())
 
     async def process_new_updates(self, updates: List[types.Update]):
         """
