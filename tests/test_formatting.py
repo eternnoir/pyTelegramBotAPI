@@ -7,7 +7,7 @@ from html.parser import HTMLParser
 import pytest
 
 from telebot import types
-from telebot.formatting import apply_html_entities, hpre, mcode
+from telebot.formatting import apply_html_entities, hide_link, hpre, mcode
 
 
 class AttributeCollector(HTMLParser):
@@ -106,3 +106,19 @@ def test_mcode_escapes_code_content(content, escaped):
 def test_mcode_can_disable_escaping():
     content = r'\* `value`'
     assert mcode(content, escape=False) == '```\n' + content + '```'
+
+
+def test_hide_link_keeps_plain_url():
+    assert hide_link("https://example.com/img.png") == '<a href="https://example.com/img.png">&#8288;</a>'
+
+
+def test_hide_link_escapes_html_characters_in_url():
+    url = 'https://example.com/?a=1&b="2"'
+    assert hide_link(url) == '<a href="https://example.com/?a=1&amp;b=&quot;2&quot;">&#8288;</a>'
+
+
+def test_hide_link_url_cannot_inject_attributes_or_tags():
+    url = 'https://example.com" onclick="alert(1)"><b>injected</b><a href="'
+    parser = AttributeCollector()
+    parser.feed(hide_link(url))
+    assert parser.tags == [("a", [("href", url)])]
