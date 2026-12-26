@@ -271,6 +271,8 @@ class StatePickleStorage(StateStorageBase):
             bot_id,
         )
         file_data = await self._read_from_file()
+        if _key not in file_data:
+            return False
         file_data[_key]["data"] = data
         await self._write_to_file(file_data)
         return True
