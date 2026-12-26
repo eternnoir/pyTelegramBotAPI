@@ -4,6 +4,7 @@ sys.path.append('../')
 
 REDIS_TESTS = False
 
+import inspect
 import os
 import time
 
@@ -143,6 +144,37 @@ def test_memory_handler_backend_clear_next_step_handler(telegram_bot, private_ch
 
     telegram_bot.process_new_updates([update_type])
     assert update_type.message.text == 'entered start'
+
+
+def test_next_step_handlers_of_several_users_in_one_batch(telegram_bot, user):
+    def update(update_id, chat_id, text):
+        message = types.Message(message_id=update_id, from_user=user, date=None, chat=types.Chat(chat_id, 'private'),
+                                content_type='text', options={'text': text}, json_string="")
+        params = dict.fromkeys(list(inspect.signature(types.Update).parameters))
+        params.update(update_id=update_id, message=message)
+        return types.Update(**params)
+
+    calls = []
+
+    @telegram_bot.message_handler(func=lambda message: True)
+    def any_message(message):
+        calls.append(('message_handler', message.chat.id, message.text))
+
+    def get_name(message):
+        calls.append(('next_step', message.chat.id, message.text))
+
+    for chat_id in (1, 2, 3):
+        telegram_bot.register_next_step_handler_by_chat_id(chat_id, get_name)
+
+    telegram_bot.process_new_updates([
+        update(1, 1, 'Ann'), update(2, 2, 'Bob'), update(3, 3, 'Eve'), update(4, 4, 'hello'), update(5, 1, 'thanks')
+    ])
+
+    assert calls == [
+        ('next_step', 1, 'Ann'), ('next_step', 2, 'Bob'), ('next_step', 3, 'Eve'),
+        ('message_handler', 4, 'hello'), ('message_handler', 1, 'thanks')
+    ]
+    assert telegram_bot.next_step_backend.handlers == {}
 
 
 def test_memory_handler_backend_register_reply_handler(telegram_bot, private_chat, update_type,

@@ -10016,16 +10016,17 @@ class TeleBot:
         :param new_messages:
         :return:
         """
-        for i, message in enumerate(new_messages):
-            need_pop = False
+        i = 0
+        while i < len(new_messages):
+            message = new_messages[i]
             handlers = self.next_step_backend.get_handlers(message.chat.id)
             if handlers:
                 for handler in handlers:
-                    need_pop = True
                     self._exec_task(handler["callback"], message, *handler["args"], **handler["kwargs"])
-            if need_pop:
-                # removing message that was detected with next_step_handler
+                # removing message that was detected with next_step_handler, the next message takes its index
                 new_messages.pop(i)
+            else:
+                i += 1
 
 
     @staticmethod
