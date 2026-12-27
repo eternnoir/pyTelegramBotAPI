@@ -15,6 +15,7 @@ except ImportError:
     fastapi_installed = False
 
 import asyncio
+import hmac
 
 
 from telebot.types import Update
@@ -92,8 +93,10 @@ class AsyncWebhookListener:
 
         :meta private:
         """
-        # header containsX-Telegram-Bot-Api-Secret-Token
-        if request.headers.get('X-Telegram-Bot-Api-Secret-Token') != self._secret_token:
+        secret_token = request.headers.get('X-Telegram-Bot-Api-Secret-Token')
+        if secret_token is None or not hmac.compare_digest(
+            secret_token.encode(), self._secret_token.encode()
+        ):
             # secret token didn't match
             return JSONResponse(status_code=403, content={"error": "Forbidden"})
         if request.headers.get('content-type') == 'application/json':

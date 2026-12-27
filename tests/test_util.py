@@ -1,3 +1,9 @@
+import hmac
+from unittest.mock import patch
+from urllib.parse import urlencode
+
+import pytest
+
 from telebot import util
 
 
@@ -36,3 +42,24 @@ def test_extract_arguments_values():
     assert util.extract_arguments("/get") == ""
     assert util.extract_arguments("/get@bot name") == "name"
     assert util.extract_arguments("hello") is None
+
+
+@pytest.mark.parametrize("hash_kind, expected", [
+    ("valid", True),
+    ("incorrect", False),
+    ("non_ascii", False),
+    ("missing", False),
+])
+def test_validate_web_app_data_hash(hash_kind, expected):
+    token = "123456:example"
+    data = {"auth_date": "1662771648", "query_id": "test"}
+    secret = hmac.digest(b"WebAppData", token.encode(), "sha256")
+    signed_data = b"auth_date=1662771648\nquery_id=test"
+    valid_hash = hmac.digest(secret, signed_data, "sha256").hex()
+    hashes = {"valid": valid_hash, "incorrect": "0" * 64, "non_ascii": "\u00e9"}
+    if hash_kind != "missing":
+        data["hash"] = hashes[hash_kind]
+
+    with patch("telebot.util.hmac.compare_digest", wraps=hmac.compare_digest) as compare:
+        assert util.validate_web_app_data(token, urlencode(data)) is expected
+        assert compare.call_count == int(hash_kind in ("valid", "incorrect"))
