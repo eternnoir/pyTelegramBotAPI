@@ -328,16 +328,15 @@ class StateRedisStorage(StateStorageBase):
             value = json.loads(value)
 
             chat_id = old_key[len(prefix) :]
-            user_id = list(value.keys())[0]
-            state = value[user_id]["state"]
-            state_data = value[user_id]["data"]
+            for user_id, record in value.items():
+                new_key = self._get_key(
+                    int(chat_id), int(user_id), self.prefix, self.separator, bot_id=bot_id
+                )
+                fields = {"data": json.dumps(record["data"])}
+                if record["state"] is not None:
+                    fields["state"] = record["state"]
 
-            # set new format
-            new_key = self._get_key(
-                int(chat_id), int(user_id), self.prefix, self.separator, bot_id=bot_id
-            )
-            await self.redis.hset(new_key, "state", state)
-            await self.redis.hset(new_key, "data", json.dumps(state_data))
+                await self.redis.hset(new_key, mapping=fields)
 
             # delete old key
             await self.redis.delete(old_key)
