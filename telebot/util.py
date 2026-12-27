@@ -183,7 +183,7 @@ class AsyncTask:
 
     def _run(self):
         try:
-            self.result = self.target(*self.args, **self.kwargs)
+            self.result = self.target(*args, **kwargs)
         except Exception as e:
             self.result = e
         self.done = True
@@ -735,7 +735,10 @@ def validate_web_app_data(token: str, raw_init_data: str):
     data_check_string = "\n".join(f"{key}={value}" for key, value in sorted(parsed_data.items()))
     secret_key = hmac.new(key=b"WebAppData", msg=token.encode(), digestmod=sha256)
 
-    return hmac.new(secret_key.digest(), data_check_string.encode(), sha256).hexdigest() == init_data_hash
+    return hmac.compare_digest(
+        hmac.new(secret_key.digest(), data_check_string.encode(), sha256).hexdigest(),
+        init_data_hash,
+    )
 
 
 def validate_token(token) -> bool:        
