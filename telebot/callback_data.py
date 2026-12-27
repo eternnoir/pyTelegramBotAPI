@@ -52,6 +52,9 @@ class CallbackDataFilter:
         :rtype: bool
         """
 
+        if query.data is None:
+            return False
+
         try:
             data = self.factory.parse(query.data)
         except ValueError:
@@ -130,6 +133,9 @@ class CallbackData:
         :param callback_data: string, use to telebot.types.CallbackQuery to parse it from string to a dict
         :return: dict parsed from callback data
         """
+
+        if not isinstance(callback_data, str):
+            raise ValueError('Callback data must be a string.')
 
         prefix, *parts = callback_data.split(self.sep)
         if prefix != self.prefix:
