@@ -131,6 +131,9 @@ class CallbackData:
         :return: dict parsed from callback data
         """
 
+        if callback_data is None:
+            raise ValueError('Callback data cannot be None.')
+
         prefix, *parts = callback_data.split(self.sep)
         if prefix != self.prefix:
             raise ValueError("Passed callback data can't be parsed with that prefix.")
