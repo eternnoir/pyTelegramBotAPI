@@ -1,3 +1,8 @@
+import hmac
+from hashlib import sha256
+from unittest.mock import patch
+from urllib.parse import urlencode
+
 from telebot import util
 
 
@@ -36,3 +41,19 @@ def test_extract_arguments_values():
     assert util.extract_arguments("/get") == ""
     assert util.extract_arguments("/get@bot name") == "name"
     assert util.extract_arguments("hello") is None
+
+
+def test_validate_web_app_data_uses_constant_time_comparison():
+    token = "123456:ABCDEF"
+    data = {"query_id": "AAHdF6IQAAAAAN0XohDhrOrc", "auth_date": "1662771648"}
+    data_check_string = "\n".join(f"{k}={v}" for k, v in sorted(data.items()))
+    secret_key = hmac.new(key=b"WebAppData", msg=token.encode(), digestmod=sha256)
+    valid_hash = hmac.new(secret_key.digest(), data_check_string.encode(), sha256).hexdigest()
+
+    valid_raw = urlencode({**data, "hash": valid_hash})
+    invalid_raw = urlencode({**data, "hash": "0" * len(valid_hash)})
+
+    with patch("telebot.util.hmac.compare_digest", wraps=hmac.compare_digest) as mock_compare:
+        assert util.validate_web_app_data(token, valid_raw) is True
+        assert util.validate_web_app_data(token, invalid_raw) is False
+        assert mock_compare.call_count == 2

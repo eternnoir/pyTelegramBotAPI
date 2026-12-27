@@ -16,6 +16,7 @@ except ImportError:
 
 from telebot.types import Update
 
+import hmac
 from typing import Optional
 
 
@@ -89,8 +90,9 @@ class SyncWebhookListener:
 
         :meta private:
         """
-        # header containsX-Telegram-Bot-Api-Secret-Token
-        if request.headers.get('X-Telegram-Bot-Api-Secret-Token') != self._secret_token:
+        # header contains X-Telegram-Bot-Api-Secret-Token
+        secret_token = request.headers.get('X-Telegram-Bot-Api-Secret-Token')
+        if not secret_token or not hmac.compare_digest(secret_token, self._secret_token):
             # secret token didn't match
             return JSONResponse(status_code=403, content={"error": "Forbidden"})
         if request.headers.get('content-type') == 'application/json':
