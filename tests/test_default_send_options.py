@@ -45,12 +45,23 @@ RICH_MESSAGE = ('send_rich_message', {'rich_message': types.InputRichMessage(htm
 
 @pytest.mark.parametrize('method_name, arguments', [PAID_MEDIA, LIVE_PHOTO, RICH_MESSAGE])
 def test_bot_defaults_are_used(send, method_name, arguments):
-    params = send(method_name, reply_parameters=types.ReplyParameters(5), **arguments)
+    reply_parameters = types.ReplyParameters(5)
+    params = send(method_name, reply_parameters=reply_parameters, **arguments)
     assert params['disable_notification'] is True
     assert params['protect_content'] is True
     assert json.loads(params['reply_parameters']) == {'message_id': 5, 'allow_sending_without_reply': True}
+    assert reply_parameters.allow_sending_without_reply is None
     if method_name != 'send_rich_message':  # has no parse_mode
         assert params['parse_mode'] == 'HTML'
+
+
+@pytest.mark.parametrize('method_name, arguments', [PAID_MEDIA, LIVE_PHOTO])
+@pytest.mark.parametrize('entities', [[], [types.MessageEntity('bold', 0, 5)]])
+def test_caption_entities_prevent_default_parse_mode(send, method_name, arguments, entities):
+    params = send(method_name, caption='hello', caption_entities=entities, **arguments)
+
+    assert 'parse_mode' not in params
+    assert json.loads(params.get('caption_entities', '[]')) == [entity.to_dict() for entity in entities]
 
 
 @pytest.mark.parametrize('method_name, arguments', [PAID_MEDIA, LIVE_PHOTO])
