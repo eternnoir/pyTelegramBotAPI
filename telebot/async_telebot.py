@@ -4868,7 +4868,8 @@ class AsyncTeleBot:
         :return: On success, the sent Message is returned.
         :rtype: :class:`telebot.types.Message`
         """
-        parse_mode = self.parse_mode if (parse_mode is None) else parse_mode
+        if parse_mode is None and caption_entities is None:
+            parse_mode = self.parse_mode
         disable_notification = self.disable_notification if (disable_notification is None) else disable_notification
         protect_content = self.protect_content if (protect_content is None) else protect_content
         
@@ -6104,11 +6105,13 @@ class AsyncTeleBot:
         :return: On success, the sent Message is returned.
         :rtype: :class:`telebot.types.Message`
         """
-        parse_mode = self.parse_mode if (parse_mode is None) else parse_mode
+        if parse_mode is None and caption_entities is None:
+            parse_mode = self.parse_mode
         disable_notification = self.disable_notification if (disable_notification is None) else disable_notification
         protect_content = self.protect_content if (protect_content is None) else protect_content
 
         if reply_parameters and (reply_parameters.allow_sending_without_reply is None):
+            reply_parameters = copy(reply_parameters)
             reply_parameters.allow_sending_without_reply = self.allow_sending_without_reply
 
         return types.Message.de_json(
@@ -6845,6 +6848,7 @@ class AsyncTeleBot:
         protect_content = self.protect_content if (protect_content is None) else protect_content
 
         if reply_parameters and (reply_parameters.allow_sending_without_reply is None):
+            reply_parameters = copy(reply_parameters)
             reply_parameters.allow_sending_without_reply = self.allow_sending_without_reply
 
         return types.Message.de_json(
