@@ -1,4 +1,5 @@
 import json
+from collections import UserString
 import pytest
 
 from telebot import types
@@ -27,8 +28,14 @@ def test_callback_data_filter_returns_false_when_query_data_is_none():
 def test_callback_data_parse_raises_value_error_for_none():
     factory = CallbackData("product_id", prefix="products")
 
-    with pytest.raises(ValueError, match="Callback data must be a string"):
+    with pytest.raises(ValueError, match="Callback data cannot be None"):
         factory.parse(None)
+
+
+def test_callback_data_parse_supports_user_string():
+    factory = CallbackData("product_id", prefix="products")
+
+    assert factory.parse(UserString("products:42")) == {"@": "products", "product_id": "42"}
 
 
 def test_callback_data_parse_and_filter_still_match_valid_data():

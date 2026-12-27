@@ -52,9 +52,6 @@ class CallbackDataFilter:
         :rtype: bool
         """
 
-        if query.data is None:
-            return False
-
         try:
             data = self.factory.parse(query.data)
         except ValueError:
@@ -134,8 +131,8 @@ class CallbackData:
         :return: dict parsed from callback data
         """
 
-        if not isinstance(callback_data, str):
-            raise ValueError('Callback data must be a string.')
+        if callback_data is None:
+            raise ValueError('Callback data cannot be None.')
 
         prefix, *parts = callback_data.split(self.sep)
         if prefix != self.prefix:
