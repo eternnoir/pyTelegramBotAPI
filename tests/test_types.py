@@ -2924,6 +2924,39 @@ def test_keyboard_button_request_managed_bot_suggested_username():
         assert request.to_dict() == {'request_id': 1, 'suggested_username': username}
 
 
+@pytest.mark.parametrize(('make_rows', 'expected'), [
+    (lambda: [[types.KeyboardButton('Yes'), types.KeyboardButton('No')], [types.KeyboardButton('Maybe')]],
+     [[{'text': 'Yes'}, {'text': 'No'}], [{'text': 'Maybe'}]]),
+    (lambda: [[types.KeyboardButton('Contact', request_contact=True), {'text': 'Dict'}, 'Text']],
+     [[{'text': 'Contact', 'request_contact': True}, {'text': 'Dict'}, 'Text']]),
+    (lambda: [[{'text': 'Dict'}], ['Text']], [[{'text': 'Dict'}], ['Text']]),
+], ids=['buttons', 'mixed', 'dicts-and-strings'])
+def test_reply_keyboard_markup_serializes_constructor_keyboard(make_rows, expected):
+    rows = make_rows()
+    stored = [list(row) for row in rows]
+    markup = types.ReplyKeyboardMarkup(keyboard=rows)
+
+    assert json.loads(markup.to_json()) == {'keyboard': expected}
+    # Serialization leaves the stored rows as they were passed
+    assert markup.keyboard == stored
+    assert json.loads(markup.to_json()) == {'keyboard': expected}
+
+
+def test_reply_keyboard_markup_adds_rows_to_constructor_keyboard():
+    markup = types.ReplyKeyboardMarkup(keyboard=[[types.KeyboardButton('Yes')]], row_width=1)
+    markup.add('No', types.KeyboardButton('Maybe')).row('A', types.KeyboardButton('B'))
+
+    assert json.loads(markup.to_json()) == {'keyboard': [
+        [{'text': 'Yes'}], [{'text': 'No'}], [{'text': 'Maybe'}], [{'text': 'A'}, {'text': 'B'}],
+    ]}
+
+
+def test_reply_keyboard_markup_does_not_regroup_flat_keyboard():
+    # A flat list is not a valid keyboard: it is sent as it is instead of being split into letters
+    markup = types.ReplyKeyboardMarkup(keyboard=['Yes', 'No'])
+    assert markup.to_dict() == {'keyboard': ['Yes', 'No']}
+
+
 def test_json_message_paid_messages_waived():
     payload = {'message_id': 1, 'date': 0, 'chat': {'id': 2, 'type': 'private'}}
     message = types.Message.de_json(json.dumps(payload))
