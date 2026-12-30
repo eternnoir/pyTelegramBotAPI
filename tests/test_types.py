@@ -1266,6 +1266,60 @@ def test_message_proximity_alert_triggered_users():
     assert isinstance(data['proximity_alert_triggered']['traveler'], dict)
 
 
+def test_message_voice():
+    data = {
+        'message_id': 1, 'date': 0, 'chat': {'id': 1, 'type': 'private'},
+        'voice': {'file_id': 'v1', 'file_unique_id': 'vu1', 'duration': 3, 'mime_type': 'audio/ogg'},
+    }
+    msg = types.Message.de_json(data)
+    assert msg.content_type == 'voice'
+    assert isinstance(msg.voice, types.Voice)
+    assert (msg.voice.file_id, msg.voice.duration, msg.voice.mime_type) == ('v1', 3, 'audio/ogg')
+
+
+@pytest.mark.parametrize('force_reply', [{'force_reply': True}, {'force_reply': False}, {}])
+def test_message_inline_keyboard_force_reply(force_reply):
+    data = {
+        'message_id': 1, 'date': 0, 'chat': {'id': 1, 'type': 'private'}, 'text': 'Name?',
+        'reply_markup': {
+            'inline_keyboard': [[{'text': 'Skip', 'callback_data': 'skip'}]],
+            **force_reply,
+        },
+    }
+    markup = types.Message.de_json(data).reply_markup
+    assert markup.force_reply is force_reply.get('force_reply')
+    assert markup.to_dict() == data['reply_markup']
+
+
+@pytest.mark.parametrize('available_reactions, expected_types', [
+    (
+        {'available_reactions': [
+            {'type': 'emoji', 'emoji': '\U0001f44d'},
+            {'type': 'custom_emoji', 'custom_emoji_id': '5368324170671202286'},
+            {'type': 'paid'},
+        ]},
+        [types.ReactionTypeEmoji, types.ReactionTypeCustomEmoji, types.ReactionTypePaid],
+    ),
+    ({'available_reactions': []}, []),
+    ({}, None),
+])
+def test_chat_full_info_available_reactions(available_reactions, expected_types):
+    chat = types.ChatFullInfo.de_json({
+        'id': -1001, 'type': 'supergroup', 'title': 'Group', 'accent_color_id': 0, 'max_reaction_count': 11,
+        'accepted_gift_types': {
+            'unlimited_gifts': False, 'limited_gifts': False, 'unique_gifts': False,
+            'premium_subscription': False, 'gifts_from_channels': False,
+        },
+        **available_reactions,
+    })
+    if expected_types is None:
+        assert chat.available_reactions is None
+    else:
+        assert [type(r) for r in chat.available_reactions] == expected_types
+        # The reactions serialize back to the received objects
+        assert [r.to_dict() for r in chat.available_reactions] == available_reactions['available_reactions']
+
+
 def test_json_menubuttoncommands():
     json_str = r'{"type": "commands", "default_width": 100}'
     result = types.MenuButtonCommands.de_json(json_str)
@@ -1936,7 +1990,7 @@ def test_json_chatjoinrequest():
 
 
 def test_json_chatfullinfo():
-    json_str = r'{"id": 1, "type": "private", "title": "Test Chat", "username": "testchat", "first_name": "John", "last_name": "Doe", "photo": {"small_file_id": "s", "small_file_unique_id": "su", "big_file_id": "b", "big_file_unique_id": "bu"}, "bio": "bio text", "has_private_forwards": true, "description": "desc", "pinned_message": {"message_id": 1, "date": 1682189507, "chat": {"id": 1, "type": "private"}, "from": {"id": 1, "is_bot": false, "first_name": "User"}}, "permissions": {"can_send_messages": true, "can_send_audios": true, "can_send_documents": true, "can_send_photos": true, "can_send_videos": true, "can_send_video_notes": true, "can_send_voice_notes": true, "can_send_polls": true, "can_send_other_messages": true, "can_add_web_page_previews": true, "can_change_info": true, "can_invite_users": true, "can_pin_messages": true, "can_manage_topics": true}, "slow_mode_delay": 30, "message_auto_delete_time": 86400, "has_protected_content": true, "sticker_set_name": "sticker_set", "can_set_sticker_set": false, "linked_chat_id": 2, "location": {"chat": {"id": 1, "type": "supergroup", "title": "Loc"}, "location": {"latitude": 50.45, "longitude": 30.52}, "address": "Main St"}, "join_to_send_messages": false, "join_by_request": true, "has_restricted_voice_and_video_messages": false, "is_forum": true, "max_reaction_count": 10, "active_usernames": ["test"], "emoji_status_custom_emoji_id": "custom_emoji", "has_hidden_members": false, "has_aggressive_anti_spam_enabled": false, "emoji_status_expiration_date": 1682275907, "available_reactions": ["emoji", "custom_emoji"], "accent_color_id": 1, "background_custom_emoji_id": "bg_emoji", "profile_accent_color_id": 2, "profile_background_custom_emoji_id": "profile_bg", "has_visible_history": true, "unrestrict_boost_count": 5, "custom_emoji_sticker_set_name": "custom_stickers", "personal_chat": {"id": 3, "type": "private", "title": "Personal"}, "birthdate": {"day": "15", "month": "6"}, "can_send_paid_media": true, "is_direct_messages": true, "parent_chat": {"id": 4, "type": "supergroup", "title": "Parent"}, "rating": {"level": "test", "rating": "test", "current_level_rating": "test"}, "paid_message_star_count": 5, "invite_link": "https://t.me/joinchat/ABC", "business_intro": {"title": "B", "description": "D"}, "business_location": {"address": "NY", "has_active_address": true}, "business_opening_hours": {"time_zone_name": "UTC", "opening_hours": [{"opening_minute": 540, "closing_minute": 1020, "day_of_week": 1, "is_recurring": true}]}, "accepted_gift_types": {"unlimited_gifts": false, "limited_gifts": false, "unique_gifts": true, "premium_subscription": false, "gifts_from_channels": false}, "first_profile_audio": {"file_id": "fa1", "file_unique_id": "fa1u", "duration": 30, "mime_type": "audio/ogg"}, "unique_gift_colors": {"model_custom_emoji_id": 1, "symbol_custom_emoji_id": 1, "light_theme_main_color": 333333, "light_theme_other_colors": [444444], "dark_theme_main_color": 555555, "dark_theme_other_colors": [666666]}, "guard_bot": {"id": 2, "is_bot": true, "first_name": "GuardBot"}, "community": {"id": 5, "name": "Community"}}'
+    json_str = r'{"id": 1, "type": "private", "title": "Test Chat", "username": "testchat", "first_name": "John", "last_name": "Doe", "photo": {"small_file_id": "s", "small_file_unique_id": "su", "big_file_id": "b", "big_file_unique_id": "bu"}, "bio": "bio text", "has_private_forwards": true, "description": "desc", "pinned_message": {"message_id": 1, "date": 1682189507, "chat": {"id": 1, "type": "private"}, "from": {"id": 1, "is_bot": false, "first_name": "User"}}, "permissions": {"can_send_messages": true, "can_send_audios": true, "can_send_documents": true, "can_send_photos": true, "can_send_videos": true, "can_send_video_notes": true, "can_send_voice_notes": true, "can_send_polls": true, "can_send_other_messages": true, "can_add_web_page_previews": true, "can_change_info": true, "can_invite_users": true, "can_pin_messages": true, "can_manage_topics": true}, "slow_mode_delay": 30, "message_auto_delete_time": 86400, "has_protected_content": true, "sticker_set_name": "sticker_set", "can_set_sticker_set": false, "linked_chat_id": 2, "location": {"chat": {"id": 1, "type": "supergroup", "title": "Loc"}, "location": {"latitude": 50.45, "longitude": 30.52}, "address": "Main St"}, "join_to_send_messages": false, "join_by_request": true, "has_restricted_voice_and_video_messages": false, "is_forum": true, "max_reaction_count": 10, "active_usernames": ["test"], "emoji_status_custom_emoji_id": "custom_emoji", "has_hidden_members": false, "has_aggressive_anti_spam_enabled": false, "emoji_status_expiration_date": 1682275907, "available_reactions": [{"type": "emoji", "emoji": "\u2764"}, {"type": "custom_emoji", "custom_emoji_id": "5368324170671202286"}], "accent_color_id": 1, "background_custom_emoji_id": "bg_emoji", "profile_accent_color_id": 2, "profile_background_custom_emoji_id": "profile_bg", "has_visible_history": true, "unrestrict_boost_count": 5, "custom_emoji_sticker_set_name": "custom_stickers", "personal_chat": {"id": 3, "type": "private", "title": "Personal"}, "birthdate": {"day": "15", "month": "6"}, "can_send_paid_media": true, "is_direct_messages": true, "parent_chat": {"id": 4, "type": "supergroup", "title": "Parent"}, "rating": {"level": "test", "rating": "test", "current_level_rating": "test"}, "paid_message_star_count": 5, "invite_link": "https://t.me/joinchat/ABC", "business_intro": {"title": "B", "description": "D"}, "business_location": {"address": "NY", "has_active_address": true}, "business_opening_hours": {"time_zone_name": "UTC", "opening_hours": [{"opening_minute": 540, "closing_minute": 1020, "day_of_week": 1, "is_recurring": true}]}, "accepted_gift_types": {"unlimited_gifts": false, "limited_gifts": false, "unique_gifts": true, "premium_subscription": false, "gifts_from_channels": false}, "first_profile_audio": {"file_id": "fa1", "file_unique_id": "fa1u", "duration": 30, "mime_type": "audio/ogg"}, "unique_gift_colors": {"model_custom_emoji_id": 1, "symbol_custom_emoji_id": 1, "light_theme_main_color": 333333, "light_theme_other_colors": [444444], "dark_theme_main_color": 555555, "dark_theme_other_colors": [666666]}, "guard_bot": {"id": 2, "is_bot": true, "first_name": "GuardBot"}, "community": {"id": 5, "name": "Community"}}'
     result = types.ChatFullInfo.de_json(json_str)
     assert isinstance(result, types.ChatFullInfo)
     assert result.id == 1
@@ -1969,7 +2023,10 @@ def test_json_chatfullinfo():
     assert result.has_hidden_members == False
     assert result.has_aggressive_anti_spam_enabled == False
     assert result.emoji_status_expiration_date == 1682275907
-    assert isinstance(result.available_reactions, list)
+    assert isinstance(result.available_reactions[0], types.ReactionTypeEmoji)
+    assert result.available_reactions[0].emoji == '\u2764'
+    assert isinstance(result.available_reactions[1], types.ReactionTypeCustomEmoji)
+    assert result.available_reactions[1].custom_emoji_id == '5368324170671202286'
     assert result.accent_color_id == 1
     assert result.background_custom_emoji_id == 'bg_emoji'
     assert result.profile_accent_color_id == 2
