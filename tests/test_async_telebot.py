@@ -412,3 +412,19 @@ def test_async_antiflood_final_attempt_propagates_after_budget_exhausted():
     assert calls["n"] == budget, (
         f"Expected {budget} total attempts, got {calls['n']}"
     )
+
+
+def test_get_business_account_star_balance(monkeypatch):
+    async def process_request(token, url, method='get', params=None, files=None, **kwargs):
+        assert url == 'getBusinessAccountStarBalance'
+        assert params == {'business_connection_id': 'business-id'}
+        return {'amount': 125, 'nanostar_amount': 500000000}
+
+    monkeypatch.setattr(async_telebot.asyncio_helper, '_process_request', process_request)
+    bot = AsyncTeleBot('1:fake', validate_token=False)
+
+    balance = asyncio.run(bot.get_business_account_star_balance('business-id'))
+
+    assert isinstance(balance, types.StarAmount)
+    assert balance.amount == 125
+    assert balance.nanostar_amount == 500000000
