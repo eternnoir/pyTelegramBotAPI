@@ -152,6 +152,8 @@ class TextFilter:
                 return False
         elif isinstance(obj, types.CallbackQuery):
             text = obj.data
+            if text is None:
+                return False
         elif isinstance(obj, types.InlineQuery):
             text = obj.query
         else:
@@ -287,6 +289,8 @@ class ChatFilter(AdvancedCustomFilter):
         :meta private:
         """
         if isinstance(message, types.CallbackQuery):
+            if message.message is None:
+                return False
             return message.message.chat.id in text
         return message.chat.id in text
 
@@ -329,6 +333,8 @@ class IsReplyFilter(SimpleCustomFilter):
         :meta private:
         """
         if isinstance(message, types.CallbackQuery):
+            if message.message is None:
+                return False
             return message.message.reply_to_message is not None
         return message.reply_to_message is not None
 
@@ -377,6 +383,8 @@ class IsAdminFilter(SimpleCustomFilter):
         :meta private:
         """
         if isinstance(message, types.CallbackQuery):
+            if message.message is None:
+                return False
             return self._bot.get_chat_member(message.message.chat.id, message.from_user.id).status in ['creator', 'administrator']
         return self._bot.get_chat_member(message.chat.id, message.from_user.id).status in ['creator', 'administrator']
 
