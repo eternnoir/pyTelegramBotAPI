@@ -3236,7 +3236,14 @@ class ReplyKeyboardMarkup(JsonSerializable):
         return self.add(*args, row_width=self.max_row_keys)
 
     def to_dict(self):
-        json_dict = {'keyboard': self.keyboard}
+        # add() stores buttons as dicts, but rows passed to the constructor may hold KeyboardButton objects.
+        # Rows that are not lists (malformed keyboards) are left as they are, as before.
+        keyboard = []
+        for row in self.keyboard:
+            if isinstance(row, (list, tuple)):
+                row = [button.to_dict() if isinstance(button, Dictionaryable) else button for button in row]
+            keyboard.append(row)
+        json_dict = {'keyboard': keyboard}
         if self.one_time_keyboard is not None:
             json_dict['one_time_keyboard'] = self.one_time_keyboard
         if self.resize_keyboard is not None:
