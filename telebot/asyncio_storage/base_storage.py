@@ -137,7 +137,8 @@ class StateDataContext:
         return self.data
 
     async def __aexit__(self, exc_type, exc_val, exc_tb):
-        return await self.obj.save(
+        # Do not return the result of save(): a truthy value would suppress the exception
+        await self.obj.save(
             self.chat_id,
             self.user_id,
             self.data,
