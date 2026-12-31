@@ -284,7 +284,7 @@ Handle updates of a chat member's status in a chat
 
 #### Chat Join Request Handler	
 Handle chat join requests using:
-`@bot.chat_join_request_handler() # <- passes ChatInviteLink type object to your function`
+`@bot.chat_join_request_handler() # <- passes a ChatJoinRequest type object to your function`
 
 ### Inline Mode
 
@@ -455,7 +455,7 @@ tb.send_audio(chat_id, audio)
 tb.send_audio(chat_id, "FILEID")
 
 ## sendAudio with duration, performer and title.
-tb.send_audio(CHAT_ID, file_data, 1, 'eternnoir', 'pyTelegram')
+tb.send_audio(CHAT_ID, file_data, duration=1, performer='eternnoir', title='pyTelegram')
 
 # sendVoice
 voice = open('/tmp/voice.ogg', 'rb')
@@ -611,7 +611,7 @@ See more in [examples](https://github.com/eternnoir/pyTelegramBotAPI/tree/master
 Sometimes you must send messages that exceed 5000 characters. The Telegram API can not handle that many characters in one request, so we need to split the message in multiples. Here is how to do that using the API:
 ```python
 from telebot import util
-large_text = open("large_text.txt", "rb").read()
+large_text = open("large_text.txt", encoding="utf-8").read()
 
 # Split the text each 3000 characters.
 # split_string returns a list with the splitted text.
@@ -624,7 +624,7 @@ for text in splitted_text:
 Or you can use the new `smart_split` function to get more meaningful substrings:
 ```python
 from telebot import util
-large_text = open("large_text.txt", "rb").read()
+large_text = open("large_text.txt", encoding="utf-8").read()
 # Splits one string into multiple strings, with a maximum amount of `chars_per_string` (max. 4096)
 # Splits by last '\n', '. ' or ' ' in exactly this priority.
 # smart_split returns a list with the splitted text.
