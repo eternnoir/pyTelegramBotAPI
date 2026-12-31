@@ -300,7 +300,7 @@ class StateRedisStorage(StateStorageBase):
 
         return await self.redis.transaction(save_action, _key, value_from_callable=True)
 
-    def migrate_format(self, bot_id: int, prefix: Optional[str] = "telebot_"):
+    async def migrate_format(self, bot_id: int, prefix: Optional[str] = "telebot_"):
         """
         Migrate from old to new format of keys.
         Run this function once to migrate all redis existing keys to new format.
@@ -319,28 +319,27 @@ class StateRedisStorage(StateStorageBase):
         :param prefix: Prefix for keys, default is "telebot_"(old default value)
         :type prefix: Optional[str]
         """
-        keys = self.redis.keys(f"{prefix}*")
+        keys = await self.redis.keys(f"{prefix}*")
 
         for key in keys:
             old_key = key.decode("utf-8")
             # old: {prefix}chat_id: {user_id: {'state': None, 'data': {}}, ...}
-            value = self.redis.get(old_key)
+            value = await self.redis.get(old_key)
             value = json.loads(value)
 
             chat_id = old_key[len(prefix) :]
-            user_id = list(value.keys())[0]
-            state = value[user_id]["state"]
-            state_data = value[user_id]["data"]
+            for user_id, record in value.items():
+                new_key = self._get_key(
+                    int(chat_id), int(user_id), self.prefix, self.separator, bot_id=bot_id
+                )
+                fields = {"data": json.dumps(record["data"])}
+                if record["state"] is not None:
+                    fields["state"] = record["state"]
 
-            # set new format
-            new_key = self._get_key(
-                int(chat_id), int(user_id), self.prefix, self.separator, bot_id=bot_id
-            )
-            self.redis.hset(new_key, "state", state)
-            self.redis.hset(new_key, "data", json.dumps(state_data))
+                await self.redis.hset(new_key, mapping=fields)
 
             # delete old key
-            self.redis.delete(old_key)
+            await self.redis.delete(old_key)
 
     def __str__(self) -> str:
         # include some connection info
