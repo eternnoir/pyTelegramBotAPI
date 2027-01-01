@@ -38,6 +38,7 @@ def response(monkeypatch, request):
 @pytest.mark.parametrize('status, exception', [
     (502, asyncio_helper.ApiHTTPException),
     (200, asyncio_helper.ApiInvalidJSONException),
+    (201, asyncio_helper.ApiInvalidJSONException),
 ])
 def test_invalid_response_redacts_token_in_full_traceback(response, status, exception):
     response.status = status
@@ -81,3 +82,43 @@ def test_response_decoding_propagates_cancellation(response):
     response.json.side_effect = asyncio.CancelledError
     with pytest.raises(asyncio.CancelledError):
         asyncio.run(asyncio_helper.get_me(TOKEN))
+
+
+@pytest.mark.parametrize('status', [200, 201, 299])
+def test_2xx_status_accepts_successful_json(response, status):
+    response.status = status
+    response.json.side_effect = None
+    response.json.return_value = {'ok': True, 'result': {}}
+
+    assert asyncio.run(asyncio_helper.get_me(TOKEN)) == {}
+
+
+@pytest.mark.parametrize('status', [300, 502])
+def test_non_2xx_status_rejects_successful_json_and_redacts_token(response, status):
+    response.status = status
+    response.json.side_effect = None
+    response.json.return_value = {'ok': True, 'result': {}}
+
+    with pytest.raises(asyncio_helper.ApiHTTPException) as caught:
+        asyncio.run(asyncio_helper.get_me(TOKEN))
+
+    assert caught.value.result is response
+    assert '/custom/{TOKEN}/getMe' in str(caught.value)
+    assert TOKEN_SECRET not in ''.join(traceback.format_exception(caught.value))
+
+
+def test_rate_limit_response_preserves_retry_after(response):
+    response.status = 429
+    response.json.side_effect = None
+    response.json.return_value = {
+        'ok': False,
+        'error_code': 429,
+        'description': 'Too Many Requests',
+        'parameters': {'retry_after': 15},
+    }
+
+    with pytest.raises(asyncio_helper.ApiTelegramException) as caught:
+        asyncio.run(asyncio_helper.get_me(TOKEN))
+
+    assert caught.value.error_code == 429
+    assert caught.value.result_json['parameters']['retry_after'] == 15

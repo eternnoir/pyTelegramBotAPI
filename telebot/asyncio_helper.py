@@ -270,7 +270,7 @@ async def _check_result(method_name, result: aiohttp.ClientResponse, token=None)
     """
     Checks whether `result` is a valid API response.
     A result is considered invalid if:
-        - The server returned an HTTP response code other than 200
+        - The server returned an HTTP response code outside the 2xx range
         - The content of the result is invalid JSON.
         - The method call was unsuccessful (The JSON 'ok' field equals False)
 
@@ -283,11 +283,13 @@ async def _check_result(method_name, result: aiohttp.ClientResponse, token=None)
     try:
         result_json = await result.json(encoding="utf-8")
     except Exception:
-        exception_type = ApiHTTPException if result.status != 200 else ApiInvalidJSONException
+        exception_type = ApiInvalidJSONException if 200 <= result.status < 300 else ApiHTTPException
     else:    
         if not result_json['ok']:
             raise ApiTelegramException(method_name, result, result_json)
-            
+        if not 200 <= result.status < 300:
+            raise ApiHTTPException(method_name, result, token=token)
+
         return result_json
 
     # aiohttp's decoding exception may contain the original URL with the token.
