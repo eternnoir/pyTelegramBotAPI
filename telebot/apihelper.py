@@ -190,7 +190,7 @@ def _check_result(method_name, result):
     """
     Checks whether `result` is a valid API response.
     A result is considered invalid if:
-        - The server returned an HTTP response code other than 200
+        - The server returned an HTTP response code outside the 2xx range
         - The content of the result is invalid JSON.
         - The method call was unsuccessful (The JSON 'ok' field equals False)
 
@@ -202,14 +202,16 @@ def _check_result(method_name, result):
     try:
         result_json = result.json()
     except:
-        if result.status_code != 200:
+        if not 200 <= result.status_code < 300:
             raise ApiHTTPException(method_name, result)
         else:
             raise ApiInvalidJSONException(method_name, result)
     else:    
         if not result_json['ok']:
             raise ApiTelegramException(method_name, result, result_json)
-            
+        if not 200 <= result.status_code < 300:
+            raise ApiHTTPException(method_name, result)
+
         return result_json
 
 
