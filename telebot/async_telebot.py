@@ -7823,8 +7823,8 @@ class AsyncTeleBot:
         result = await asyncio_helper.get_my_short_description(self.token, language_code)
         return types.BotShortDescription.de_json(result)
 
-    async def get_my_commands(self, scope: Optional[types.BotCommandScope],
-            language_code: Optional[str]) -> List[types.BotCommand]:
+    async def get_my_commands(self, scope: Optional[types.BotCommandScope]=None,
+            language_code: Optional[str]=None) -> List[types.BotCommand]:
         """
         Use this method to get the current list of the bot's commands.
         Returns List of BotCommand on success.
