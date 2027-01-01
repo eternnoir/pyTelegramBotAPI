@@ -428,3 +428,22 @@ def test_get_business_account_star_balance(monkeypatch):
     assert isinstance(balance, types.StarAmount)
     assert balance.amount == 125
     assert balance.nanostar_amount == 500000000
+
+
+@pytest.mark.parametrize('kwargs, expected_params', [
+    ({}, {}),
+    ({'language_code': 'en'}, {'language_code': 'en'}),
+    ({'scope': types.BotCommandScopeAllPrivateChats()},
+     {'scope': '{"type": "all_private_chats"}'}),
+])
+def test_get_my_commands_arguments_are_optional(monkeypatch, kwargs, expected_params):
+    bot = AsyncTeleBot('1:fake', validate_token=False)
+
+    async def _fake_process_request(token, method_url, params=None, **_):
+        assert (method_url, params) == ('getMyCommands', expected_params)
+        return [{'command': 'start', 'description': 'Start the bot'}]
+
+    monkeypatch.setattr(async_telebot.asyncio_helper, '_process_request', _fake_process_request)
+
+    commands = asyncio.run(bot.get_my_commands(**kwargs))
+    assert [(c.command, c.description) for c in commands] == [('start', 'Start the bot')]
